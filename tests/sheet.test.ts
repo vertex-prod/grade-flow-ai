@@ -6,6 +6,7 @@ import { refOf, SF10_PAGES, SF9_TEMPLATES, type Bindings, type SheetTemplate } f
 import { sf9Cells, subjectForRow } from '@/lib/sheet/sf9Cells';
 import { sf10Cells } from '@/lib/sheet/sf10Cells';
 import { buildSheetPdf } from '@/lib/sheet/pdf';
+import { buildXlsx } from '@/lib/sheet/xlsx';
 import type { AppState, Student } from '@/lib/domain/types';
 
 const make = (strand: string, over: Partial<Student> = {}): Student => ({
@@ -47,6 +48,20 @@ describe('SF10 Excel form', () => {
     const s = make('ABM');
     const { template, bindings } = sf10Cells(s, state(s));
     expect(missing(template, bindings)).toEqual([]);
+  });
+});
+
+describe('XLSX', () => {
+  it('writes a workbook for SF9 and SF10', async () => {
+    const fs = await import('node:fs');
+    const bytes = (f: string) => new Uint8Array(fs.readFileSync(`public/assets/${f}`));
+    const s = make('ABM');
+    const a = sf9Cells(s, state(s)), b = sf10Cells(s, state(s));
+    const x9 = await buildXlsx('sf9', [{ name: 'CULLO', ...a }], [bytes('sf9-seal.png')]);
+    const x10 = await buildXlsx('sf10', [{ name: 'CULLO', template: b.template, bindings: b.bindings }], [bytes('deped-logo.png'), bytes('deped-seal.png')]);
+    expect(x9[0]).toBe(0x50); expect(x10[0]).toBe(0x50);
+    const out = process.env.SHEET_OUT;
+    if (out) { fs.writeFileSync(`${out}/t9.xlsx`, x9); fs.writeFileSync(`${out}/t10.xlsx`, x10); }
   });
 });
 

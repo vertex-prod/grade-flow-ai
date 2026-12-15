@@ -8,6 +8,7 @@ import { Icon } from '@/components/ui/Icon';
 import { useUi } from '@/components/layout/Providers';
 import { goToSheet, SheetEditor } from '@/components/sheet/SheetEditor';
 import { sf9Cells } from '@/lib/sheet/sf9Cells';
+import { downloadSf9Xlsx } from '@/lib/sheet/export';
 import { downloadReportCards, printReportCards } from '@/lib/pdf/sf9';
 import { approvedCount, reportContext } from '@/lib/domain/grading';
 import { applySf9Details, emptySf9Details, sf9Issues, TRANSFER_DETAILS, type Sf9Details } from '@/lib/sf9/quality';
@@ -233,6 +234,16 @@ export default function ReportCardPage() {
           <span className="sf10-target">{target.length > 1 ? `${target.length} learners checked` : target.length === 1 ? (selectedStudents.length ? '1 learner checked' : student?.name) : ''}</span>
           <button type="button" className="btn btn-secondary btn-sm" disabled={!target.length || busy} onClick={() => void download(target, target.length === 1)}>
             <Icon name="download" /> {zip && zip.total > 0 ? `Preparing section ${Math.min(zip.done + 1, zip.total)} of ${zip.total}…` : target.length > 1 ? `Download ZIP by strand (${target.length})` : 'Download PDF'}
+          </button>
+          <button type="button" className="btn btn-secondary btn-sm" disabled={!target.length || busy} title="Downloads an Excel file in the school's SF9 form, one sheet per learner" onClick={async () => {
+            setBusy(true);
+            try {
+              const one = target.length === 1;
+              const out = await downloadSf9Xlsx(target, state, one ? `SF9_${(target[0].section || state.section || 'Class').replace(/\W+/g, '-')}_${target[0].name.replace(/\W+/g, '-')}.xlsx` : `SF9_${target.length}-Learners.xlsx`);
+              toast(`Downloaded ${out.filename} (${formatFileSize(out.size)}). Open it in Excel.`);
+            } catch { toast('The Excel file could not be made. Reload the page and try again.', 'error'); } finally { setBusy(false); }
+          }}>
+            <Icon name="download" /> Open in Excel
           </button>
           <button type="button" className="btn btn-primary btn-sm" disabled={!target.length || busy} onClick={() => void print(target)}>
             <Icon name="printer" /> Print{target.length > 1 ? ` (${target.length})` : ''}
