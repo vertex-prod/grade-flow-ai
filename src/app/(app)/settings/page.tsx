@@ -42,8 +42,8 @@ export default function SettingsPage() {
         </article>
         <article className="card workspace-card">
           <div className="card-heading"><h2>Print preferences</h2><p>Choose paper and layout options before printing.</p></div>
-          <Details rows={[['Paper size', state.paperSize.toUpperCase()], ['Orientation', state.orientation.charAt(0).toUpperCase() + state.orientation.slice(1)],
-            ['Print layout', state.printLayout === 'double' ? 'Duplex · Sheet estimate' : 'Single-sided · Sheet estimate']]} />
+          <Details rows={[['SF9 report card', 'Letter 8.5 x 11 in · Landscape · Fit to width · Margins 0.5 top and bottom, 0.2 left and right'],
+            ['SF10 permanent record', 'Folio 8.5 x 13 in · Portrait · Fit to page · Margins 0.4 top and bottom, 0.2 left and right']]} />
           <Link className="btn btn-secondary btn-sm workspace-card-action" href={pathFor('generated-reports')}>Manage print settings</Link>
         </article>
         <article className="card workspace-card">

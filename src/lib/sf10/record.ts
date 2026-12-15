@@ -31,6 +31,8 @@ export function nameParts(student: Student) {
 }
 
 export const ordinal = (n: number) => ({ 1: '1ST', 2: '2ND', 3: '3RD', 4: '4TH' } as Record<number, string>)[n] || String(n);
+/** Subjects the school's SF10 lists as Applied; the other non-core subjects are Specialized. */
+const APPLIED = new Set(['research_daily_life', 'filipino_larang', 'eapp', 'entrepreneurship', 'inquiries_immersion', 'empowerment_technologies']);
 const EMPTY_REMEDIAL: Sf10Remedial = { from: '', to: '', school: '', schoolId: '', teacher: '', rows: [] };
 const cell = (v: unknown) => (v !== undefined && v !== null && v !== '' && !Number.isNaN(Number(v)) ? String(v) : '');
 
@@ -53,7 +55,7 @@ export function recordFor(student: Student, state: AppState): Sf10Rec {
     const rows = semester.groups.flatMap((group) => group.subjects.map(([key, subject]) => {
       const g = student.grades[key] || {};
       const final = cell(g.final);
-      return { category: /^core/i.test(group.name) ? 'Core' : 'Applied / Specialized', subject, q1: cell(g[semester.quarters[0]]), q2: cell(g[semester.quarters[1]]), final, action: final ? remarkFor(g.final).toUpperCase() : '' };
+      return { category: /^core/i.test(group.name) ? 'Core' : APPLIED.has(key) ? 'Applied' : 'Specialized', subject, q1: cell(g[semester.quarters[0]]), q2: cell(g[semester.quarters[1]]), final, action: final ? remarkFor(g.final).toUpperCase() : '' };
     }));
     const avg = semesterAverage(student, semester.key);
     return {

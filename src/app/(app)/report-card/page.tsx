@@ -4,10 +4,10 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FitToWidth } from '@/components/ui/FitToWidth';
 import { Icon } from '@/components/ui/Icon';
 import { useUi } from '@/components/layout/Providers';
-import { Sf9Sheet } from '@/components/report/Sf9Sheet';
+import { SheetEditor } from '@/components/sheet/SheetEditor';
+import { sf9Cells } from '@/lib/sheet/sf9Cells';
 import { downloadReportCards, printReportCards } from '@/lib/pdf/sf9';
 import { approvedCount, reportContext } from '@/lib/domain/grading';
 import { applySf9Details, emptySf9Details, sf9Issues, TRANSFER_DETAILS, type Sf9Details } from '@/lib/sf9/quality';
@@ -27,6 +27,7 @@ export default function ReportCardPage() {
   const student = students[index] ?? null;
   const context = useMemo(() => reportContext(state, { generatedAt: state.generatedAt || new Date() }), [state]);
 
+  const sheet = useMemo(() => (student ? sf9Cells(student, state, (message) => toast(message, 'error')) : null), [student, state, toast]);
   const [query, setQuery] = useState('');
   const [strand, setStrand] = useState('');
   const [section, setSection] = useState('');
@@ -43,7 +44,6 @@ export default function ReportCardPage() {
   const [overwrite, setOverwrite] = useState(false);
   const [deciding, setDeciding] = useState<{ done: number; total: number; what: 'values' | 'attendance' } | null>(null);
   const [editOpen, setEditOpen] = useState(false);
-  const [side, setSide] = useState<'front' | 'back'>('front');
   const options = useMemo(() => {
     const uniq = (values: string[]) => [...new Set(values.filter(Boolean))].sort((x, y) => x.localeCompare(y, undefined, { numeric: true }));
     const all = [...metas.values()];
@@ -147,7 +147,7 @@ export default function ReportCardPage() {
     setBusy(true);
     try {
       await printReportCards(list, context, state);
-      toast(`Opening the print dialog for ${list.length} report card${list.length === 1 ? '' : 's'} (A4, both sides).`, 'info');
+      toast(`Opening the print dialog for ${list.length} report card${list.length === 1 ? '' : 's'} (Letter, landscape).`, 'info');
     } catch (error) {
       toast(`Printing could not start. ${(error as Error).message}`, 'error');
     } finally { setBusy(false); }
@@ -312,25 +312,19 @@ export default function ReportCardPage() {
         <div className="preview-column">
           <div className="preview-bar">
             <div className="preview-who" title={student?.name}>{student ? <><strong>{student.name}</strong><span>{student.lrn}</span></> : null}</div>
-            <div className="preview-tabs" role="group" aria-label="Report card side">
-              <button type="button" className={`btn btn-sm ${side === 'front' ? 'btn-primary' : 'btn-secondary'}`} aria-pressed={side === 'front'} onClick={() => setSide('front')}>Front Preview</button>
-              <button type="button" className={`btn btn-sm ${side === 'back' ? 'btn-primary' : 'btn-secondary'}`} aria-pressed={side === 'back'} onClick={() => setSide('back')}>Back Preview</button>
-            </div>
             <div className="student-pager">
               <button type="button" className="icon-btn" aria-label="Previous learner" disabled={visibleIndex <= 0} onClick={() => move(-1)}><Icon name="chevron-left" /></button>
               <span>{filtered.length ? `${visibleIndex + 1} of ${filtered.length}` : '0 of 0'}</span>
               <button type="button" className="icon-btn" aria-label="Next learner" disabled={visibleIndex < 0 || visibleIndex >= filtered.length - 1} onClick={() => move(1)}><Icon name="chevron-right" /></button>
             </div>
           </div>
-          <div className="preview-label"><strong>{side === 'front' ? 'Front' : 'Back'}</strong><span>{side === 'front' ? 'Grades and learning progress' : 'Learner details, transfer, attendance and observed values'}</span><span>A4 portrait · page {side === 'front' ? 1 : 2} of 2</span></div>
-          {student
-            ? (
-              <div className="sf9-scroll"><FitToWidth width={800}><Sf9Sheet key={student.id} student={student} context={context} state={state} side={side} /></FitToWidth></div>
-            )
+          <div className="preview-label"><strong>SF9 · Excel form</strong><span>Click a cell and type. Arrow keys, Tab and Enter move around like Excel; you can paste from Excel too.</span><span>Letter landscape, fit to width</span></div>
+          {student && sheet
+            ? <SheetEditor key={student.id} label="SF9" template={sheet.template} bindings={sheet.bindings} pages={[[0, sheet.template.rows.length]]} imageUrls={[state.school.logo || '/assets/sf9-seal.png']} />
             : <p className="sf10-incomplete" role="status">No learners yet. Upload an SF9 file first.</p>}
         </div>
       </div>
-      <p className="preview-hint"><Icon name="info" /> Tap any value on the page to edit it (Enter saves, Esc cancels). Tap an observed-values box to change AO, SO, RO or NO. Download and Print make the real PDF. In the print dialog choose Actual size (100%) and two-sided (flip on long edge).</p>
+      <p className="preview-hint"><Icon name="info" /> Yellow cells are missing values. Type an observed value as AO, SO, RO or NO. Download and Print make the real PDF: Letter, landscape, 0.5 in top and bottom, 0.2 in left and right, fit to width. In the print dialog choose Actual size (100%).</p>
     </section>
   );
 }

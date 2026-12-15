@@ -131,7 +131,7 @@ const EXTRA: [key: string, name: string, semester: Sem, alt?: string[]][] = [
   ['general_chemistry_2', 'General Chemistry 2', 'second'],
   ['capstone_research', 'Research/Capstone Projects', 'second', ['Research in Science, Technology, Engineering and Mathematics']]
 ];
-const ALT: Record<string, string[]> = { research_daily_life: ['Practical Research 2'] };
+const ALT: Record<string, string[]> = { research_daily_life: ['Practical Research 2'], philosophy: ['Introduction to the Philosophy of the Human Person/Pambungad sa Pilosopiya ng Tao'], creative_nonfiction: ['Creative Nonfiction: The Literacy Essay'] };
 
 /** Every subject any strand can have; use it to look a subject up by key. */
 export const ALL_SUBJECTS: Subject[] = [

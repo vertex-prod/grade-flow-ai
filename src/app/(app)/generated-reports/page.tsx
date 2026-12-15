@@ -161,7 +161,7 @@ export default function GeneratedReportsPage() {
             <div className="card-heading"><h2>Ready, set, print.</h2><p>A few simple settings for a great result.</p></div>
             <div className="info-strip">
               <Icon name="info" />
-              <div><strong>A4 · Portrait · Double-sided</strong><p>Page 1 is the front and page 2 is the back of each report card. In the print dialog choose A4, Actual size (100%), margins None, and two-sided (flip on long edge).</p></div>
+              <div><strong>Letter 8.5 x 11 in · Landscape · Fit to width</strong><p>Each report card is one page, laid out like the school&apos;s Excel SF9. In the print dialog choose Letter, Actual size (100%) and margins None; the margins (0.5 in top and bottom, 0.2 in left and right) are already in the PDF.</p></div>
             </div>
             <div className="form-group">
               <label htmlFor="reports-selector">Reports to print</label>

@@ -5,8 +5,10 @@
 | What a page shows | `src/app/(app)/<page>/page.tsx` (upload, verification, report-card, sf10, history, settings, help, summary) |
 | The sidebar, top bar, step bar | `src/components/layout/Shell.tsx` |
 | Toast messages, confirm dialogs | `src/components/layout/Providers.tsx` |
-| The SF9 page on screen / the SF10 page on screen | `src/components/report/Sf9Sheet.tsx` / `Sf10Sheet.tsx` |
-| The SF9 / SF10 **PDF** layout | `src/lib/pdf/sf9.ts` / `src/lib/pdf/sf10.ts` (separate from the on-screen pages) |
+| The SF9 / SF10 on screen (Excel-style grid: click, type, arrow keys, Tab, Enter, paste) | `src/components/sheet/SheetEditor.tsx` |
+| What goes in each cell of the SF9 / SF10 (and what typing in it changes) | `src/lib/sheet/sf9Cells.ts` / `src/lib/sheet/sf10Cells.ts` |
+| The SF9 / SF10 **layout** (copied from the school's Excel files) | `src/lib/sheet/templates/*.json`, made by `scripts/extract_template.py` (see below) |
+| The SF9 / SF10 **PDF** (same grid, Excel print settings: SF9 Letter landscape fit to width; SF10 Folio portrait fit to page) | `src/lib/sheet/pdf.ts`; page sizes and margins in `src/lib/sheet/template.ts` (`PAGE_SETUP`); file names, ZIP and print in `src/lib/pdf/sf9.ts` / `sf10.ts` |
 | What the upload does, error messages, Undo | `src/lib/state/actions.ts` |
 | What is stored in the browser, when it saves | `src/lib/state/store.ts` and `persist.ts` |
 | Grade rules (pass mark, averages, ranks) | `src/lib/domain/grading.ts` |
@@ -40,3 +42,14 @@
 Browser: file chosen on the upload page -> `actions.ts` sends it to `/api/import` or `/api/import-sf10` -> the server reads it (`src/server/import/`) and streams progress -> `actions.ts` puts the learners into the state (`store.ts`) -> pages read the state; edits update it -> it is saved in the browser (`persist.ts`) -> PDFs are drawn from the same state (`src/lib/pdf/`).
 
 Every file starts with a one-line comment saying what it is for.
+
+## The SF9 / SF10 Excel forms
+
+The screen, the PDF and the print all draw the **same grid**, which is read from the school's Excel files (column widths, row heights, merged cells, borders, fills, fonts, text) by `scripts/extract_template.py`:
+
+```
+python3 -I scripts/extract_template.py "FOR PRINTING GRADE 12 SF9.xlsx" ABM 1 73 src/lib/sheet/templates/sf9-ABM.json   # one per strand sheet
+python3 -I scripts/extract_template.py "Copy of SF10.xlsx" ABM 1 222 src/lib/sheet/templates/sf10.json
+```
+
+If the school changes its Excel form, run the script again on the new file. `sf9Cells.ts` / `sf10Cells.ts` say which cell holds which value (by Excel cell name, e.g. `AA9`); `tests/sheet.test.ts` checks that every one of those cells exists on the form and that every subject of every strand finds its row.

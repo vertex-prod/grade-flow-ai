@@ -5,9 +5,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { useUi } from '@/components/layout/Providers';
-import { Sf10Sheet } from '@/components/report/Sf10Sheet';
+import { SheetEditor } from '@/components/sheet/SheetEditor';
+import { sf10Cells } from '@/lib/sheet/sf10Cells';
+import { SF10_PAGES } from '@/lib/sheet/template';
 import { downloadSf10, printSf10 } from '@/lib/pdf/sf10';
-import { sf10Edits } from '@/lib/sf10/edit';
 import { formatFileSize } from '@/lib/domain/format';
 import { learnerMeta, sf10Source } from '@/lib/sf10/record';
 import { applyDetails, emptyDetails, expectedSemesters, learnerIssues, type DetailValues } from '@/lib/sf10/quality';
@@ -58,6 +59,7 @@ export default function Sf10Page() {
   }), [source, metas, strand, section, level, q, quality, issues]);
 
   const current = source[Math.min(Math.max(0, state.sf10Index), Math.max(0, source.length - 1))] ?? null;
+  const sheet = useMemo(() => (current ? sf10Cells(current, state, (message) => toast(message, 'error')) : null), [current, state, toast]);
   const visibleIndex = current ? filtered.findIndex((s) => s.id === current.id) : -1;
   const show = (student: Student | undefined) => { if (student) setState({ sf10Index: source.findIndex((s) => s.id === student.id) }); };
   // Tapping a learner in the list shows that record and scrolls down to it.
@@ -118,7 +120,7 @@ export default function Sf10Page() {
   async function print(students: Student[]) {
     if (!students.length) return;
     setBusy(true);
-    try { await printSf10(students, state); toast(`Opening the print dialog for ${students.length} SF10 record${students.length === 1 ? '' : 's'} (A4).`, 'info'); }
+    try { await printSf10(students, state); toast(`Opening the print dialog for ${students.length} SF10 record${students.length === 1 ? '' : 's'} (Folio 8.5 x 13).`, 'info'); }
     catch { toast('Printing could not start. Reload the page and try again.', 'error'); }
     finally { setBusy(false); }
   }
@@ -275,11 +277,11 @@ export default function Sf10Page() {
           </div>
         </div>
       )}
-      {current && visibleIndex !== -1 && <p className="preview-hint"><Icon name="pencil" /> Tap any value on the record to edit it. Press Enter to save, or Esc to cancel. Hover a subject to remove it.</p>}
+      {current && visibleIndex !== -1 && <p className="preview-hint"><Icon name="pencil" /> Click a cell and type. Arrow keys, Tab and Enter move around like Excel; you can paste from Excel too. Download and Print make the real PDF: Folio 8.5 x 13 in, portrait, 0.4 in top and bottom, 0.2 in left and right, fit to page. In the print dialog choose Actual size (100%).</p>}
 
       <article className="card sf10-sheet" aria-label="SF10 record" ref={sheetRef} style={{ scrollMarginTop: 'calc(var(--header-height, 60px) + 12px)' }}>
         {current && visibleIndex !== -1
-          ? <div key={current.id} className="swap-in"><Sf10Sheet student={current} state={state} edits={sf10Edits(current, state)} /></div>
+          ? <div key={current.id} className="swap-in">{sheet && <SheetEditor label="SF10" template={sheet.template} bindings={sheet.bindings} pages={SF10_PAGES} imageUrls={['/assets/deped-logo.png', '/assets/deped-seal.png']} />}</div>
           : <p className="sf10-incomplete">{source.length ? 'No learner to show. Change the search or filters.' : 'Upload an SF10 file first.'}</p>}
       </article>
     </section>

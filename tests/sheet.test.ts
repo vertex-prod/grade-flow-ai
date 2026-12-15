@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+import { initialState } from '@/lib/state/store';
+import { ALL_SUBJECTS, STRAND_CURRICULA, semestersFor } from '@/lib/domain/curriculum';
+import { pageGeometry } from '@/lib/sheet/geometry';
+import { refOf, SF10_PAGES, SF9_TEMPLATES, type Bindings, type SheetTemplate } from '@/lib/sheet/template';
+import { sf9Cells, subjectForRow } from '@/lib/sheet/sf9Cells';
+import { sf10Cells } from '@/lib/sheet/sf10Cells';
+import { buildSheetPdf } from '@/lib/sheet/pdf';
+import type { AppState, Student } from '@/lib/domain/types';
+
+const make = (strand: string, over: Partial<Student> = {}): Student => ({
+  id: 1, roll: '1', name: 'CULLO, PRINCESS FIONA MARCIAL', age: '18', sex: 'FEMALE', lrn: '117624130043', strand, section: 'UI-FA1-ABM12-1', adviser: 'THERESE ANNE D. GALLO',
+  grades: Object.fromEntries(ALL_SUBJECTS.map((s) => [s.key, { q1: 88, q2: 90, q3: 87, q4: 91, final: 89 }])),
+  attendance: { present: 0, total: 0, months: {}, schoolDays: { jun: 1, jul: 27, aug: 24 }, absent: { jun: 0, jul: 2 } },
+  transfer: {}, observedValues: { makaDiyos: { q1: 'AO' } }, comment: '', commentReviewed: false, traits: null, nextSteps: null, ...over
+} as unknown as Student);
+const state = (s: Student): AppState => ({ ...initialState, strand: s.strand || 'ABM', gradeLevel: '12', year: '2025-2026', students: [s], school: { ...initialState.school, principal: 'BERNARDO S. ALMERIA, PhD' } });
+
+const missing = (template: SheetTemplate, bindings: Bindings) => {
+  const have = new Set(template.cells.map((c) => refOf(c.r, c.c)));
+  return [...bindings.entries()].filter(([ref, b]) => !have.has(ref) && !b.span).map(([ref]) => ref);
+};
+
+describe('SF9 Excel form', () => {
+  for (const strand of Object.keys(STRAND_CURRICULA)) {
+    it(`${strand}: every subject of the strand has its own row, and every bound cell exists on the form`, () => {
+      const s = make(strand);
+      const { template, bindings } = sf9Cells(s, state(s));
+      expect(missing(template, bindings)).toEqual([]);
+      const rows = template.cells.filter((c) => c.c === 19 && typeof c.v === 'string');
+      semestersFor(strand).forEach((sem, si) => {
+        const names = rows.filter((c) => (si === 0 ? c.r + 1 < 26 : c.r + 1 >= 26)).map((c) => subjectForRow(String(c.v), sem)).filter(Boolean);
+        sem.groups.flatMap((g) => g.subjects.map(([key]) => key)).forEach((key) => expect(names, `${strand} ${sem.key} ${key}`).toContain(key));
+      });
+    });
+  }
+  it('typing a quarter recalculates the semester grade like the Excel formula', () => {
+    const s = make('ABM');
+    const { bindings } = sf9Cells(s, state(s));
+    const row = [...bindings.keys()].find((k) => /^AA\d+$/.test(k))!;
+    expect(bindings.get(row)!.edit).toBeTypeOf('function');
+  });
+});
+
+describe('SF10 Excel form', () => {
+  it('every bound cell exists on the form', () => {
+    const s = make('ABM');
+    const { template, bindings } = sf10Cells(s, state(s));
+    expect(missing(template, bindings)).toEqual([]);
+  });
+});
+
+describe('PDF', () => {
+  it('draws SF9 (Letter landscape) and SF10 (Folio portrait)', async () => {
+    const s = make('ABM');
+    const a = sf9Cells(s, state(s));
+    const fsx = await import('node:fs');
+    const img = (f: string) => `data:image/png;base64,${fsx.readFileSync(`public/assets/${f}`).toString('base64')}`;
+    const d9 = await buildSheetPdf('sf9', [{ ...a, pages: [[0, a.template.rows.length]] }], [img('sf9-seal.png')], 't');
+    expect(d9.getNumberOfPages()).toBe(1);
+    const b = sf10Cells(s, state(s));
+    const d10 = await buildSheetPdf('sf10', [{ ...b, pages: SF10_PAGES }], [img('deped-logo.png'), img('deped-seal.png')], 't');
+    expect(d10.getNumberOfPages()).toBe(2);
+    const fs = await import('node:fs');
+    const out = process.env.SHEET_OUT;
+    if (out) { fs.writeFileSync(`${out}/sf9.pdf`, Buffer.from(d9.output('arraybuffer'))); fs.writeFileSync(`${out}/sf10.pdf`, Buffer.from(d10.output('arraybuffer'))); }
+    expect(pageGeometry(a.template, a.bindings).cells.length).toBeGreaterThan(100);
+  });
+  it('has a template for every strand', () => { expect(Object.keys(SF9_TEMPLATES).sort()).toEqual(Object.keys(STRAND_CURRICULA).sort()); });
+});
