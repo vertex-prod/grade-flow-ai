@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { useUi } from '@/components/layout/Providers';
-import { SheetEditor } from '@/components/sheet/SheetEditor';
+import { goToSheet, SheetEditor } from '@/components/sheet/SheetEditor';
 import { sf9Cells } from '@/lib/sheet/sf9Cells';
 import { downloadReportCards, printReportCards } from '@/lib/pdf/sf9';
 import { approvedCount, reportContext } from '@/lib/domain/grading';
@@ -303,6 +303,7 @@ export default function ReportCardPage() {
         <div className="sf10-issues" role="status">
           <Icon name="alert-triangle" />
           <div><strong>Needs checking</strong><ul>{(issuesBy.get(student.id) ?? []).map((i) => <li key={i.text}>{i.text}</li>)}</ul></div>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => { const t = (issuesBy.get(student.id) ?? []).map((i) => i.text).join(' '); goToSheet(/attendance/i.test(t) ? 'D36' : /observed/i.test(t) ? 'M51' : undefined); }}>Edit in Excel form</button>
           {(issuesBy.get(student.id) ?? []).some((i) => i.kind !== 'grade') && <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditOpen(true)}>Fill in details</button>}
           {(issuesBy.get(student.id) ?? []).some((i) => i.kind === 'grade') && <Link className="btn btn-secondary btn-sm" href={pathFor('verification')}>Fix grades</Link>}
         </div>

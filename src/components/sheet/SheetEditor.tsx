@@ -31,6 +31,9 @@ function textStyle(s: SheetStyle, align?: 'left' | 'center' | 'right'): CSSPrope
   };
 }
 
+/** Scrolls to the sheet and selects a cell (an Excel cell name such as D36), or the first missing value. */
+export const goToSheet = (ref?: string) => window.dispatchEvent(new CustomEvent('xl-go', { detail: { ref } }));
+
 export interface SheetEditorProps {
   template: SheetTemplate; bindings: Bindings;
   /** Row ranges [from, to) shown as separate paper pages. */
@@ -73,6 +76,19 @@ export function SheetEditor({ template, bindings, pages, imageUrls, label }: She
   // Drop the selection when the learner changes and the cell is gone.
   useEffect(() => { if (sel && !selected) { setSel(null); setEditing(null); } }, [sel, selected]);
   useEffect(() => { document.querySelector('.xl-selected')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [sel]);
+
+  // The pages' "Go to the Excel form" buttons: scroll here and select the cell asked for (else the first missing value, else the first cell).
+  useEffect(() => {
+    const go = (event: Event) => {
+      const want = (event as CustomEvent<{ ref?: string }>).detail?.ref;
+      const target = editable.find((p) => p.ref === want) ?? editable.find((p) => bindings.get(p.ref)?.missing) ?? editable[0];
+      root.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      if (target) setSel(target.ref);
+      root.current?.focus({ preventScroll: true });
+    };
+    window.addEventListener('xl-go', go);
+    return () => window.removeEventListener('xl-go', go);
+  });
 
   const move = (from: Spot | null, dir: Dir): string | null => {
     if (!from) return editable[0]?.ref ?? null;
