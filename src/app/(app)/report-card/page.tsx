@@ -46,7 +46,6 @@ export default function ReportCardPage() {
   const metas = useMemo(() => new Map(students.map((s) => [s.id, learnerMeta(s, state)])), [students, state]);
   const issuesBy = useMemo(() => new Map(students.map((s) => [s.id, sf9Issues(s, state)])), [students, state]);
   const [scope, setScope] = useState<'one' | 'shown' | 'all'>('shown');
-  const [overwrite, setOverwrite] = useState(false);
   const [deciding, setDeciding] = useState<{ done: number; total: number; what: 'values' | 'attendance' } | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const options = useMemo(() => {
@@ -123,14 +122,14 @@ export default function ReportCardPage() {
     try {
       const { values, absences, error } = await askObservedValues(list, (done, all) => setDeciding({ done, total: all, what }));
       // Read the state again: the teacher may have kept editing while the AI worked.
-      const first = what === 'values' ? applyObservedValues(getState().students, values, overwrite) : { students: getState().students, changed: 0 };
-      const second = what === 'attendance' ? applyAttendance(first.students, absences, overwrite) : { students: first.students, changed: 0 };
+      const first = what === 'values' ? applyObservedValues(getState().students, values, false) : { students: getState().students, changed: 0 };
+      const second = what === 'attendance' ? applyAttendance(first.students, absences, false) : { students: first.students, changed: 0 };
       const result = { students: second.students, changed: first.changed + second.changed };
       const label = what === 'values' ? 'observed values' : 'attendance';
       setState({ students: result.students });
       const asked = list.length;
       if (error) toast(`The AI filled the ${label} of ${result.changed} of ${asked} learners, then stopped. ${error.message} Press the button again to finish the rest.`, result.changed ? 'info' : 'error');
-      else toast(result.changed ? `The AI filled the ${label} of ${result.changed} learner${result.changed === 1 ? '' : 's'}. Please review them in Edit back.` : 'Nothing to change. The ${label} are already filled in (turn on "Replace values already filled in").', result.changed ? 'success' : 'info');
+      else toast(result.changed ? `The AI filled the ${label} of ${result.changed} learner${result.changed === 1 ? '' : 's'}. Please review them in Edit back.` : `Nothing to change. The ${label} are already filled in.`, result.changed ? 'success' : 'info');
     } catch (error) {
       toast(`The AI could not decide the ${what === 'values' ? 'observed values' : 'attendance'}. ${(error as Error).message}`, 'error');
     } finally { setDeciding(null); }
@@ -268,10 +267,9 @@ export default function ReportCardPage() {
                 </select>
                 <Icon name="chevron-down" className="select-chevron" />
               </div>
-              <label className="sf10-check"><input type="checkbox" checked={overwrite} onChange={(e) => setOverwrite(e.target.checked)} /><span>Replace values already filled in</span></label>
             </div>
             <div className="sf9-ai-block">
-              <div className="sf9-ai-head"><Icon name="sparkles" /><div><strong>Let the AI draft the rest</strong><span>Uses the learners and the &quot;Replace values already filled in&quot; choice above. Draft only: review it before printing.</span></div></div>
+              <div className="sf9-ai-head"><Icon name="sparkles" /><div><strong>Let the AI draft the rest</strong><span>Uses the learners chosen above and only fills what is still empty. Draft only: review it before printing.</span></div></div>
               <div className="sf9-ai-grid">
               <div className="sf9-ai-item"><button type="button" className={`btn btn-secondary btn-sm btn-ai${deciding?.what === 'values' ? ' working' : ''}`} disabled={Boolean(deciding) || !decideCount} aria-busy={deciding?.what === 'values'} style={deciding?.what === 'values' ? ({ '--ai-progress': `${percent}%` } as React.CSSProperties) : undefined} onClick={() => void decideValues('values')}
                 title="The AI drafts the observed values (AO, SO, RO, NO) from each learner's grades. Attendance is not changed.">
