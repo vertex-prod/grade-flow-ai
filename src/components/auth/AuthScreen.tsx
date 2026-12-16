@@ -11,7 +11,7 @@ import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { Brand } from '@/components/layout/Brand';
 import { useUi } from '@/components/layout/Providers';
-import { useAuth } from '@/lib/auth/AuthProvider';
+import { RECOVERY, useAuth } from '@/lib/auth/AuthProvider';
 import { getSupabase, setRemember as rememberChoice } from '@/lib/auth/supabase';
 import { checkPassword } from '@/lib/auth/password';
 import { clearDeviceTries, clearServerTries, deviceLockLeft, noteDeviceFailure, recordServerFailure, serverLockLeft } from '@/lib/auth/lockout';
@@ -100,6 +100,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
         const left = Math.max(deviceLockLeft(), await serverLockLeft(address));
         if (left > 0) { setPausedUntil(Date.now() + left); return; }
         rememberChoice(remember);
+        window.localStorage.removeItem(RECOVERY); // signing in with the password is a normal sign-in, even after an unfinished reset
         const { error } = await supabase.auth.signInWithPassword({ email: address, password });
         if (error) {
           if (/not confirmed/i.test(error.message)) { await supabase.auth.resend({ type: 'signup', email: address, options: { emailRedirectTo: back('/login') } }); setStep('sent'); setWait(COOLDOWN); return; }

@@ -10,7 +10,7 @@ import { switchUser } from '@/lib/state/store';
 /** recovery: the person opened a "reset password" link. They are not signed in to the app until the new password is saved. */
 export type AuthStatus = 'loading' | 'signedOut' | 'recovery' | 'signedIn';
 
-const RECOVERY = 'gf-recovery'; // stays until the password is changed or the person signs out, even if the page is reloaded or closed
+export const RECOVERY = 'gf-recovery'; // stays until the password is changed or the person signs out, even if the page is reloaded or closed
 interface AuthValue { status: AuthStatus; user: User | null; configured: boolean }
 
 const AuthContext = createContext<AuthValue>({ status: 'loading', user: null, configured: true });
