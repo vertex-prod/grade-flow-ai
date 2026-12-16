@@ -47,6 +47,8 @@ export interface Student {
   grades: Grades;
   attendance: Attendance;
   transfer: Record<string, string>;
+  /** Text typed straight into a cell of the SF9 / SF10 Excel form that the app does not fill itself, by cell name (e.g. AD24). */
+  sheetEdits?: Record<string, string>;
   observedValues: Record<string, Record<string, string>>;
   comment: string;
   commentReviewed: boolean;

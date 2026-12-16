@@ -1,6 +1,7 @@
 /** What goes into each cell of the school's SF10 Excel form for one learner, and what typing in a cell changes. */
 import { isGradeValue } from '@/lib/domain/grading';
 import { SF10_TEMPLATE, type Bindings, type SheetTemplate } from '@/lib/sheet/template';
+import { addFreeCells } from '@/lib/sheet/freeCells';
 import { sf10Edits } from '@/lib/sf10/edit';
 import { recordFor, toSf10Data } from '@/lib/sf10/record';
 import type { Notify } from '@/lib/sheet/sf9Cells';
@@ -165,5 +166,7 @@ export function sf10Cells(student: Student, state: AppState, notify: Notify = ()
   set('T201', comp.sealDate ?? '', c('sealDate'));
   set('A219', [comp.remarks, comp.purpose].filter(Boolean).join(' - '), (v) => edits.completion('purpose', v), { span: [1, 34], align: 'left' });
   set('J220', comp.dateIssued ?? '', c('dateIssued'));
+  // Everything else on the form (labels, totals, blank cells) can be typed in too.
+  addFreeCells(SF10_TEMPLATE, out, student.sheetEdits, (ref, v) => edits.learner((x) => ({ ...x, sheetEdits: { ...x.sheetEdits, [ref]: v } })), ['BP2']);
   return { template: SF10_TEMPLATE, bindings: out, complete: rec.complete };
 }

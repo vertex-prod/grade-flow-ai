@@ -3,6 +3,7 @@ import { ALL_SUBJECTS, ATTENDANCE_MONTHS, CORE_VALUE_KEYS, semestersFor, strandK
 import { prettyYear } from '@/lib/domain/format';
 import { isGradeValue, isValidGrade, reportContext, scaleMinimum, semesterAverage, studentContext } from '@/lib/domain/grading';
 import { SF9_TEMPLATES, type Bindings, type SheetTemplate } from '@/lib/sheet/template';
+import { addFreeCells } from '@/lib/sheet/freeCells';
 import { setState } from '@/lib/state/store';
 import type { AppState, Student } from '@/lib/domain/types';
 
@@ -137,5 +138,7 @@ export function sf9Cells(student: Student, state: AppState, notify: Notify = () 
       });
     });
   });
+  // Everything else on the form (labels, totals, averages, blank cells) can be typed in too.
+  addFreeCells(template, out, student.sheetEdits, (ref, v) => update((s) => ({ ...s, sheetEdits: { ...s.sheetEdits, [ref]: v } })), ['AF7', 'F29']);
   return { template, bindings: out };
 }
