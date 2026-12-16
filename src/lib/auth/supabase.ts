@@ -6,18 +6,10 @@
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
-const REMEMBER = 'gf-remember';
-
-/** "Remember me" keeps the sign-in after the browser closes; without it the sign-in lasts only for this tab. */
-export function setRemember(on: boolean): void {
-  if (typeof window === 'undefined') return;
-  window.localStorage.setItem(REMEMBER, on ? '1' : '0');
-}
-const store = (): Storage => (window.localStorage.getItem(REMEMBER) === '0' ? window.sessionStorage : window.localStorage);
+// The sign-in is always kept in this browser, so opening the app again goes straight to the dashboard. It ends only when the person signs out.
 const storage = {
-  getItem: (key: string) => store().getItem(key),
-  setItem: (key: string, value: string) => { store().setItem(key, value); },
-  // Signing out clears both places, so nothing is left behind in the one that was not in use.
+  getItem: (key: string) => window.localStorage.getItem(key),
+  setItem: (key: string, value: string) => { window.localStorage.setItem(key, value); },
   removeItem: (key: string) => { window.localStorage.removeItem(key); window.sessionStorage.removeItem(key); }
 };
 

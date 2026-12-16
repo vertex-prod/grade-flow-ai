@@ -12,7 +12,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Brand } from '@/components/layout/Brand';
 import { useUi } from '@/components/layout/Providers';
 import { RECOVERY, useAuth } from '@/lib/auth/AuthProvider';
-import { getSupabase, setRemember as rememberChoice } from '@/lib/auth/supabase';
+import { getSupabase } from '@/lib/auth/supabase';
 import { checkPassword } from '@/lib/auth/password';
 import { clearDeviceTries, clearServerTries, deviceLockLeft, noteDeviceFailure, recordServerFailure, serverLockLeft } from '@/lib/auth/lockout';
 import { pathFor } from '@/lib/domain/routes';
@@ -42,7 +42,6 @@ export function AuthScreen({ mode }: { mode: Mode }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
-  const [remember, setRemember] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -99,7 +98,6 @@ export function AuthScreen({ mode }: { mode: Mode }) {
         // Paused already (on this device, or for this email in the database): no try is made.
         const left = Math.max(deviceLockLeft(), await serverLockLeft(address));
         if (left > 0) { setPausedUntil(Date.now() + left); return; }
-        rememberChoice(remember);
         window.localStorage.removeItem(RECOVERY); // signing in with the password is a normal sign-in, even after an unfinished reset
         const { error } = await supabase.auth.signInWithPassword({ email: address, password });
         if (error) {
@@ -115,7 +113,6 @@ export function AuthScreen({ mode }: { mode: Mode }) {
         toast('Signed in.', 'success');
         router.push(pathFor('upload'));
       } else if (mode === 'signup') {
-        rememberChoice(true);
         const { data, error } = await supabase.auth.signUp({ email: address, password, options: { data: { full_name: name.trim() }, emailRedirectTo: back('/login') } });
         const taken = (error as { code?: string } | null)?.code === 'user_already_exists' || /already (been )?registered|already exists/i.test(error?.message ?? '') || (!error && data.user && (data.user.identities?.length ?? 1) === 0);
         if (taken) { setFields({ email: 'This email is already taken. Please use another email.' }); return; }
@@ -244,8 +241,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
           {eye(showConfirm, () => setShowConfirm((v) => !v))}
         </>)}
         {mode === 'signin' && (
-          <div className="auth-row">
-            <label className="auth-check"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /><span>Remember me</span></label>
+          <div className="auth-row" style={{ justifyContent: 'flex-end' }}>
             <Link className="text-link" href="/forgot-password">Forgot password?</Link>
           </div>
         )}
