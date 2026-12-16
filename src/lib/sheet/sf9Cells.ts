@@ -28,23 +28,27 @@ const VALUE_ROWS: [number, (typeof CORE_VALUE_KEYS)[number]][] = [[51, 'makaDiyo
 const num = (v: unknown) => (v === null || v === undefined || v === '' || Number.isNaN(Number(v)) ? null : Number(v));
 const show = (v: unknown) => (num(v) === null ? '' : String(Number(v)));
 
-export function sf9Cells(student: Student, state: AppState, notify: Notify = () => {}): { template: SheetTemplate; bindings: Bindings } {
+/**
+ * `all` makes every edit apply to all the learners of the same strand (same Excel form) instead of just this one; the learner's own details
+ * (name, age, sex, LRN, section) always change for this learner only.
+ */
+export function sf9Cells(student: Student, state: AppState, notify: Notify = () => {}, all = false): { template: SheetTemplate; bindings: Bindings } {
   const template = sf9TemplateFor(student, state);
   const ctx = studentContext(reportContext(state), student);
   const out: Bindings = new Map();
   const set = (ref: string, text: unknown, edit?: (v: string) => void, extra: Partial<{ missing: boolean; align: 'left' | 'center' | 'right' }> = {}) => out.set(ref, { text: text == null ? '' : String(text), edit, ...extra });
-  const update = (change: (s: Student) => Student) => setState((s) => ({ students: s.students.map((x) => (x.id === student.id ? change(x) : x)) }));
+  const update = (change: (s: Student) => Student, only = false) => setState((s) => ({ students: s.students.map((x) => (x.id === student.id || (all && !only && sf9TemplateFor(x, s) === template) ? change(x) : x)) }));
   const transfer = student.transfer || {};
   const putTransfer = (key: string) => (v: string) => update((s) => ({ ...s, transfer: { ...s.transfer, [key]: v } }));
 
   // Learner and school header
-  set('D9', student.name, (v) => update((s) => ({ ...s, name: v, lastName: undefined, firstName: undefined, middleName: undefined })));
-  set('D10', student.age, (v) => update((s) => ({ ...s, age: v })));
-  set('K10', student.sex, (v) => update((s) => ({ ...s, sex: v.toUpperCase() })));
+  set('D9', student.name, (v) => update((s) => ({ ...s, name: v, lastName: undefined, firstName: undefined, middleName: undefined }), true));
+  set('D10', student.age, (v) => update((s) => ({ ...s, age: v }), true));
+  set('K10', student.sex, (v) => update((s) => ({ ...s, sex: v.toUpperCase() }), true));
   set('D11', ctx.gradeLevel, (v) => setState({ gradeLevel: v }));
-  set('L11', ctx.section, (v) => update((s) => ({ ...s, section: v })));
+  set('L11', ctx.section, (v) => update((s) => ({ ...s, section: v }), true));
   set('E12', prettyYear(state.year), (v) => setState({ year: v }));
-  set('K12', student.lrn, (v) => update((s) => ({ ...s, lrn: v })));
+  set('K12', student.lrn, (v) => update((s) => ({ ...s, lrn: v }), true));
   set('E13', ctx.trackStrand);
   set('C18', ctx.teacher, (v) => update((s) => ({ ...s, adviser: v })));
   set('J18', ctx.principal, (v) => setState((s) => ({ school: { ...s.school, principal: v } })));
@@ -60,7 +64,7 @@ export function sf9Cells(student: Student, state: AppState, notify: Notify = () 
   const level = Number(ctx.gradeLevel);
   const next = Number.isFinite(level) ? (level >= 12 ? (failed ? 'Grade 12' : 'College') : (failed ? `Grade ${level}` : `Grade ${level + 1}`)) : '';
   set('E24', transfer.admittedTo ?? `Grade ${ctx.gradeLevel}`, putTransfer('admittedTo'));
-  set('D25', transfer.section || ctx.section, putTransfer('section'));
+  set('D25', transfer.section || ctx.section, (v) => update((s) => ({ ...s, transfer: { ...s.transfer, section: v } }), true));
   set('G26', transfer.eligibilityForGrade ?? next, putTransfer('eligibilityForGrade'));
   set('C28', transfer.approvedBy || '____________________', putTransfer('approvedBy'), { align: 'left' });
   set('L25', transfer.admittedIn ?? '', putTransfer('admittedIn'));

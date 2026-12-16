@@ -103,3 +103,25 @@ describe('Excel workbook with a learner switch', () => {
     expect(abm).toContain('$AF$7+1');
   });
 });
+
+describe('Apply to all learners of the strand', () => {
+  it('copies an edit to the same strand only, and keeps the learner details per learner', async () => {
+    const { setState, getState } = await import('@/lib/state/store');
+    const a = make('ABM'), b = make('ABM', { id: 2, name: 'SECOND, ONE' }), c = make('STEM', { id: 3, name: 'THIRD, ONE' });
+    setState({ students: [a, b, c], strand: 'ABM', gradeLevel: '12', year: '2025-2026' });
+    const run = (all: boolean, ref: string, value: string) => {
+      const cells = sf9Cells(getState().students[0], getState(), () => {}, all);
+      cells.bindings.get(ref)!.edit!(value);
+    };
+    run(true, 'P36', '77');           // a typed total: copied
+    run(true, 'D10', '19');           // age: this learner only
+    const [x, y, z] = getState().students;
+    expect(x.sheetEdits?.P36).toBe('77');
+    expect(y.sheetEdits?.P36).toBe('77');
+    expect(z.sheetEdits?.P36).toBeUndefined();
+    expect(x.age).toBe('19');
+    expect(y.age).toBe('18');
+    run(false, 'P38', '5');           // off: this learner only
+    expect(getState().students[1].sheetEdits?.P38).toBeUndefined();
+  });
+});

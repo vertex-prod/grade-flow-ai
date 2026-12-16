@@ -8,7 +8,7 @@ import { Icon } from '@/components/ui/Icon';
 import { useUi } from '@/components/layout/Providers';
 import { downloadSf9Workbook } from '@/lib/sheet/export';
 import { SheetEditor } from '@/components/sheet/SheetEditor';
-import { sf9Cells } from '@/lib/sheet/sf9Cells';
+import { sf9Cells, sf9TemplateFor } from '@/lib/sheet/sf9Cells';
 import { printArea } from '@/lib/sheet/template';
 import { downloadReportCards, printReportCards } from '@/lib/pdf/sf9';
 import { approvedCount, reportContext } from '@/lib/domain/grading';
@@ -29,7 +29,9 @@ export default function ReportCardPage() {
   const student = students[index] ?? null;
   const context = useMemo(() => reportContext(state, { generatedAt: state.generatedAt || new Date() }), [state]);
 
-  const sheet = useMemo(() => (student ? sf9Cells(student, state, (message) => toast(message, 'error')) : null), [student, state, toast]);
+  // When on, every change typed in the form is made for all the learners of this strand, not just the one on screen.
+  const [applyAll, setApplyAll] = useState(false);
+  const sheet = useMemo(() => (student ? sf9Cells(student, state, (message) => toast(message, 'error'), applyAll) : null), [student, state, toast, applyAll]);
   const sf9Area = useMemo(() => (sheet ? printArea(sheet.template) : { rows: 0, cols: 0 }), [sheet]);
   const sf9Pages = useMemo<[number, number][]>(() => [[0, sf9Area.rows]], [sf9Area]);
   const [query, setQuery] = useState('');
@@ -326,6 +328,16 @@ export default function ReportCardPage() {
         <div className="preview-column">
           <div className="preview-bar">
             <div className="preview-who" title={student?.name}>{student ? <><strong>{student.name}</strong><span>{student.lrn}</span></> : null}</div>
+            <button type="button" className={`btn btn-sm ${applyAll ? 'btn-primary' : 'btn-secondary'}`} aria-pressed={applyAll} disabled={!student}
+              title="When on, anything you change in the form is applied to all the learners of this strand. The learner's own name, age, sex, LRN and section stay as they are."
+              onClick={() => {
+                const next = !applyAll;
+                setApplyAll(next);
+                const same = students.filter((x) => sheet && sf9TemplateFor(x, state) === sheet.template).length;
+                toast(next ? `Every change now applies to all ${same} learners of this strand. Name, age, sex, LRN and section stay per learner.` : 'Changes apply to this learner only.', 'info');
+              }}>
+              <Icon name="users" /> Apply to all: {applyAll ? 'On' : 'Off'}
+            </button>
             <div className="student-pager">
               <button type="button" className="icon-btn" aria-label="Previous learner" disabled={visibleIndex <= 0} onClick={() => move(-1)}><Icon name="chevron-left" /></button>
               <span>{filtered.length ? `${visibleIndex + 1} of ${filtered.length}` : '0 of 0'}</span>
