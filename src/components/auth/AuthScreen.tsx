@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Sign in, create an account, and reset a forgotten password with a 6-digit code sent by email.
+ * Sign in, create an account, and reset a forgotten password through a link sent by email.
  * The accounts live in the sign-in service (Supabase Auth); passwords are never stored or logged by this app.
  */
 
@@ -15,18 +15,20 @@ import { useAuth } from '@/lib/auth/AuthProvider';
 import { getSupabase, setRemember as rememberChoice } from '@/lib/auth/supabase';
 import { pathFor } from '@/lib/domain/routes';
 
-type Mode = 'signin' | 'signup' | 'forgot';
-/** form: the first screen; code: the 6-digit code from the email (to confirm a new account, or to reset a password). */
-type Step = 'form' | 'code';
+/** reset: the page the link in the "forgot password" email opens, where the new password is typed. */
+type Mode = 'signin' | 'signup' | 'forgot' | 'reset';
+/** sent: "check your email" (a link was sent to confirm a new account, or to reset a password). */
+type Step = 'form' | 'sent';
 
 const COPY: Record<Mode, { title: string; subtitle: string; submit: string }> = {
   signin: { title: 'Welcome back', subtitle: 'Sign in to continue to your GradeFlow AI workspace.', submit: 'Sign in' },
   signup: { title: 'Create your account', subtitle: 'Start building SF9 report cards and SF10 records.', submit: 'Create account' },
-  forgot: { title: 'Reset your password', subtitle: "Enter the email you use for GradeFlow AI and we'll send you a 6-digit code.", submit: 'Send code' }
+  forgot: { title: 'Reset your password', subtitle: "Enter the email you use for GradeFlow AI and we'll send you a link to choose a new password.", submit: 'Send reset link' },
+  reset: { title: 'Choose a new password', subtitle: 'Type the new password for your account.', submit: 'Change password' }
 };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const COOLDOWN = 60; // seconds before another code can be asked for
+const COOLDOWN = 60; // seconds before another email can be asked for
 
 /** At least 8 characters with a letter and a number. */
 const strongEnough = (password: string) => password.length >= 8 && /[A-Za-z]/.test(password) && /\d/.test(password);
@@ -40,7 +42,6 @@ export function AuthScreen({ mode }: { mode: Mode }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
-  const [code, setCode] = useState('');
   const [remember, setRemember] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -50,8 +51,8 @@ export function AuthScreen({ mode }: { mode: Mode }) {
   const [fields, setFields] = useState<Record<string, string>>({});
   const copy = COPY[mode];
 
-  // Someone who is already signed in does not need these pages (except while resetting a password, where the code signs them in for a moment).
-  useEffect(() => { if (status === 'signedIn' && !(mode === 'forgot' && step === 'code')) router.replace(pathFor('upload')); }, [status, mode, step, router]);
+  // Someone who is already signed in does not need the sign-in pages (the link in a confirmation email signs them in and lands here too).
+  useEffect(() => { if (status === 'signedIn' && mode !== 'reset') router.replace(pathFor('upload')); }, [status, mode, router]);
   useEffect(() => {
     if (wait <= 0) return;
     const timer = window.setTimeout(() => setWait((w) => w - 1), 1000);
@@ -60,24 +61,13 @@ export function AuthScreen({ mode }: { mode: Mode }) {
 
   const problem = (next: Record<string, string>) => { setFields(next); return Object.keys(next).length > 0; };
 
-  function checkForm(): boolean {
+  function check(): boolean {
     const next: Record<string, string> = {};
     if (mode === 'signup' && !name.trim()) next.name = 'Enter your full name.';
-    if (!EMAIL.test(email.trim())) next.email = 'Enter a valid email address.';
-    if (mode !== 'forgot') {
-      if (mode === 'signup' ? !strongEnough(password) : !password) next.password = mode === 'signup' ? 'Use at least 8 characters with a letter and a number.' : 'Enter your password.';
-      if (mode === 'signup' && confirm !== password) next.confirm = 'The passwords do not match.';
-    }
-    return !problem(next);
-  }
-
-  function checkCode(): boolean {
-    const next: Record<string, string> = {};
-    if (!/^\d{6}$/.test(code.trim())) next.code = 'Enter the 6-digit code from the email.';
-    if (mode === 'forgot') {
-      if (!strongEnough(password)) next.password = 'Use at least 8 characters with a letter and a number.';
-      if (confirm !== password) next.confirm = 'The passwords do not match.';
-    }
+    if (mode !== 'reset' && !EMAIL.test(email.trim())) next.email = 'Enter a valid email address.';
+    if (mode === 'signin' && !password) next.password = 'Enter your password.';
+    if ((mode === 'signup' || mode === 'reset') && !strongEnough(password)) next.password = 'Use at least 8 characters with a letter and a number.';
+    if ((mode === 'signup' || mode === 'reset') && confirm !== password) next.confirm = 'The passwords do not match.';
     return !problem(next);
   }
 
@@ -85,43 +75,35 @@ export function AuthScreen({ mode }: { mode: Mode }) {
     event.preventDefault();
     const supabase = getSupabase();
     if (!supabase) { toast('Sign-in is not set up on this copy of GradeFlow.', 'error'); return; }
-    if (step === 'form' ? !checkForm() : !checkCode()) return;
+    if (!check()) return;
     setBusy(true);
     const address = email.trim().toLowerCase();
+    const back = (path: string) => `${window.location.origin}${path}`; // where the link in the email brings the person back to
     try {
-      if (step === 'form' && mode === 'signin') {
+      if (mode === 'signin') {
         rememberChoice(remember);
         const { error } = await supabase.auth.signInWithPassword({ email: address, password });
         if (error) {
           // Never say which part was wrong, and do not reveal whether the email has an account.
-          if (/not confirmed/i.test(error.message)) { await supabase.auth.resend({ type: 'signup', email: address }); setStep('code'); setWait(COOLDOWN); toast('Please confirm your email first. We sent you a 6-digit code.', 'info'); }
+          if (/not confirmed/i.test(error.message)) { await supabase.auth.resend({ type: 'signup', email: address, options: { emailRedirectTo: back('/login') } }); setStep('sent'); setWait(COOLDOWN); }
           else setFields({ password: 'Incorrect email or password.' });
           return;
         }
         toast('Signed in.', 'success');
         router.push(pathFor('upload'));
-      } else if (step === 'form' && mode === 'signup') {
+      } else if (mode === 'signup') {
         rememberChoice(true);
-        const { data, error } = await supabase.auth.signUp({ email: address, password, options: { data: { full_name: name.trim() } } });
+        const { data, error } = await supabase.auth.signUp({ email: address, password, options: { data: { full_name: name.trim() }, emailRedirectTo: back('/login') } });
         if (error) { setFields({ email: /rate|limit/i.test(error.message) ? 'Too many tries. Please wait a few minutes.' : 'We could not create this account. Check the details, or sign in if you already have one.' }); return; }
         if (data.session) { toast('Account created.', 'success'); router.push(pathFor('upload')); return; }
-        setStep('code'); setWait(COOLDOWN); setFields({});
-        toast('We sent a 6-digit code to your email.', 'info');
-      } else if (step === 'form' && mode === 'forgot') {
-        await supabase.auth.resetPasswordForEmail(address); // the same answer whether or not the email has an account
-        setStep('code'); setWait(COOLDOWN); setFields({}); setPassword(''); setConfirm('');
-        toast('If this email has an account, a 6-digit code is on its way.', 'info');
-      } else if (mode === 'signup' || mode === 'signin') {
-        const { error } = await supabase.auth.verifyOtp({ email: address, token: code.trim(), type: 'signup' });
-        if (error) { setFields({ code: 'That code is wrong or has expired. Ask for a new one.' }); return; }
-        toast('Email confirmed. Welcome!', 'success');
-        router.push(pathFor('upload'));
+        setStep('sent'); setWait(COOLDOWN); setFields({});
+      } else if (mode === 'forgot') {
+        await supabase.auth.resetPasswordForEmail(address, { redirectTo: back('/reset-password') }); // the same answer whether or not the email has an account
+        setStep('sent'); setWait(COOLDOWN); setFields({});
       } else {
-        const { error } = await supabase.auth.verifyOtp({ email: address, token: code.trim(), type: 'recovery' });
-        if (error) { setFields({ code: 'That code is wrong or has expired. Ask for a new one.' }); return; }
         const update = await supabase.auth.updateUser({ password });
+        if (update.error) { setFields({ password: 'We could not save this password. The link may have expired: ask for a new one, or try a different password.' }); return; }
         await supabase.auth.signOut(); // after a reset the person signs in again with the new password
-        if (update.error) { setFields({ password: 'We could not save the new password. Try a different one.' }); setStep('form'); return; }
         toast('Your password was changed. Please sign in.', 'success');
         router.push('/login');
       }
@@ -136,17 +118,16 @@ export function AuthScreen({ mode }: { mode: Mode }) {
     const address = email.trim().toLowerCase();
     setWait(COOLDOWN);
     try {
-      if (mode === 'forgot') await supabase.auth.resetPasswordForEmail(address);
-      else await supabase.auth.resend({ type: 'signup', email: address });
-      toast('If this email can receive a code, a new one is on its way.', 'info');
-    } catch { toast('Could not send the code. Try again in a minute.', 'error'); }
+      if (mode === 'forgot') await supabase.auth.resetPasswordForEmail(address, { redirectTo: `${window.location.origin}/reset-password` });
+      else await supabase.auth.resend({ type: 'signup', email: address, options: { emailRedirectTo: `${window.location.origin}/login` } });
+      toast('If this email can receive it, a new link is on its way.', 'info');
+    } catch { toast('Could not send the email. Try again in a minute.', 'error'); }
   }
 
-  const field = (key: string, label: string, icon: 'user' | 'mail' | 'lock', input: React.ReactNode, hint?: string) => (
+  const field = (key: string, label: string, icon: 'user' | 'mail' | 'lock', input: React.ReactNode) => (
     <div className="auth-field">
       <label htmlFor={`${id}-${key}`}>{label}</label>
-      <div className={`auth-control${fields[key] ? ' invalid' : ''}`}>{<Icon name={icon} />}{input}</div>
-      {hint && !fields[key] && <span className="field-hint">{hint}</span>}
+      <div className={`auth-control${fields[key] ? ' invalid' : ''}`}><Icon name={icon} />{input}</div>
       {fields[key] && <span className="field-error" id={`${id}-${key}-error`}>{fields[key]}</span>}
     </div>
   );
@@ -154,69 +135,73 @@ export function AuthScreen({ mode }: { mode: Mode }) {
     <button type="button" className="auth-eye" onClick={flip} aria-label={shown ? 'Hide password' : 'Show password'} aria-pressed={shown}><Icon name={shown ? 'eye-off' : 'eye'} /></button>
   );
 
-  const heading = step === 'code'
-    ? { title: mode === 'forgot' ? 'Enter the code' : 'Confirm your email', subtitle: <>We sent a 6-digit code to <strong>{email.trim()}</strong>. It works for a short time only.</>, submit: mode === 'forgot' ? 'Change password' : 'Confirm email' }
-    : { title: copy.title, subtitle: copy.subtitle, submit: copy.submit };
+  // The reset page needs the person the email link signed in. Without it the link was not used, or it has expired.
+  if (mode === 'reset' && status === 'loading') return <div className="auth-card" role="status" aria-busy="true"><Brand className="auth-brand" /><p className="auth-foot">Checking your link…</p></div>;
+  if (mode === 'reset' && status === 'signedOut') {
+    return (
+      <div className="auth-card" role="main">
+        <Brand className="auth-brand" />
+        <div className="auth-head"><h1>This link is not valid</h1><p>The link has expired or was already used. Ask for a new one.</p></div>
+        <Link className="btn btn-primary btn-full auth-submit" href="/forgot-password">Send a new link</Link>
+        <p className="auth-switch"><Link className="text-link" href="/login"><Icon name="arrow-left" /> Back to sign in</Link></p>
+      </div>
+    );
+  }
+
+  if (step === 'sent') {
+    return (
+      <div className="auth-card" role="main">
+        <Brand className="auth-brand" />
+        <div className="auth-success">
+          <span className="auth-success-icon"><Icon name="check-circle" /></span>
+          <h1>Check your email</h1>
+          <p>{mode === 'forgot'
+            ? <>If an account exists for <strong>{email.trim()}</strong>, a link to choose a new password is on its way. Open it on this device.</>
+            : <>We sent a confirmation link to <strong>{email.trim()}</strong>. Open it to finish creating your account.</>}</p>
+          <button type="button" className="btn btn-secondary btn-full" disabled={wait > 0} onClick={() => void resend()}>{wait > 0 ? `Send again in ${wait}s` : 'Send the email again'}</button>
+          <Link className="btn btn-primary btn-full auth-submit" href="/login">Back to sign in</Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="auth-card" role="main">
       <Brand className="auth-brand" />
       <div className="auth-head">
-        <h1>{heading.title}</h1>
-        <p>{heading.subtitle}</p>
+        <h1>{copy.title}</h1>
+        <p>{copy.subtitle}</p>
       </div>
       {!configured && <p className="field-error" role="alert">Sign-in is not set up on this copy of GradeFlow yet.</p>}
 
       <form className="auth-form" onSubmit={submit} noValidate>
-        {step === 'form' && (
-          <>
-            {mode === 'signup' && field('name', 'Full name', 'user', <input id={`${id}-name`} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" placeholder="Juan Dela Cruz" aria-invalid={Boolean(fields.name)} />)}
-            {field('email', 'Email address', 'mail', <input id={`${id}-email`} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="teacher@school.edu" aria-invalid={Boolean(fields.email)} />)}
-            {mode !== 'forgot' && field('password', 'Password', 'lock', <>
-              <input id={`${id}-password`} type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} placeholder={mode === 'signup' ? 'At least 8 characters' : 'Your password'} aria-invalid={Boolean(fields.password)} />
-              {eye(showPassword, () => setShowPassword((v) => !v))}
-            </>)}
-            {mode === 'signup' && field('confirm', 'Confirm password', 'lock', <>
-              <input id={`${id}-confirm`} type={showConfirm ? 'text' : 'password'} value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" placeholder="Repeat your password" aria-invalid={Boolean(fields.confirm)} />
-              {eye(showConfirm, () => setShowConfirm((v) => !v))}
-            </>)}
-            {mode === 'signin' && (
-              <div className="auth-row">
-                <label className="auth-check"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /><span>Remember me</span></label>
-                <Link className="text-link" href="/forgot-password">Forgot password?</Link>
-              </div>
-            )}
-          </>
+        {mode === 'signup' && field('name', 'Full name', 'user', <input id={`${id}-name`} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" placeholder="Juan Dela Cruz" aria-invalid={Boolean(fields.name)} />)}
+        {mode !== 'reset' && field('email', 'Email address', 'mail', <input id={`${id}-email`} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="teacher@school.edu" aria-invalid={Boolean(fields.email)} />)}
+        {mode !== 'forgot' && field('password', mode === 'reset' ? 'New password' : 'Password', 'lock', <>
+          <input id={`${id}-password`} type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} placeholder={mode === 'signin' ? 'Your password' : 'At least 8 characters'} aria-invalid={Boolean(fields.password)} />
+          {eye(showPassword, () => setShowPassword((v) => !v))}
+        </>)}
+        {(mode === 'signup' || mode === 'reset') && field('confirm', 'Confirm password', 'lock', <>
+          <input id={`${id}-confirm`} type={showConfirm ? 'text' : 'password'} value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" placeholder="Repeat your password" aria-invalid={Boolean(fields.confirm)} />
+          {eye(showConfirm, () => setShowConfirm((v) => !v))}
+        </>)}
+        {mode === 'signin' && (
+          <div className="auth-row">
+            <label className="auth-check"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /><span>Remember me</span></label>
+            <Link className="text-link" href="/forgot-password">Forgot password?</Link>
+          </div>
         )}
-
-        {step === 'code' && (
-          <>
-            {field('code', '6-digit code', 'lock', <input id={`${id}-code`} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder="123456" aria-invalid={Boolean(fields.code)} />)}
-            {mode === 'forgot' && field('password', 'New password', 'lock', <>
-              <input id={`${id}-password`} type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" placeholder="At least 8 characters" aria-invalid={Boolean(fields.password)} />
-              {eye(showPassword, () => setShowPassword((v) => !v))}
-            </>)}
-            {mode === 'forgot' && field('confirm', 'Confirm new password', 'lock', <>
-              <input id={`${id}-confirm`} type={showConfirm ? 'text' : 'password'} value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" placeholder="Repeat the new password" aria-invalid={Boolean(fields.confirm)} />
-              {eye(showConfirm, () => setShowConfirm((v) => !v))}
-            </>)}
-          </>
-        )}
-
-        <button type="submit" className="btn btn-primary btn-full auth-submit" disabled={busy || !configured}>{busy ? 'Please wait…' : heading.submit}</button>
-        {step === 'code' && (
-          <button type="button" className="btn btn-secondary btn-full" disabled={wait > 0} onClick={() => void resend()}>{wait > 0 ? `Send a new code in ${wait}s` : 'Send a new code'}</button>
-        )}
+        <button type="submit" className="btn btn-primary btn-full auth-submit" disabled={busy || !configured}>{busy ? 'Please wait…' : copy.submit}</button>
       </form>
 
-      {mode === 'signin' && step === 'form' && (
+      {mode === 'signin' && (
         <>
           <div className="auth-divider">New to GradeFlow?</div>
           <Link className="btn btn-secondary btn-full" href="/signup">Create account</Link>
         </>
       )}
       {mode === 'signup' && <p className="auth-switch">Already have an account? <Link className="text-link" href="/login">Sign in</Link></p>}
-      {mode === 'forgot' && <p className="auth-switch"><Link className="text-link" href="/login"><Icon name="arrow-left" /> Back to sign in</Link></p>}
+      {(mode === 'forgot' || mode === 'reset') && <p className="auth-switch"><Link className="text-link" href="/login"><Icon name="arrow-left" /> Back to sign in</Link></p>}
     </div>
   );
 }

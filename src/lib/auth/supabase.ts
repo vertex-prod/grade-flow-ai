@@ -28,7 +28,7 @@ export function getSupabase(): SupabaseClient | null {
   if (typeof window === 'undefined') return null;
   if (client !== undefined) return client;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  client = url && key ? createClient(url, key, { auth: { storage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }) : null;
+  client = url && key ? createClient(url, key, { auth: { storage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }) : null;
   return client;
 }
 

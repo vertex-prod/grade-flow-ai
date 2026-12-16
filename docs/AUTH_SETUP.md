@@ -1,4 +1,4 @@
-# Accounts, privacy and the email code (OTP)
+# Accounts, privacy and the email link
 
 GradeFlow signs people in with Supabase Auth (project `Grade-flow-ai`). This is what is built, and the few settings that can only be changed in the Supabase dashboard.
 
@@ -9,19 +9,18 @@ GradeFlow signs people in with Supabase Auth (project `Grade-flow-ai`). This is 
 - **Pages need a sign-in.** Anyone who is not signed in is sent to the sign-in page.
 - **The server checks every request.** `/api/import`, `/api/import-sf10` and `/api/observed-values` ask Supabase who the token belongs to, on every call. No token, an expired token or a missing Supabase setting means no access (the server fails closed).
 - **Passwords** are handled only by Supabase (hashed there). The app never stores or logs them. A password needs 8+ characters with a letter and a number.
-- **Forgot password** sends a 6-digit code to the email. The code is checked, the new password is saved, and the person signs in again. The answer is the same whether or not the email has an account, so nobody can find out who is registered.
-- A new code can be asked for once a minute.
+- **Forgot password** sends an email with a link (Supabase's own email). The link opens `/reset-password`, where the new password is typed; afterwards the person signs in again. The answer is the same whether or not the email has an account, so nobody can find out who is registered. A new email can be asked for once a minute.
+- **Creating an account** can confirm the email with a link too, when *Confirm email* is on (see below).
 
 ## Settings to do in the Supabase dashboard (Authentication)
 
-The app cannot change these, and without them emails and codes will not work properly:
+1. **URL Configuration**: *Site URL* must be the address people open GradeFlow at (for example `http://localhost:3000` while testing, or your real address). Add the same address with `/**` under *Redirect URLs*. The links in the emails bring people back here; any other address is refused.
+2. **Sign In / Providers → Email → Confirm email**: turn it **on**. When it is off, anyone can create an account with an email they do not own.
+3. **Password length** (Sign In / Providers → Email, or Attack Protection): set the minimum to 8.
 
-1. **Email templates** (Authentication → Emails → Templates). The code only arrives if the template contains `{{ .Token }}`.
-   - *Confirm signup*: `<h2>Confirm your email</h2><p>Your GradeFlow code is <strong>{{ .Token }}</strong>. It works for a short time only. If you did not ask for it, ignore this email.</p>`
-   - *Reset password*: `<h2>Reset your password</h2><p>Your GradeFlow code is <strong>{{ .Token }}</strong>. It works for a short time only. If you did not ask for it, ignore this email.</p>`
-2. **Your own email sender (SMTP)** (Authentication → Emails → SMTP Settings). Supabase's built-in sender only delivers to members of your Supabase team and is limited to a few emails an hour. To email any teacher, connect an SMTP service (for example Resend, Brevo or your school's mail server).
-3. **Sign-up settings** (Authentication → Sign In / Providers → Email): keep *Confirm email* on, set the minimum password length to 8 and, if your plan allows, turn on leaked-password protection.
-4. **Code lifetime** (same page): a short *OTP expiry* (for example 600 seconds) is safer.
+### About Supabase's built-in email
+
+Without your own email sender (SMTP), Supabase sends the emails itself, and only to the email addresses of members of your Supabase team, a few emails an hour. That is fine for testing with your own email. To email any teacher, connect an SMTP service (Authentication → Notifications → Emails → SMTP Settings), for example Resend, Brevo or a Gmail App password.
 
 ## Settings for the computer or host that runs the app
 
