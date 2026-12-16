@@ -318,7 +318,7 @@ export default function ReportCardPage() {
           </div>
           <div className="preview-label"><strong>SF9 · Excel form</strong><span>Click a cell and type. Arrow keys, Tab and Enter move around like Excel; you can paste from Excel too.</span><span>Letter landscape, fit to width</span></div>
           {student && sheet
-            ? <SheetEditor key={student.id} label="SF9" template={sheet.template} bindings={sheet.bindings} pages={sf9Pages} cols={sf9Area.cols} imageUrls={[state.school.logo || '/assets/sf9-seal.png']} />
+            ? <SheetEditor label="SF9" template={sheet.template} bindings={sheet.bindings} pages={sf9Pages} cols={sf9Area.cols} imageUrls={[state.school.logo || '/assets/sf9-seal.png']} />
             : <p className="sf10-incomplete" role="status">No learners yet. Upload an SF9 file first.</p>}
         </div>
       </div>

@@ -293,7 +293,7 @@ export default function Sf10Page() {
 
       <article className="card sf10-sheet" aria-label="SF10 record" ref={sheetRef} style={{ scrollMarginTop: 'calc(var(--header-height, 60px) + 12px)' }}>
         {current && visibleIndex !== -1
-          ? <div key={current.id} className="swap-in">{sheet && <SheetEditor label="SF10" template={sheet.template} bindings={sheet.bindings} pages={SF10_PAGES} imageUrls={['/assets/deped-logo.png', '/assets/deped-seal.png']} />}</div>
+          ? <div>{sheet && <SheetEditor label="SF10" template={sheet.template} bindings={sheet.bindings} pages={SF10_PAGES} imageUrls={['/assets/deped-logo.png', '/assets/deped-seal.png']} />}</div>
           : <p className="sf10-incomplete">{source.length ? 'No learner to show. Change the search or filters.' : 'Upload an SF10 file first.'}</p>}
       </article>
     </section>
