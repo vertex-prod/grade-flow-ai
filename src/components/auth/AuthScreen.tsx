@@ -8,7 +8,6 @@ import { useId, useState, type FormEvent } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { Brand } from '@/components/layout/Brand';
 import { useUi } from '@/components/layout/Providers';
-import { useTheme } from '@/components/layout/useTheme';
 import { pathFor } from '@/lib/domain/routes';
 import { getState, setState } from '@/lib/state/store';
 
@@ -25,7 +24,6 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export function AuthScreen({ mode }: { mode: Mode }) {
   const router = useRouter();
   const { toast } = useUi();
-  const { theme, toggle } = useTheme();
   const id = useId().replace(/:/g, '');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -67,16 +65,9 @@ export function AuthScreen({ mode }: { mode: Mode }) {
     router.push(pathFor('upload'));
   }
 
-  const themeToggle = (
-    <button type="button" className="icon-btn auth-theme" aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} aria-pressed={theme === 'dark'} onClick={toggle}>
-      <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
-    </button>
-  );
-
   if (mode === 'forgot' && sent) {
     return (
       <div className="auth-card" role="main">
-        {themeToggle}
         <Brand className="auth-brand" />
         <div className="auth-success">
           <span className="auth-success-icon"><Icon name="check-circle" /></span>
@@ -84,14 +75,12 @@ export function AuthScreen({ mode }: { mode: Mode }) {
           <p>If an account exists for <strong>{email.trim()}</strong>, a password reset link is on its way.</p>
           <Link className="btn btn-primary btn-full auth-submit" href="/login">Back to sign in</Link>
         </div>
-        <p className="auth-foot">Temporary design preview — no email is actually sent.</p>
       </div>
     );
   }
 
   return (
     <div className="auth-card" role="main">
-      {themeToggle}
       <Brand className="auth-brand" />
       <div className="auth-head">
         <h1>{copy.title}</h1>
@@ -174,7 +163,6 @@ export function AuthScreen({ mode }: { mode: Mode }) {
         <p className="auth-switch"><Link className="text-link" href="/login"><Icon name="arrow-left" /> Back to sign in</Link></p>
       )}
 
-      <p className="auth-foot">Temporary design preview — authentication is not connected yet.</p>
     </div>
   );
 }
