@@ -61,3 +61,33 @@ describe('password check', () => {
     expect(checkPassword('Tulip-4-Maple-River!').score).toBe(4);
   });
 });
+
+describe('strict passwords', () => {
+  it('needs 10+ characters with upper and lower case, a number and a symbol', async () => {
+    const { checkPassword } = await import('@/lib/auth/password');
+    expect(checkPassword('Short1!').acceptable).toBe(false);          // too short
+    expect(checkPassword('lowercase-only-1!').acceptable).toBe(false); // no capital
+    expect(checkPassword('NoNumbers-Here!').acceptable).toBe(false);
+    expect(checkPassword('NoSymbols12345Aa').acceptable).toBe(false);
+    expect(checkPassword('Mango-Tree-2026!').acceptable).toBe(true);
+  });
+});
+
+describe('device pause after 3 unsuccessful tries', () => {
+  it('pauses on the 3rd try and opens again later', async () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('window', { localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v); }, removeItem: (k: string) => { store.delete(k); } } });
+    vi.useFakeTimers(); vi.setSystemTime(new Date('2026-12-16T10:00:00Z'));
+    const { noteDeviceFailure, deviceLockLeft, clearDeviceTries } = await import('@/lib/auth/lockout');
+    expect(noteDeviceFailure()).toBe(0);
+    expect(noteDeviceFailure()).toBe(0);
+    expect(deviceLockLeft()).toBe(0);
+    expect(noteDeviceFailure()).toBeGreaterThan(0);                   // the 3rd one pauses
+    expect(deviceLockLeft()).toBeGreaterThan(0);
+    vi.setSystemTime(new Date('2026-12-16T10:06:00Z'));
+    expect(deviceLockLeft()).toBe(0);                                  // later it opens again
+    expect(noteDeviceFailure()).toBe(0);                               // and the count starts again
+    clearDeviceTries();
+    vi.useRealTimers(); vi.unstubAllGlobals();
+  });
+});

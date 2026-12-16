@@ -16,7 +16,8 @@ GradeFlow signs people in with Supabase Auth (project `Grade-flow-ai`). This is 
 
 1. **URL Configuration**: *Site URL* must be the address people open GradeFlow at (for example `http://localhost:3000` while testing, or your real address). Add the same address with `/**` under *Redirect URLs*. The links in the emails bring people back here; any other address is refused.
 2. **Sign In / Providers → Email → Confirm email**: turn it **on**. When it is off, anyone can create an account with an email they do not own.
-3. **Password length** (Sign In / Providers → Email, or Attack Protection): set the minimum to 8.
+3. **Password rules** (Sign In / Providers → Email, or Attack Protection): set the minimum length to 10 and require lowercase, uppercase, digits and symbols, so the service enforces the same strict rules as the app (the app checks them too).
+4. **Leaked password protection** (Attack Protection), if your plan allows it.
 
 ### About Supabase's built-in email
 
@@ -32,3 +33,11 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 ```
 
 Never put the `service_role` key anywhere in this app.
+
+## Sign-in pause (3 unsuccessful tries)
+
+After 3 unsuccessful sign-ins the sign-in pauses for a few minutes, and the person is only told to come back later (never for how long). It is counted in two places: on the device, and per email in the database table `login_attempts` (emails are stored only as a hash; the table cannot be read through the API, only the three `login_*` functions can touch it). A successful sign-in clears the count.
+
+Limits to know: a pause based on the sign-in page cannot stop someone who talks to the sign-in service directly instead of the page. For that, keep Supabase's rate limits and consider turning on CAPTCHA (Authentication → Attack Protection). Also, anyone can pause another person's sign-in for a few minutes by failing 3 times with their email; that is the usual price of this kind of pause.
+
+The sign-up page tells a person when an email is already taken ("use another email"). That also tells a stranger the email has an account; this was chosen for a clear experience.

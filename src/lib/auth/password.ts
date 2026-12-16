@@ -17,18 +17,15 @@ export function checkPassword(password: string, personal: string[] = []): Passwo
   const lower = password.toLowerCase();
   const words = personal.flatMap((p) => p.toLowerCase().split(/[^a-z0-9]+/)).filter((w) => w.length >= 4);
   const rules = [
-    { id: 'length', label: 'At least 8 characters', ok: password.length >= 8 },
-    { id: 'letter', label: 'A letter', ok: /[A-Za-z]/.test(password) },
+    { id: 'length', label: 'At least 10 characters', ok: password.length >= 10 },
+    { id: 'case', label: 'An uppercase and a lowercase letter', ok: /[a-z]/.test(password) && /[A-Z]/.test(password) },
     { id: 'number', label: 'A number', ok: /\d/.test(password) },
+    { id: 'symbol', label: 'A symbol, such as ! ? # $ % &', ok: /[^A-Za-z0-9]/.test(password) },
     { id: 'plain', label: 'Not a common password, and not your name or email', ok: password.length > 0 && !COMMON.some((c) => lower.includes(c)) && !words.some((w) => lower.includes(w)) }
   ];
   const required = rules.every((r) => r.ok);
-  let points = 0;
-  if (password.length >= 8) points += 1;
-  if (password.length >= 12) points += 1;
-  if (/[a-z]/.test(password) && /[A-Z]/.test(password)) points += 1;
-  if (/\d/.test(password) && /[A-Za-z]/.test(password)) points += 1;
-  if (/[^A-Za-z0-9]/.test(password)) points += 1;
-  const score = (!password ? 0 : !required ? 1 : Math.max(2, Math.min(4, points))) as PasswordCheck['score'];
+  // Every rule met is "Good"; a long password (14+) or one with few repeated characters is "Strong".
+  const varied = new Set(password).size >= Math.ceil(password.length * 0.6);
+  const score = (!password ? 0 : !required ? (rules.filter((r) => r.ok).length >= 3 ? 2 : 1) : password.length >= 14 && varied ? 4 : 3) as PasswordCheck['score'];
   return { rules, score, label: ['', 'Weak', 'Fair', 'Good', 'Strong'][score], acceptable: required };
 }

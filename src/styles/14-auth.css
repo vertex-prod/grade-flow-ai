@@ -139,3 +139,14 @@
 .pw-rules li.ok .pw-tick { background: #16a34a; border-color: #16a34a; color: #fff; opacity: 1; transform: scale(1.05); }
 .pw-rules li.ok .pw-tick .icon { opacity: 1; transform: scale(1); }
 @media (prefers-reduced-motion: reduce) { .pw-bars span::after, .pw-label, .pw-rules li, .pw-tick, .pw-tick .icon { transition: none; } }
+
+/* The sign-in is paused after several unsuccessful tries. */
+.auth-fields { display: contents; border: 0; padding: 0; margin: 0; min-width: 0; }
+.auth-form.is-paused { opacity: 0.55; }
+.auth-paused { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 14px; padding: 12px 14px; border: 1px solid #f3d9a4; border-radius: 12px; background: #fffbeb; color: #7a4b00; animation: auth-rise 0.3s ease both; }
+.auth-paused strong { display: block; font-size: 13px; margin-bottom: 2px; }
+.auth-paused p { margin: 0; font-size: 12px; line-height: 1.5; }
+.auth-paused-icon { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #fdeab8; }
+.auth-paused-icon .icon { width: 15px; height: 15px; }
+@keyframes auth-rise { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .auth-paused { animation: none; } }

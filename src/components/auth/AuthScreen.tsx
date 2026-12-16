@@ -14,6 +14,7 @@ import { useUi } from '@/components/layout/Providers';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { getSupabase, setRemember as rememberChoice } from '@/lib/auth/supabase';
 import { checkPassword } from '@/lib/auth/password';
+import { clearDeviceTries, clearServerTries, deviceLockLeft, noteDeviceFailure, recordServerFailure, serverLockLeft } from '@/lib/auth/lockout';
 import { pathFor } from '@/lib/domain/routes';
 
 /** reset: the page the link in the "forgot password" email opens, where the new password is typed. */
@@ -48,6 +49,9 @@ export function AuthScreen({ mode }: { mode: Mode }) {
   const [step, setStep] = useState<Step>('form');
   const [wait, setWait] = useState(0);
   const [fields, setFields] = useState<Record<string, string>>({});
+  // While the sign-in is paused (after 3 unsuccessful tries) the form is closed. The person is only told to come back later, never for how long.
+  const [pausedUntil, setPausedUntil] = useState(0);
+  const paused = pausedUntil > Date.now();
   const copy = COPY[mode];
   const strength = checkPassword(password, [name, email.split('@')[0]]);
 
@@ -57,6 +61,13 @@ export function AuthScreen({ mode }: { mode: Mode }) {
     if (status === 'signedIn' && mode === 'reset') router.replace(pathFor('upload')); // the reset page is only for someone who opened a reset link
     if (status === 'recovery' && mode !== 'reset') router.replace('/reset-password'); // a reset link that landed on another page
   }, [status, mode, router]);
+  // The device may already be paused when the page opens; the form opens again by itself when the pause ends.
+  useEffect(() => { if (mode === 'signin') { const left = deviceLockLeft(); if (left > 0) setPausedUntil(Date.now() + left); } }, [mode]);
+  useEffect(() => {
+    if (!pausedUntil) return;
+    const timer = window.setTimeout(() => setPausedUntil(0), Math.max(0, pausedUntil - Date.now()) + 250);
+    return () => window.clearTimeout(timer);
+  }, [pausedUntil]);
   useEffect(() => {
     if (wait <= 0) return;
     const timer = window.setTimeout(() => setWait((w) => w - 1), 1000);
@@ -70,7 +81,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
     if (mode === 'signup' && !name.trim()) next.name = 'Enter your full name.';
     if (mode !== 'reset' && !EMAIL.test(email.trim())) next.email = 'Enter a valid email address.';
     if (mode === 'signin' && !password) next.password = 'Enter your password.';
-    if ((mode === 'signup' || mode === 'reset') && !strength.acceptable) next.password = 'Choose a stronger password: follow the checklist below the box.';
+    if ((mode === 'signup' || mode === 'reset') && !strength.acceptable) next.password = 'Choose a stronger password: please follow the checklist below the box.';
     if ((mode === 'signup' || mode === 'reset') && confirm !== password) next.confirm = 'The passwords do not match.';
     return !problem(next);
   }
@@ -85,20 +96,29 @@ export function AuthScreen({ mode }: { mode: Mode }) {
     const back = (path: string) => `${window.location.origin}${path}`; // where the link in the email brings the person back to
     try {
       if (mode === 'signin') {
+        // Paused already (on this device, or for this email in the database): no try is made.
+        const left = Math.max(deviceLockLeft(), await serverLockLeft(address));
+        if (left > 0) { setPausedUntil(Date.now() + left); return; }
         rememberChoice(remember);
         const { error } = await supabase.auth.signInWithPassword({ email: address, password });
         if (error) {
-          // Never say which part was wrong, and do not reveal whether the email has an account.
-          if (/not confirmed/i.test(error.message)) { await supabase.auth.resend({ type: 'signup', email: address, options: { emailRedirectTo: back('/login') } }); setStep('sent'); setWait(COOLDOWN); }
+          if (/not confirmed/i.test(error.message)) { await supabase.auth.resend({ type: 'signup', email: address, options: { emailRedirectTo: back('/login') } }); setStep('sent'); setWait(COOLDOWN); return; }
+          // Never say which part was wrong. Every unsuccessful try counts; the 3rd pauses the sign-in.
+          const pause = Math.max(noteDeviceFailure(), await recordServerFailure(address));
+          if (pause > 0) { setPausedUntil(Date.now() + pause); setPassword(''); setFields({}); }
           else setFields({ password: 'Incorrect email or password.' });
           return;
         }
+        clearDeviceTries();
+        void clearServerTries();
         toast('Signed in.', 'success');
         router.push(pathFor('upload'));
       } else if (mode === 'signup') {
         rememberChoice(true);
         const { data, error } = await supabase.auth.signUp({ email: address, password, options: { data: { full_name: name.trim() }, emailRedirectTo: back('/login') } });
-        if (error) { setFields({ email: /rate|limit/i.test(error.message) ? 'Too many tries. Please wait a few minutes.' : 'We could not create this account. Check the details, or sign in if you already have one.' }); return; }
+        const taken = (error as { code?: string } | null)?.code === 'user_already_exists' || /already (been )?registered|already exists/i.test(error?.message ?? '') || (!error && data.user && (data.user.identities?.length ?? 1) === 0);
+        if (taken) { setFields({ email: 'This email is already taken. Please use another email.' }); return; }
+        if (error) { setFields({ email: /rate|limit/i.test(error.message) ? 'Too many tries. Please try again a little later.' : 'We could not create this account. Please check the details and try again.' }); return; }
         if (data.session) { toast('Account created.', 'success'); router.push(pathFor('upload')); return; }
         setStep('sent'); setWait(COOLDOWN); setFields({});
       } else if (mode === 'forgot') {
@@ -182,7 +202,18 @@ export function AuthScreen({ mode }: { mode: Mode }) {
       </div>
       {!configured && <p className="field-error" role="alert">Sign-in is not set up on this copy of GradeFlow yet.</p>}
 
-      <form className="auth-form" onSubmit={submit} noValidate>
+      {paused && (
+        <div className="auth-paused" role="alert">
+          <span className="auth-paused-icon"><Icon name="lock" /></span>
+          <div>
+            <strong>Sign-in is paused for now</strong>
+            <p>For your security, we paused sign-in after several unsuccessful attempts. Please come back a little later and try again. If you forgot your password, you can <Link className="text-link" href="/forgot-password">reset it</Link>.</p>
+          </div>
+        </div>
+      )}
+
+      <form className={`auth-form${paused ? ' is-paused' : ''}`} onSubmit={submit} noValidate>
+      <fieldset className="auth-fields" disabled={paused}>
         {mode === 'signup' && field('name', 'Full name', 'user', <input id={`${id}-name`} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" placeholder="Juan Dela Cruz" aria-invalid={Boolean(fields.name)} />)}
         {mode !== 'reset' && field('email', 'Email address', 'mail', <input id={`${id}-email`} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="teacher@school.edu" aria-invalid={Boolean(fields.email)} />)}
         {mode !== 'forgot' && field('password', mode === 'reset' ? 'New password' : 'Password', 'lock', <>
@@ -213,6 +244,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
           </div>
         )}
         <button type="submit" className="btn btn-primary btn-full auth-submit" disabled={busy || !configured}>{busy ? 'Please wait…' : copy.submit}</button>
+      </fieldset>
       </form>
 
       {mode === 'signin' && (
