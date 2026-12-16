@@ -48,3 +48,16 @@ describe("each account's data stays its own", () => {
     expect(getState().profile.email).toBe('');
   });
 });
+
+describe('password check', () => {
+  it('asks for length, a letter, a number, and nothing obvious', async () => {
+    const { checkPassword } = await import('@/lib/auth/password');
+    expect(checkPassword('').score).toBe(0);
+    expect(checkPassword('abc').acceptable).toBe(false);
+    expect(checkPassword('abcdefgh').acceptable).toBe(false);        // no number
+    expect(checkPassword('Password123').acceptable).toBe(false);     // a common password
+    expect(checkPassword('juandelacruz1', ['Juan Dela Cruz', 'juan']).acceptable).toBe(false); // contains the person's name
+    expect(checkPassword('Tulip-4-Maple').acceptable).toBe(true);
+    expect(checkPassword('Tulip-4-Maple-River!').score).toBe(4);
+  });
+});

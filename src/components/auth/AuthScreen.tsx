@@ -13,6 +13,7 @@ import { Brand } from '@/components/layout/Brand';
 import { useUi } from '@/components/layout/Providers';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { getSupabase, setRemember as rememberChoice } from '@/lib/auth/supabase';
+import { checkPassword } from '@/lib/auth/password';
 import { pathFor } from '@/lib/domain/routes';
 
 /** reset: the page the link in the "forgot password" email opens, where the new password is typed. */
@@ -30,8 +31,6 @@ const COPY: Record<Mode, { title: string; subtitle: string; submit: string }> = 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const COOLDOWN = 60; // seconds before another email can be asked for
 
-/** At least 8 characters with a letter and a number. */
-const strongEnough = (password: string) => password.length >= 8 && /[A-Za-z]/.test(password) && /\d/.test(password);
 
 export function AuthScreen({ mode }: { mode: Mode }) {
   const router = useRouter();
@@ -50,6 +49,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
   const [wait, setWait] = useState(0);
   const [fields, setFields] = useState<Record<string, string>>({});
   const copy = COPY[mode];
+  const strength = checkPassword(password, [name, email.split('@')[0]]);
 
   // Someone who is already signed in does not need the sign-in pages (the link in a confirmation email signs them in and lands here too).
   useEffect(() => { if (status === 'signedIn' && mode !== 'reset') router.replace(pathFor('upload')); }, [status, mode, router]);
@@ -66,7 +66,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
     if (mode === 'signup' && !name.trim()) next.name = 'Enter your full name.';
     if (mode !== 'reset' && !EMAIL.test(email.trim())) next.email = 'Enter a valid email address.';
     if (mode === 'signin' && !password) next.password = 'Enter your password.';
-    if ((mode === 'signup' || mode === 'reset') && !strongEnough(password)) next.password = 'Use at least 8 characters with a letter and a number.';
+    if ((mode === 'signup' || mode === 'reset') && !strength.acceptable) next.password = 'Choose a stronger password: follow the checklist below the box.';
     if ((mode === 'signup' || mode === 'reset') && confirm !== password) next.confirm = 'The passwords do not match.';
     return !problem(next);
   }
@@ -181,6 +181,19 @@ export function AuthScreen({ mode }: { mode: Mode }) {
           <input id={`${id}-password`} type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} placeholder={mode === 'signin' ? 'Your password' : 'At least 8 characters'} aria-invalid={Boolean(fields.password)} />
           {eye(showPassword, () => setShowPassword((v) => !v))}
         </>)}
+        {(mode === 'signup' || mode === 'reset') && (
+          <div className="pw-meter" data-score={strength.score} aria-live="polite">
+            <div className="pw-bars" role="img" aria-label={strength.score ? `Password strength: ${strength.label}` : 'Password strength'}>
+              {[1, 2, 3, 4].map((n) => <span key={n} className={strength.score >= n ? 'on' : ''} />)}
+            </div>
+            <span className="pw-label">{strength.label}</span>
+            <ul className="pw-rules">
+              {strength.rules.map((r) => (
+                <li key={r.id} className={r.ok ? 'ok' : ''}><span className="pw-tick" aria-hidden="true"><Icon name="check" /></span>{r.label}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         {(mode === 'signup' || mode === 'reset') && field('confirm', 'Confirm password', 'lock', <>
           <input id={`${id}-confirm`} type={showConfirm ? 'text' : 'password'} value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" placeholder="Repeat your password" aria-invalid={Boolean(fields.confirm)} />
           {eye(showConfirm, () => setShowConfirm((v) => !v))}

@@ -119,3 +119,23 @@
   .auth-head h1 { font-size: 21px; }
   .auth-brand { margin-bottom: 18px; }
 }
+
+/* Password strength: the bars fill and change colour smoothly, and each rule gets a tick when it is met. */
+.pw-meter { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 10px; margin: -4px 0 2px; }
+.pw-bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.pw-bars span { position: relative; height: 4px; border-radius: 999px; background: var(--border, #e3e8ef); overflow: hidden; }
+.pw-bars span::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--pw, #cbd5e1); transform: scaleX(0); transform-origin: left; transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.35s ease; }
+.pw-bars span.on::after { transform: scaleX(1); }
+.pw-label { min-width: 44px; font-size: 11px; font-weight: 600; text-align: right; color: var(--pw, var(--muted-light, #8b99aa)); transition: color 0.35s ease; }
+.pw-meter[data-score="1"] { --pw: #e5484d; }
+.pw-meter[data-score="2"] { --pw: #f59e0b; }
+.pw-meter[data-score="3"] { --pw: #3b82f6; }
+.pw-meter[data-score="4"] { --pw: #16a34a; }
+.pw-rules { grid-column: 1 / -1; display: grid; gap: 4px; margin: 2px 0 0; padding: 0; list-style: none; font-size: 11px; color: var(--muted-light, #8b99aa); }
+.pw-rules li { display: flex; align-items: center; gap: 7px; transition: color 0.25s ease; }
+.pw-rules li.ok { color: #16a34a; }
+.pw-tick { display: grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid currentColor; opacity: 0.55; transition: background-color 0.25s ease, border-color 0.25s ease, opacity 0.25s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.pw-tick .icon { width: 9px; height: 9px; opacity: 0; transform: scale(0.4); transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.pw-rules li.ok .pw-tick { background: #16a34a; border-color: #16a34a; color: #fff; opacity: 1; transform: scale(1.05); }
+.pw-rules li.ok .pw-tick .icon { opacity: 1; transform: scale(1); }
+@media (prefers-reduced-motion: reduce) { .pw-bars span::after, .pw-label, .pw-rules li, .pw-tick, .pw-tick .icon { transition: none; } }
