@@ -164,6 +164,11 @@ export function AuthScreen({ mode }: { mode: Mode }) {
     <button type="button" className="auth-eye" onClick={flip} aria-label={shown ? 'Hide password' : 'Show password'} aria-pressed={shown}><Icon name={shown ? 'eye-off' : 'eye'} /></button>
   );
 
+  // Someone who is already signed in goes straight to the app: the sign-in form is never shown to them, not even for a moment.
+  if (mode !== 'reset' && (status === 'loading' || status === 'signedIn')) {
+    return <div className="auth-card" role="status" aria-busy="true"><Brand className="auth-brand" /><p className="auth-foot">Opening your workspace…</p></div>;
+  }
+
   // The reset page needs the person the email link signed in. Without it the link was not used, or it has expired.
   if (mode === 'reset' && status === 'loading') return <div className="auth-card" role="status" aria-busy="true"><Brand className="auth-brand" /><p className="auth-foot">Checking your link…</p></div>;
   if (mode === 'reset' && status !== 'recovery' && status !== 'signedIn') {
