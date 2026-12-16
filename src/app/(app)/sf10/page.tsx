@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { useUi } from '@/components/layout/Providers';
 import { downloadSf10Workbook } from '@/lib/sheet/export';
-import { goToSheet, SheetEditor } from '@/components/sheet/SheetEditor';
+import { SheetEditor } from '@/components/sheet/SheetEditor';
 import { sf10Cells } from '@/lib/sheet/sf10Cells';
 import { SF10_PAGES } from '@/lib/sheet/template';
 import { downloadSf10, printSf10 } from '@/lib/pdf/sf10';
@@ -274,7 +274,6 @@ export default function Sf10Page() {
         <div className="sf10-issues" role="status">
           <Icon name="alert-triangle" />
           <div><strong>Needs checking</strong><ul>{currentIssues.map((i) => <li key={i.text}>{i.text}</li>)}</ul></div>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => goToSheet()}>Edit in Excel form</button>
           {currentIssues.some((i) => i.kind === 'details') && hasSf10 && <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditOpen(true)}>Fill in details</button>}
         </div>
       )}
