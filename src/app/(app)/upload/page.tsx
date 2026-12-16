@@ -2,18 +2,15 @@
 
 /** Step 1. Upload the SF9 class grade sheet and/or the SF10 file, watch the AI read it, then continue to the reports. */
 
-import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { Reading } from '@/components/ui/Reading';
 import { useUi } from '@/components/layout/Providers';
-import { importSf10, importSf9, removeSf10Undoable, removeSf9Undoable, validateBeforeProcessing } from '@/lib/state/actions';
+import { importSf10, importSf9, removeSf10Undoable, removeSf9Undoable } from '@/lib/state/actions';
 import { formatFileSize } from '@/lib/domain/format';
-import { pathFor } from '@/lib/domain/routes';
-import { getState, setState, useAppState } from '@/lib/state/store';
+import { useAppState } from '@/lib/state/store';
 
 export default function UploadPage() {
-  const router = useRouter();
   const { toast, openModal } = useUi();
   const state = useAppState();
   const sf9Input = useRef<HTMLInputElement>(null);
@@ -26,7 +23,6 @@ export default function UploadPage() {
   const [lastSf10, setLastSf10] = useState<File | null>(null);
   const [dragging, setDragging] = useState(false);
 
-  const hasFiles = Boolean(state.upload) || state.sf10Students.length > 0;
   const upload = state.upload;
   const busy = Boolean(sf9Busy) || Boolean(sf10Busy);
 
@@ -82,14 +78,6 @@ export default function UploadPage() {
     const undo = what === 'sf9' ? removeSf9Undoable() : removeSf10Undoable();
     if (what === 'sf9') setError(''); else setSf10Error('');
     toast(what === 'sf9' ? 'Class gradebook removed.' : 'SF10 file removed.', 'info', { label: 'Undo', onClick: undo });
-  }
-
-  function prepare() {
-    const problem = validateBeforeProcessing();
-    if (problem) { setError(problem); toast(problem.split('\n')[0], 'error'); return; }
-    setError('');
-    setState({ processed: false, processing: false, progress: 0, generated: false, generatedAt: null });
-    router.push(pathFor(getState().upload ? 'report-card' : 'sf10'));
   }
 
   return (
@@ -190,13 +178,6 @@ export default function UploadPage() {
             </div>
           </article>
 
-          <div className="page-actions">
-            <div className="action-end">
-              <button type="button" className="btn btn-primary" disabled={!hasFiles || busy} onClick={prepare}>
-                Prepare reports <Icon name="chevron-right" />
-              </button>
-            </div>
-          </div>
         </div>
       </div>
     </section>
