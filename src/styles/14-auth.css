@@ -150,3 +150,5 @@
 .auth-paused-icon .icon { width: 15px; height: 15px; }
 @keyframes auth-rise { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .auth-paused { animation: none; } }
+
+.auth-captcha { display: flex; justify-content: center; min-height: 0; }

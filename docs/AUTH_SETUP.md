@@ -41,3 +41,13 @@ After 3 unsuccessful sign-ins the sign-in pauses for a few minutes, and the pers
 Limits to know: a pause based on the sign-in page cannot stop someone who talks to the sign-in service directly instead of the page. For that, keep Supabase's rate limits and consider turning on CAPTCHA (Authentication → Attack Protection). Also, anyone can pause another person's sign-in for a few minutes by failing 3 times with their email; that is the usual price of this kind of pause.
 
 The sign-up page tells a person when an email is already taken ("use another email"). That also tells a stranger the email has an account; this was chosen for a clear experience.
+
+## CAPTCHA (optional, hCaptcha)
+
+The sign-in, sign-up and "forgot password" forms show an hCaptcha check when `NEXT_PUBLIC_HCAPTCHA_SITE_KEY` is set. Do it in this order, or nobody can sign in:
+
+1. Create a site at dashboard.hcaptcha.com (allowed hostnames: your app's address and `localhost`). Copy its **Site Key** (public).
+2. Put the Site Key in `.env.local` and in the host's environment variables as `NEXT_PUBLIC_HCAPTCHA_SITE_KEY`, then deploy again.
+3. Only then, in Supabase (Authentication → Attack Protection) turn on CAPTCHA, choose hCaptcha and paste the **Secret Key** (private; it goes only in Supabase, never in this app or in git).
+
+If CAPTCHA is on in Supabase but the app has no site key, every sign-in is refused.
