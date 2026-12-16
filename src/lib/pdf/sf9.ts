@@ -61,7 +61,7 @@ async function buildReportCardsPdf(reports: Student[], context: ReportContext, s
   const first = reports[0];
   const title = single ? `${context.term} report card for ${first.name}` : `${context.term} report cards for ${context.className}`;
   const jobs = reports.map((student) => { const { template, bindings } = sf9Cells(student, state); const area = printArea(template); return { template, bindings, cols: area.cols, pages: [[0, area.rows]] as [number, number][] }; });
-  const doc = await buildSheetPdf('sf9', jobs, [logo], title);
+  const doc = await buildSheetPdf('sf9', jobs, [logo], title, state.paperSize);
   doc.setProperties({ title: pdfSafe(title), subject: 'GradeFlow AI report card', author: state.teacher, creator: 'GradeFlow AI' });
   // e.g. SF9_UI-FA-ABM12-1_Princess-Cullo.pdf: the document, the section and the learner, so files sort and search well
   const filename = single

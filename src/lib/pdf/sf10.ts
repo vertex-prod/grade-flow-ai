@@ -8,7 +8,7 @@ import type { AppState, Student } from '@/lib/domain/types';
 async function buildSf10(students: Student[], state: AppState) {
   const [logo, seal] = await Promise.all([loadLogoData('/assets/deped-logo.png').catch(() => null), loadLogoData('/assets/deped-seal.png').catch(() => null)]);
   const jobs = students.map((student) => { const { template, bindings } = sf10Cells(student, state); return { template, bindings, pages: SF10_PAGES, cols: printArea(template).cols }; });
-  return buildSheetPdf('sf10', jobs, [logo, seal], 'SF10 permanent records');
+  return buildSheetPdf('sf10', jobs, [logo, seal], 'SF10 permanent records', state.paperSize);
 }
 
 /** Builds the SF10 PDF for the given learners and downloads it. */
