@@ -119,6 +119,7 @@ try:
                 m = re.search(r'sz="(\d+)"', at); return int(m.group(1)) / 100 if m else d / 100
             text = ''.join(t for _, t in runs).replace('&amp;', '&').replace('&lt;', '<').replace('&gt;', '>')
             first = runs[0][0] if runs else (end.group(1) if end else '')
+            if not text.strip() and 'u="sng"' in first: continue  # the school's heading ends in an underlined blank line, which is not wanted
             paras.append({'t': text, 'fs': sz(first), 'b': bool(re.search(r'\bb="1"', first)), 'u': 'u="sng"' in first,
                           'ha': {'ctr': 'center', 'r': 'right'}.get(algn.group(1) if algn else 'l', 'left'), 'ind': int(ind.group(1)) / 12700 if ind else 0})
         boxes.append({'r': int(fr[2]) - (r1 - 1), 'c': int(fr[0]), 'dx': int(fr[1]) / 12700, 'dy': int(fr[3]) / 12700, 'w': int(cx) / 12700, 'h': int(cy) / 12700, 'paras': paras})
