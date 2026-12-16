@@ -64,5 +64,6 @@ export function cellText(cell: SheetCell, bindings: Bindings): string {
   const bound = bindings.get(refOf(cell.r, cell.c));
   if (bound) return bound.kind === 'check' ? (bound.text ? '/' : '') : bound.text;
   if (cell.f) return '';
-  return cell.v === undefined ? '' : String(cell.v);
+  // "Section: _____" is a label with Excel's blank line after it; here the value cell has the line, and the filler would only wrap the label.
+  return cell.v === undefined ? '' : String(cell.v).replace(/^(\S[^\n]*:)\s*_{3,}\s*$/, '$1');
 }
