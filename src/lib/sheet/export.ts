@@ -48,7 +48,7 @@ export async function liveWorkbook(kind: 'sf9' | 'sf10', items: Item[], images: 
     const dataName = `${group} data`;
     // The last column holds the name and LRN of each learner, for the search cell.
     const searchCol = colName(varying.length + 1);
-    data.push({ name: dataName, rows: [['No.', ...varying.map((i) => refOf(cells[i].r, cells[i].c)), 'Search'], ...texts.map((t, n) => [n + 1, ...varying.map((i) => t[i]), `${rows[n].student.name} ${rows[n].student.lrn}`])] });
+    data.push({ name: dataName, hidden: true, rows: [['No.', ...varying.map((i) => refOf(cells[i].r, cells[i].c)), 'Search'], ...texts.map((t, n) => [n + 1, ...varying.map((i) => t[i]), `${rows[n].student.name} ${rows[n].student.lrn}`])] });
     const last = rows.length + 1;
     // The green learner-number cell: AF7 on the SF9 (where the school's own workbook has it), the first free column on the SF10.
     const at = kind === 'sf9' ? { r: 6, c: first.template.cols.length - 1 } : { r: 1, c: first.template.cols.length };
