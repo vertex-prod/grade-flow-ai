@@ -19,15 +19,26 @@ const FAMILY: Record<string, string> = {
 };
 const flexAlign = { left: 'flex-start', center: 'center', right: 'flex-end' } as const;
 
-function textStyle(s: SheetStyle, align?: 'left' | 'center' | 'right'): CSSProperties {
+function textStyle(s: SheetStyle, align?: 'left' | 'center' | 'right', fit = 1): CSSProperties {
   const ha = align ?? (s.ha === 'center' || s.ha === 'centerContinuous' ? 'center' : s.ha === 'right' ? 'right' : 'left');
   return {
-    fontFamily: FAMILY[s.fn] ?? FAMILY.Arial, fontSize: s.fs * PX, fontWeight: s.b ? 700 : 400, fontStyle: s.i ? 'italic' : 'normal',
+    fontFamily: FAMILY[s.fn] ?? FAMILY.Arial, fontSize: s.fs * PX * fit, fontWeight: s.b ? 700 : 400, fontStyle: s.i ? 'italic' : 'normal',
     textDecoration: s.u ? 'underline' : 'none', color: s.col ? `#${s.col}` : undefined,
     fontStretch: s.fn === 'Arial Narrow' ? 'condensed' : undefined,
     justifyContent: flexAlign[ha], textAlign: ha, alignItems: s.va === 'top' ? 'flex-start' : s.va === 'center' ? 'center' : 'flex-end',
-    whiteSpace: s.wr ? 'pre-wrap' : 'pre', paddingLeft: (s.ind ?? 0) * 8 + 2, paddingRight: 2
+    whiteSpace: s.wr && fit === 1 ? 'pre-wrap' : 'pre', paddingLeft: (s.ind ?? 0) * 8 + 2, paddingRight: 2
   };
+}
+
+let canvas: CanvasRenderingContext2D | null = null;
+/** How much smaller than its own size a one-line text must be to fit `room` pixels (1 when it already fits). */
+function fitScale(text: string, s: SheetStyle, room: number): number {
+  if (typeof document === 'undefined') return 1;
+  canvas ??= document.createElement('canvas').getContext('2d');
+  if (!canvas) return 1;
+  canvas.font = `${s.i ? 'italic ' : ''}${s.b ? 'bold ' : ''}${s.fs * PX}px ${FAMILY[s.fn] ?? FAMILY.Arial}`;
+  const width = canvas.measureText(text).width;
+  return width > room && room > 0 ? room / width : 1;
 }
 
 /** Scrolls to the sheet and selects a cell (an Excel cell name such as D36), or the first missing value. */
@@ -209,7 +220,10 @@ export function SheetEditor({ template, bindings, pages, imageUrls, label, cols 
                 const text = cellText(p.cell, bindings);
                 if (!text) return null;
                 const b = bindings.get(p.ref);
-                return <div key={`t${p.ref}`} className="xl-text" style={{ left: p.x * PX, top: p.y * PX, width: p.w * PX, height: p.h * PX, ...textStyle(template.styles[p.cell.s], b?.align) }}>{text}</div>;
+                const st = template.styles[p.cell.s];
+                // A long one-line label in a one-row cell (a subject name) would wrap onto the next row: use a slightly smaller size so it stays on one line, like the PDF.
+                const fit = (p.cell.h ?? 1) === 1 && st.wr && !text.includes('\n') ? fitScale(text, st, p.w * PX - 6 - (st.ind ?? 0) * 8) : 1;
+                return <div key={`t${p.ref}`} className="xl-text" style={{ left: p.x * PX, top: p.y * PX, width: p.w * PX, height: p.h * PX, ...textStyle(st, b?.align, fit) }}>{text}</div>;
               })}
               {selected && selected.page === page && (
                 <div className="xl-selected" style={{ left: selected.x * PX - 1, top: selected.y * PX - 1, width: selected.w * PX + 2, height: selected.h * PX + 2 }} />
