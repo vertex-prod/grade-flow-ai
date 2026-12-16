@@ -7,7 +7,6 @@ import { cellText, pageGeometry, type Placed } from '@/lib/sheet/geometry';
 import type { Bindings, SheetStyle, SheetTemplate } from '@/lib/sheet/template';
 
 const PX = 4 / 3; // points to CSS pixels
-const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5];
 type Dir = 'left' | 'right' | 'up' | 'down';
 type Spot = Placed & { page: number };
 
@@ -50,13 +49,12 @@ export function SheetEditor({ template, bindings, pages, imageUrls, label }: She
   const [sel, setSel] = useState<string | null>(null);
   const [editing, setEditing] = useState<'cell' | 'bar' | null>(null);
   const [draft, setDraft] = useState('');
-  const [zoomMode, setZoomMode] = useState<'fit' | number>('fit');
-  const [available, setAvailable] = useState(0);
+    const [available, setAvailable] = useState(0);
   const skipBlur = useRef(false);
 
   const geo = useMemo(() => pages.map(([from, to]) => pageGeometry(template, bindings, from, to)), [template, bindings, pages]);
   const widest = Math.max(...geo.map((g) => g.width)) * PX;
-  const zoom = zoomMode === 'fit' ? Math.min(1.6, Math.max(0.3, (available - 28) / widest)) : zoomMode;
+  const zoom = Math.min(1.6, Math.max(0.3, (available - 28) / widest));
 
   useLayoutEffect(() => {
     const el = scroller.current;
@@ -173,25 +171,8 @@ export function SheetEditor({ template, bindings, pages, imageUrls, label }: She
     return found.sort((a, b) => a.w * a.h - b.w * b.h)[0] ?? null;
   };
 
-  const shown = editing === 'bar' ? draft : bound?.text ?? '';
   return (
     <div className="xl" ref={root} tabIndex={0} onKeyDown={onKeyDown} onPaste={onPaste} aria-label={`${label} spreadsheet. Use the arrow keys to move, Enter to edit.`}>
-      <div className="xl-bar">
-        <span className="xl-name" aria-label="Selected cell">{sel ?? ''}</span>
-        <span className="xl-fx" aria-hidden="true">fx</span>
-        <input className="xl-formula" value={shown} disabled={!bound?.edit} aria-label="Cell value" spellCheck={false} placeholder={sel ? '' : 'Click a cell to edit it'}
-          onFocus={() => { if (!editing) begin(bound?.text ?? '', 'bar'); }}
-          onChange={(e) => { setDraft(e.target.value); setEditing('bar'); }}
-          onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); skipBlur.current = true; commit(draft); (e.target as HTMLInputElement).blur(); } if (e.key === 'Escape') { skipBlur.current = true; setEditing(null); (e.target as HTMLInputElement).blur(); } }}
-          onBlur={() => { if (editing === 'bar' && !skipBlur.current) commit(draft); skipBlur.current = false; setEditing((e) => (e === 'bar' ? null : e)); }} />
-        <label className="xl-zoom">Zoom
-          <select value={zoomMode === 'fit' ? 'fit' : String(zoomMode)} onChange={(e) => setZoomMode(e.target.value === 'fit' ? 'fit' : Number(e.target.value))}>
-            <option value="fit">Fit width</option>
-            {ZOOMS.map((z) => <option key={z} value={z}>{Math.round(z * 100)}%</option>)}
-          </select>
-        </label>
-      </div>
-
       <div className="xl-scroll" ref={scroller}>
         {geo.map((g, page) => (
           <div key={page} className="xl-slot" style={{ width: g.width * PX * zoom, height: g.height * PX * zoom }}>
