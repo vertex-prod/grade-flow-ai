@@ -4,11 +4,9 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { cellText, pageGeometry, type Placed } from '@/lib/sheet/geometry';
-import { colName, type Bindings, type SheetStyle, type SheetTemplate } from '@/lib/sheet/template';
+import type { Bindings, SheetStyle, SheetTemplate } from '@/lib/sheet/template';
 
 const PX = 4 / 3; // points to CSS pixels
-const ROW_HEAD = 40, COL_HEAD = 20; // the row-number and column-letter strips of grid mode, in CSS pixels
-const EXTRA_COLS = 5, EXTRA_WIDTH = 56; // blank columns drawn after the form in grid mode, in points, so the learner box sits outside the form
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5];
 type Dir = 'left' | 'right' | 'up' | 'down';
 type Spot = Placed & { page: number };
@@ -44,40 +42,9 @@ export interface SheetEditorProps {
   imageUrls: string[];
   /** Shown beside the zoom control (the sheet's name, like an Excel tab). */
   label: string;
-  /** Draws column letters, row numbers and a few blank columns around the form, like Excel's own window. */
-  grid?: boolean;
-  /** A green cell outside the form (Excel's learner-number cell): type a number to show another learner. */
-  picker?: { value: number; max: number; onChange: (n: number) => void; at?: { r: number; c: number } };
 }
 
-/** The learner-number box. Enter, Tab or leaving the box applies it; the up and down arrows step one learner. */
-function Picker({ value, max, onChange, style, label }: { value: number; max: number; onChange: (n: number) => void; style: CSSProperties; label: CSSProperties }) {
-  const [draft, setDraft] = useState<string | null>(null);
-  const apply = (text: string) => {
-    const n = Math.round(Number(text));
-    setDraft(null);
-    if (Number.isFinite(n) && n >= 1 && n <= max && n !== value) onChange(n);
-  };
-  return (
-    <>
-      <input className="xl-picker" style={style} inputMode="numeric" value={draft ?? String(value)} aria-label={`Learner number, 1 to ${max}`} spellCheck={false}
-        onFocus={(e) => e.target.select()}
-        onChange={(e) => setDraft(e.target.value.replace(/[^\d]/g, ''))}
-        onKeyDown={(e) => {
-          e.stopPropagation();
-          if (e.key === 'Enter' || e.key === 'Tab') { apply(draft ?? String(value)); if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }
-          else if (e.key === 'Escape') { setDraft(null); (e.target as HTMLInputElement).blur(); }
-          else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); apply(String(value + (e.key === 'ArrowDown' ? 1 : -1))); }
-        }}
-        onPaste={(e) => e.stopPropagation()}
-        onBlur={() => { if (draft !== null) apply(draft); }} />
-      <div className="xl-picker-label" style={label}>◄ Learner no. {value} of {max}. Type a number to change learner.</div>
-    </>
-  );
-}
-
-export function SheetEditor({ template: base, bindings, pages, imageUrls, label, grid = false, picker }: SheetEditorProps) {
-  const template = useMemo(() => (grid ? { ...base, cols: [...base.cols, ...Array<number>(EXTRA_COLS).fill(EXTRA_WIDTH)] } : base), [base, grid]);
+export function SheetEditor({ template, bindings, pages, imageUrls, label }: SheetEditorProps) {
   const root = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const [sel, setSel] = useState<string | null>(null);
@@ -88,10 +55,8 @@ export function SheetEditor({ template: base, bindings, pages, imageUrls, label,
   const skipBlur = useRef(false);
 
   const geo = useMemo(() => pages.map(([from, to]) => pageGeometry(template, bindings, from, to)), [template, bindings, pages]);
-  const widest = Math.max(...geo.map((g) => g.width)) * PX + (grid ? ROW_HEAD : 0);
+  const widest = Math.max(...geo.map((g) => g.width)) * PX;
   const zoom = zoomMode === 'fit' ? Math.min(1.6, Math.max(0.3, (available - 28) / widest)) : zoomMode;
-  const xs = useMemo(() => template.cols.reduce<number[]>((a, w) => (a.push(a[a.length - 1] + w), a), [0]), [template]);
-  const ys = useMemo(() => template.rows.reduce<number[]>((a, h) => (a.push(a[a.length - 1] + h), a), [0]), [template]);
 
   useLayoutEffect(() => {
     const el = scroller.current;
@@ -110,7 +75,7 @@ export function SheetEditor({ template: base, bindings, pages, imageUrls, label,
 
   // Drop the selection when the learner changes and the cell is gone.
   useEffect(() => { if (sel && !selected) { setSel(null); setEditing(null); } }, [sel, selected]);
-  useEffect(() => { root.current?.querySelector('.xl-selected')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [sel]);
+  useEffect(() => { document.querySelector('.xl-selected')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [sel]);
 
   // The pages' "Go to the Excel form" buttons: scroll here and select the cell asked for (else the first missing value, else the first cell).
   useEffect(() => {
@@ -229,15 +194,8 @@ export function SheetEditor({ template: base, bindings, pages, imageUrls, label,
 
       <div className="xl-scroll" ref={scroller}>
         {geo.map((g, page) => (
-          <div key={page} className={`xl-slot${grid ? ' xl-slot-grid' : ''}`} style={{ width: g.width * PX * zoom + (grid ? ROW_HEAD : 0), height: g.height * PX * zoom + (grid ? COL_HEAD : 0) }}>
-            {grid && <div className="xl-corner" style={{ width: ROW_HEAD, height: COL_HEAD }} />}
-            {grid && template.cols.map((w, c) => (
-              <div key={`ch${c}`} className={`xl-colhead${selected && selected.page === page && selected.cell.c <= c && c < selected.cell.c + (selected.cell.w ?? 1) ? ' on' : ''}`} style={{ left: ROW_HEAD + xs[c] * PX * zoom, width: w * PX * zoom, height: COL_HEAD }}>{w * PX * zoom >= 11 ? colName(c) : ''}</div>
-            ))}
-            {grid && Array.from({ length: pages[page][1] - pages[page][0] }, (_, i) => pages[page][0] + i).map((r) => (
-              <div key={`rh${r}`} className={`xl-rowhead${selected && selected.page === page && selected.cell.r <= r && r < selected.cell.r + (selected.cell.h ?? 1) ? ' on' : ''}`} style={{ top: COL_HEAD + (ys[r] - ys[pages[page][0]]) * PX * zoom, height: template.rows[r] * PX * zoom, width: ROW_HEAD, fontSize: Math.max(5, Math.min(11, template.rows[r] * PX * zoom - 1)) }}>{template.rows[r] * PX * zoom >= 6 ? r + 1 : ''}</div>
-            ))}
-            <div className="xl-paper" data-page={page} style={{ width: g.width * PX, height: g.height * PX, transform: `scale(${zoom})`, ...(grid ? { left: ROW_HEAD, top: COL_HEAD } : null) }}
+          <div key={page} className="xl-slot" style={{ width: g.width * PX * zoom, height: g.height * PX * zoom }}>
+            <div className="xl-paper" data-page={page} style={{ width: g.width * PX, height: g.height * PX, transform: `scale(${zoom})` }}
               onMouseDown={(e) => { const h = hit(e); if (h) { e.preventDefault(); if (editing) setEditing(null); setSel(h.ref); root.current?.focus(); } }}
               onDoubleClick={(e) => { const h = hit(e); if (h) { setSel(h.ref); begin(bindings.get(h.ref)?.text ?? ''); } }}>
               {g.cells.map((p) => {
@@ -270,12 +228,6 @@ export function SheetEditor({ template: base, bindings, pages, imageUrls, label,
                 const b = bindings.get(p.ref);
                 return <div key={`t${p.ref}`} className="xl-text" style={{ left: p.x * PX, top: p.y * PX, width: p.w * PX, height: p.h * PX, ...textStyle(template.styles[p.cell.s], b?.align) }}>{text}</div>;
               })}
-              {grid && picker && (() => {
-                const at = picker.at ?? { r: 1, c: base.cols.length };
-                if (at.r < pages[page][0] || at.r >= pages[page][1]) return null;
-                const x = xs[at.c] * PX, y = (ys[at.r] - ys[pages[page][0]]) * PX, w = template.cols[at.c] * PX, h = template.rows[at.r] * PX;
-                return <Picker value={picker.value} max={picker.max} onChange={picker.onChange} style={{ left: x, top: y, width: w, height: h, fontSize: Math.min(13, h * 0.8) }} label={{ left: x + w + 6, top: y, height: h, fontSize: Math.min(11, h * 0.7) }} />;
-              })()}
               {selected && selected.page === page && (
                 <div className="xl-selected" style={{ left: selected.x * PX - 1, top: selected.y * PX - 1, width: selected.w * PX + 2, height: selected.h * PX + 2 }} />
               )}

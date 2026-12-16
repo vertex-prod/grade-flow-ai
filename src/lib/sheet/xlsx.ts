@@ -3,7 +3,12 @@ import { cellText } from '@/lib/sheet/geometry';
 import { cellsWithBindings, colName, PAGE_SETUP, refOf, type Bindings, type SheetTemplate } from '@/lib/sheet/template';
 import type { PdfKind } from '@/lib/sheet/pdf';
 
-export interface XlsxSheet { name: string; template: SheetTemplate; bindings: Bindings }
+/** `live` turns a sheet into Excel's own learner switch: the cells in `formulas` look their value up in a data sheet by the number typed in the green `selector` cell. */
+export interface XlsxLive { selector: { r: number; c: number; value: number; max: number }; formulas: Map<string, { f: string; v: string }> }
+export interface XlsxSheet { name: string; template: SheetTemplate; bindings: Bindings; live?: XlsxLive }
+/** A plain table (first row is the header). */
+export interface XlsxData { name: string; rows: (string | number)[][] }
+const NUMBER = /^-?\d{1,3}(\.\d+)?$/;
 
 const esc = (v: unknown) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
 const EMU = 12700;
@@ -15,7 +20,7 @@ const safeName = (name: string, used: Set<string>) => {
   return n;
 };
 
-export async function buildXlsx(kind: PdfKind, sheets: XlsxSheet[], images: (Uint8Array | null)[]): Promise<Uint8Array> {
+export async function buildXlsx(kind: PdfKind, sheets: XlsxSheet[], images: (Uint8Array | null)[], dataSheets: XlsxData[] = []): Promise<Uint8Array> {
   const { zipSync, strToU8 } = await import('fflate');
   const setup = PAGE_SETUP[kind];
   // Shared style tables
@@ -35,8 +40,8 @@ export async function buildXlsx(kind: PdfKind, sheets: XlsxSheet[], images: (Uin
     const name = safeName(sheet.name, used); sheetNames.push(name);
     const merged: string[] = [];
     const heights = [...t.rows];
-    const grid = new Map<number, Map<number, { xf: number; v: string }>>();
-    const put = (r: number, c: number, xf: number, v: string) => { if (!grid.has(r)) grid.set(r, new Map()); grid.get(r)!.set(c, { xf, v }); };
+    const grid = new Map<number, Map<number, { xf: number; v: string; f?: string }>>();
+    const put = (r: number, c: number, xf: number, v: string, f?: string) => { if (!grid.has(r)) grid.set(r, new Map()); grid.get(r)!.set(c, { xf, v, f }); };
     const xfFor = (styleIdx: number, b: [number, number, number, number]) => {
       const key = `${styleIdx}|${b.join(',')}`;
       const hit = xfCache.get(key); if (hit !== undefined) return hit;
@@ -64,6 +69,29 @@ export async function buildXlsx(kind: PdfKind, sheets: XlsxSheet[], images: (Uin
       }
       if (rows > 1 || cols > 1) merged.push(`${refOf(cell.r, cell.c)}:${refOf(cell.r + rows - 1, cell.c + cols - 1)}`);
     }
+    if (sheet.live) {
+      sheet.live.formulas.forEach(({ f, v }, ref) => {
+        const m = /^([A-Z]+)(\d+)$/.exec(ref); if (!m) return;
+        const at = grid.get(Number(m[2]) - 1)?.get(m[1].split('').reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1);
+        if (at) { at.f = f; at.v = v; }
+      });
+      const { r, c, value, max } = sheet.live.selector;
+      const green = xfCache.get('selector') ?? (() => {
+        const font = index(fonts, '<font><b/><sz val="12"/><name val="Calibri"/></font>');
+        const fill = index(fills, '<fill><patternFill patternType="solid"><fgColor rgb="FFB7E1CD"/><bgColor indexed="64"/></patternFill></fill>');
+        const edge = index(borders, '<border><left style="medium"><color rgb="FF1A7F4B"/></left><right style="medium"><color rgb="FF1A7F4B"/></right><top style="medium"><color rgb="FF1A7F4B"/></top><bottom style="medium"><color rgb="FF1A7F4B"/></bottom><diagonal/></border>');
+        xfs.push(`<xf numFmtId="0" fontId="${font}" fillId="${fill}" borderId="${edge}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>`);
+        xfCache.set('selector', xfs.length - 1); return xfs.length - 1;
+      })();
+      const note = xfCache.get('selectorNote') ?? (() => {
+        const font = index(fonts, '<font><b/><sz val="10"/><color rgb="FF0B5A30"/><name val="Arial"/></font>');
+        xfs.push(`<xf numFmtId="0" fontId="${font}" fillId="0" borderId="0" xfId="0" applyFont="1"/>`);
+        xfCache.set('selectorNote', xfs.length - 1); return xfs.length - 1;
+      })();
+      put(r, c, green, String(value));
+      put(r, c + 1, note, `◄ Type a learner number (1 to ${max}) to change the learner. See the SHSLIST sheet for the numbers.`);
+      heights[r] = Math.max(heights[r], 18);
+    }
     // Text boxes of the Excel form become plain cell text, so they stay editable in Excel too.
     (t.boxes ?? []).forEach((box) => {
       // Each line goes on the row that sits at its height inside the box (the form's first rows are only 6 pt high).
@@ -88,10 +116,11 @@ export async function buildXlsx(kind: PdfKind, sheets: XlsxSheet[], images: (Uin
 
     const colsXml = t.cols.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${(((w / 0.75) - 5) / 7).toFixed(2)}" customWidth="1"/>`).join('');
     const rowsXml = heights.map((h, r) => {
-      const cells = [...(grid.get(r) ?? new Map()).entries()].sort((a, b) => a[0] - b[0]).map(([c, { xf, v }]) => {
+      const cells = [...(grid.get(r) ?? new Map<number, { xf: number; v: string; f?: string }>()).entries()].sort((a, b) => a[0] - b[0]).map(([c, { xf, v, f }]) => {
         const ref = `${colName(c)}${r + 1}`;
+        if (f) return NUMBER.test(v) && !/^0\d/.test(v) ? `<c r="${ref}" s="${xf}"><f>${esc(f)}</f><v>${v}</v></c>` : `<c r="${ref}" s="${xf}" t="str"><f>${esc(f)}</f><v>${esc(v)}</v></c>`;
         if (v === '') return `<c r="${ref}" s="${xf}"/>`;
-        return /^-?\d{1,3}(\.\d+)?$/.test(v) && !/^0\d/.test(v) ? `<c r="${ref}" s="${xf}"><v>${v}</v></c>` : `<c r="${ref}" s="${xf}" t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
+        return NUMBER.test(v) && !/^0\d/.test(v) ? `<c r="${ref}" s="${xf}"><v>${v}</v></c>` : `<c r="${ref}" s="${xf}" t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
       }).join('');
       return `<row r="${r + 1}" ht="${h}" customHeight="1">${cells}</row>`;
     }).join('');
@@ -112,8 +141,19 @@ export async function buildXlsx(kind: PdfKind, sheets: XlsxSheet[], images: (Uin
     }
   });
 
+  dataSheets.forEach((data, k) => {
+    const si = sheets.length + k;
+    const name = safeName(data.name, used); sheetNames.push(name);
+    const body = data.rows.map((row, r) => `<row r="${r + 1}">${row.map((v, c) => {
+      const ref = `${colName(c)}${r + 1}`, text = String(v);
+      if (text === '') return '';
+      return typeof v === 'number' || (r > 0 && NUMBER.test(text) && !/^0\d/.test(text)) ? `<c r="${ref}"><v>${text}</v></c>` : `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${esc(text)}</t></is></c>`;
+    }).join('')}</row>`).join('');
+    files[`xl/worksheets/sheet${si + 1}.xml`] = strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetData>${body}</sheetData></worksheet>`);
+  });
+
   files['xl/styles.xml'] = strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="${borders.length}">${borders.join('')}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`);
-  files['xl/workbook.xml'] = strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheetNames.map((n, i) => `<sheet name="${esc(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`);
+  files['xl/workbook.xml'] = strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheetNames.map((n, i) => `<sheet name="${esc(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>${sheets.some((x) => x.live) ? '<calcPr fullCalcOnLoad="1"/>' : ''}</workbook>`);
   files['xl/_rels/workbook.xml.rels'] = strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheetNames.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheetNames.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
   files['_rels/.rels'] = strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
   files['[Content_Types].xml'] = strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${mediaCount ? '<Default Extension="png" ContentType="image/png"/>' : ''}<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheetNames.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>${files[`xl/drawings/drawing${i + 1}.xml`] ? `<Override PartName="/xl/drawings/drawing${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>` : ''}`).join('')}</Types>`);

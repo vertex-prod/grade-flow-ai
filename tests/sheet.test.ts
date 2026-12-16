@@ -3,7 +3,7 @@ import { initialState } from '@/lib/state/store';
 import { ALL_SUBJECTS, STRAND_CURRICULA, semestersFor } from '@/lib/domain/curriculum';
 import { pageGeometry } from '@/lib/sheet/geometry';
 import { refOf, SF10_PAGES, SF9_TEMPLATES, type Bindings, type SheetTemplate } from '@/lib/sheet/template';
-import { sf9Cells, subjectForRow } from '@/lib/sheet/sf9Cells';
+import { sf9Cells, sf9TemplateFor, subjectForRow } from '@/lib/sheet/sf9Cells';
 import { sf10Cells } from '@/lib/sheet/sf10Cells';
 import { buildSheetPdf } from '@/lib/sheet/pdf';
 import { buildXlsx } from '@/lib/sheet/xlsx';
@@ -82,4 +82,24 @@ describe('PDF', () => {
     expect(pageGeometry(a.template, a.bindings).cells.length).toBeGreaterThan(100);
   });
   it('has a template for every strand', () => { expect(Object.keys(SF9_TEMPLATES).sort()).toEqual(Object.keys(STRAND_CURRICULA).sort()); });
+});
+
+describe('Excel workbook with a learner switch', () => {
+  it('has one sheet per strand, a data sheet, SHSLIST and formulas that read the green cell', async () => {
+    const { liveWorkbook } = await import('@/lib/sheet/export');
+    const { unzipSync, strFromU8 } = await import('fflate');
+    const a = make('ABM'), b = make('ABM', { id: 2, name: 'SECOND, LEARNER' }), c = make('STEM', { id: 3, name: 'THIRD, LEARNER' });
+    const st = { ...state(a), students: [a, b, c] };
+    const items = [a, b, c].map((student) => ({ student, ...sf9Cells(student, st), group: sf9TemplateFor(student, st).sheet }));
+    const files = unzipSync(await liveWorkbook('sf9', items, [null]));
+    const book = strFromU8(files['xl/workbook.xml']);
+    expect(book).toContain('name="ABM"');
+    expect(book).toContain('name="STEM"');
+    expect(book).toContain('name="SHSLIST"');
+    expect(book).toContain('name="ABM data"');
+    const abm = strFromU8(files['xl/worksheets/sheet1.xml']);
+    expect(abm).toMatch(/<c r="AF7"[^>]*><v>1<\/v><\/c>/);
+    expect(abm).toContain("INDEX('ABM data'!");
+    expect(abm).toContain('$AF$7+1');
+  });
 });
