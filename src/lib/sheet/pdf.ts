@@ -40,7 +40,10 @@ function drawPage(doc: jsPDF, kind: PdfKind, job: SheetJob, from: number, to: nu
   const availW = (setup.width - setup.left - setup.right) * 72, availH = (setup.height - setup.top - setup.bottom) * 72;
   // "Fit to width" like Excel, but never let the page run off the bottom.
   const scale = Math.min(availW / g.width, availH / g.height);
-  const ox = setup.left * 72 + (availW - g.width * scale) / 2, oy = setup.top * 72;
+  // Centre what is drawn (borders, fills, pictures), not the blank margin columns of the sheet, so the left and right spaces are equal.
+  const xsDrawn = [...g.lines.flatMap((l) => [l.x1, l.x2]), ...g.images.flatMap((im) => [im.x, im.x + im.w]), ...g.cells.flatMap((p) => (job.template.styles[p.cell.s].bg ? [p.x, p.x + p.w] : []))];
+  const minX = xsDrawn.length ? Math.min(...xsDrawn) : 0, maxX = xsDrawn.length ? Math.max(...xsDrawn) : g.width;
+  const ox = setup.left * 72 + (availW - (maxX - minX) * scale) / 2 - minX * scale, oy = setup.top * 72;
 
   g.cells.forEach(({ cell, x, y, w, h }) => {
     const bg = job.template.styles[cell.s].bg;
