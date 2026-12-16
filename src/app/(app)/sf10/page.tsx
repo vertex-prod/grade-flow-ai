@@ -9,7 +9,7 @@ import { downloadSf10Workbook } from '@/lib/sheet/export';
 import { showActiveRow } from '@/lib/ui/scrollWithin';
 import { SheetEditor } from '@/components/sheet/SheetEditor';
 import { sf10Cells } from '@/lib/sheet/sf10Cells';
-import { SF10_PAGES } from '@/lib/sheet/template';
+import { printArea, SF10_PAGES } from '@/lib/sheet/template';
 import { downloadSf10, printSf10 } from '@/lib/pdf/sf10';
 import { formatFileSize } from '@/lib/domain/format';
 import { learnerMeta, sf10Source } from '@/lib/sf10/record';
@@ -247,11 +247,11 @@ export default function Sf10Page() {
           </div>
         </div>
       )}
-      {current && visibleIndex !== -1 && <p className="preview-hint"><Icon name="pencil" /> Click a cell and type. Arrow keys, Tab and Enter move around like Excel; you can paste from Excel too. Download and Print make the real PDF: Folio 8.5 x 13 in, portrait, 0.4 in top and bottom, 0.2 in left and right, fit to page. In the print dialog choose Actual size (100%).</p>}
+      {current && visibleIndex !== -1 && <p className="preview-hint"><Icon name="pencil" /> Click a cell and type. Arrow keys, Tab and Enter move around like Excel; you can paste from Excel too. Download and Print make the real PDF: Folio 8.5 x 13 in, portrait, 0.4 in top, 0.2 in bottom, 0.2 in left and right, fit to page. In the print dialog choose Actual size (100%).</p>}
 
       <article className="card sf10-sheet" aria-label="SF10 record" ref={sheetRef} style={{ scrollMarginTop: 'calc(var(--header-height, 60px) + 12px)' }}>
         {current && visibleIndex !== -1
-          ? <div>{sheet && <SheetEditor label="SF10" template={sheet.template} bindings={sheet.bindings} pages={SF10_PAGES} imageUrls={['/assets/deped-logo.png', '/assets/deped-seal.png']} />}</div>
+          ? <div>{sheet && <SheetEditor label="SF10" template={sheet.template} bindings={sheet.bindings} pages={SF10_PAGES} cols={printArea(sheet.template).cols} imageUrls={['/assets/deped-logo.png', '/assets/deped-seal.png']} />}</div>
           : <p className="sf10-incomplete">{source.length ? 'No learner to show. Change the search or filters.' : 'Upload an SF10 file first.'}</p>}
       </article>
     </section>

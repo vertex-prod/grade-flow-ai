@@ -74,7 +74,7 @@ describe('PDF', () => {
     const d9 = await buildSheetPdf('sf9', [{ ...a, pages: [[0, printArea(a.template).rows]], cols: printArea(a.template).cols }], [img('sf9-seal.png')], 't');
     expect(d9.getNumberOfPages()).toBe(1);
     const b = sf10Cells(s, state(s));
-    const d10 = await buildSheetPdf('sf10', [{ ...b, pages: SF10_PAGES }], [img('deped-logo.png'), img('deped-seal.png')], 't');
+    const d10 = await buildSheetPdf('sf10', [{ ...b, pages: SF10_PAGES, cols: printArea(b.template).cols }], [img('deped-logo.png'), img('deped-seal.png')], 't');
     expect(d10.getNumberOfPages()).toBe(2);
     const fs = await import('node:fs');
     const out = process.env.SHEET_OUT;

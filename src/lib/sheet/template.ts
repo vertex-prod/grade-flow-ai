@@ -42,7 +42,7 @@ export const SF10_TEMPLATE = sf10Json as SheetTemplate;
 /** SF9 prints on one landscape Letter page; SF10 on two portrait Folio (8.5 x 13 in) pages. Margins and sizes in inches. */
 export const PAGE_SETUP = {
   sf9: { width: 11, height: 8.5, top: 0.5, bottom: 0.5, left: 0.2, right: 0.2, fit: 'width' as const },
-  sf10: { width: 8.5, height: 13, top: 0.4, bottom: 0.4, left: 0.2, right: 0.2, fit: 'page' as const }
+  sf10: { width: 8.5, height: 13, top: 0.4, bottom: 0.2, left: 0.2, right: 0.2, fit: 'page' as const }
 };
 /** The rows (0-based, end exclusive) of each printed SF10 page: learner + Grade 11 on page 1, Grade 12 + completion on page 2 (Excel's two spacer rows between them are not printed). */
 export const SF10_PAGES: [number, number][] = [[0, 107], [109, 222]];

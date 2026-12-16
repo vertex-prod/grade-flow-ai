@@ -2,12 +2,12 @@
 import { loadLogoData, printPdfUrl, saveBlob, type Downloaded } from '@/lib/pdf/sf9';
 import { buildSheetPdf } from '@/lib/sheet/pdf';
 import { sf10Cells } from '@/lib/sheet/sf10Cells';
-import { SF10_PAGES } from '@/lib/sheet/template';
+import { printArea, SF10_PAGES } from '@/lib/sheet/template';
 import type { AppState, Student } from '@/lib/domain/types';
 
 async function buildSf10(students: Student[], state: AppState) {
   const [logo, seal] = await Promise.all([loadLogoData('/assets/deped-logo.png').catch(() => null), loadLogoData('/assets/deped-seal.png').catch(() => null)]);
-  const jobs = students.map((student) => { const { template, bindings } = sf10Cells(student, state); return { template, bindings, pages: SF10_PAGES }; });
+  const jobs = students.map((student) => { const { template, bindings } = sf10Cells(student, state); return { template, bindings, pages: SF10_PAGES, cols: printArea(template).cols }; });
   return buildSheetPdf('sf10', jobs, [logo, seal], 'SF10 permanent records');
 }
 
