@@ -89,12 +89,6 @@ export function Shell({ children }: { children: ReactNode }) {
         </nav>
         <div className="sidebar-bottom">
           <Link className="nav-link" href="/login"><Icon name="log-out" /><span>Sign out</span></Link>
-          <Link className="help-card" href={pathFor('help')}>
-            <span className="help-icon"><Icon name="help" /></span>
-            <strong>Help</strong>
-            <span>Steps for preparing and printing report cards.</span>
-            <span className="help-link">Open the guide <Icon name="arrow-right" /></span>
-          </Link>
         </div>
       </aside>
       {menuOpen && <div className="sidebar-backdrop" onClick={() => setMenuOpen(false)} />}
