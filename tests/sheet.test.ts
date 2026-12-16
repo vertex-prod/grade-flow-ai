@@ -125,3 +125,25 @@ describe('Apply to all learners of the strand', () => {
     expect(getState().students[1].sheetEdits?.P38).toBeUndefined();
   });
 });
+
+describe('SF10 apply to all learners', () => {
+  it('copies a semester edit to the same semester of the others, and keeps the learner details per learner', async () => {
+    const { setState, getState } = await import('@/lib/state/store');
+    const a = make('ABM'), b = make('ABM', { id: 2, name: 'SECOND, ONE' });
+    setState({ students: [a, b], sf10Students: [], strand: 'ABM', gradeLevel: '12', year: '2025-2026' });
+    const run = (all: boolean, ref: string, value: string) => {
+      const cells = sf10Cells(getState().students[0], getState(), () => {}, all);
+      cells.bindings.get(ref)!.edit!(value);
+    };
+    run(true, 'E111', 'SCHOOL X');        // the school of a Grade 12 semester: copied to the same semester of the other learner
+    run(true, 'F8', 'ONLYME');            // last name: this learner only
+    const [x, y] = getState().students;
+    const school = (s: typeof x) => s.sf10?.semesters.filter((m) => String(m.gradeLevel).trim() === '12' && String(m.sem) === '1').map((m) => m.school);
+    expect(school(x)).toEqual(['SCHOOL X']);
+    expect(school(y)).toEqual(['SCHOOL X']);
+    expect(x.lastName).toBe('ONLYME');
+    expect(y.lastName).not.toBe('ONLYME');
+    run(true, 'AT29', 'free text');         // a typed-in cell is copied to everyone
+    expect(getState().students[1].sheetEdits?.AT29).toBe('free text');
+  });
+});

@@ -57,7 +57,9 @@ export default function Sf10Page() {
   }), [source, metas, strand, section, level, q, quality, issues]);
 
   const current = source[Math.min(Math.max(0, state.sf10Index), Math.max(0, source.length - 1))] ?? null;
-  const sheet = useMemo(() => (current ? sf10Cells(current, state, (message) => toast(message, 'error')) : null), [current, state, toast]);
+  // When on, every change typed in the form is made for all the learners of the list, not just the one on screen.
+  const [applyAll, setApplyAll] = useState(false);
+  const sheet = useMemo(() => (current ? sf10Cells(current, state, (message) => toast(message, 'error'), applyAll) : null), [current, state, toast, applyAll]);
   const visibleIndex = current ? filtered.findIndex((s) => s.id === current.id) : -1;
   const show = (student: Student | undefined) => { if (student) setState({ sf10Index: source.findIndex((s) => s.id === student.id) }); };
   // Tapping a learner in the list shows that record and scrolls down to it.
@@ -229,6 +231,15 @@ export default function Sf10Page() {
       {current && visibleIndex !== -1 && (
         <div className="preview-bar preview-bar-two">
           <div className="preview-who" title={current.name}><strong>{current.name}</strong><span>{current.lrn}</span></div>
+          <button type="button" className={`btn btn-sm ${applyAll ? 'btn-primary' : 'btn-secondary'}`} aria-pressed={applyAll}
+            title="When on, anything you change in the form is applied to all the learners. The learner's own name, birth date, LRN and sex stay as they are."
+            onClick={() => {
+              const next = !applyAll;
+              setApplyAll(next);
+              toast(next ? `Every change now applies to all ${source.length} learners. Name, birth date, LRN and sex stay per learner.` : 'Changes apply to this learner only.', 'info');
+            }}>
+            <Icon name="users" /> Apply to all: {applyAll ? 'On' : 'Off'}
+          </button>
           <div className="student-pager">
             <button type="button" className="icon-btn" aria-label="Previous learner" disabled={visibleIndex <= 0} onClick={() => show(filtered[visibleIndex - 1])}><Icon name="chevron-left" /></button>
             <span>{`${visibleIndex + 1} of ${filtered.length}`}</span>

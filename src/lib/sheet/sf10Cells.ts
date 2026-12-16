@@ -27,9 +27,10 @@ const actionFor = (final: string) => (num(final) === null ? '' : Number(final) >
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 const categoryName = (v: string) => (/^core/i.test(v) ? 'Core' : /^applied/i.test(v) && !/special/i.test(v) ? 'Applied' : /special/i.test(v) || v ? 'Specialized' : '');
 
-export function sf10Cells(student: Student, state: AppState, notify: Notify = () => {}): { template: SheetTemplate; bindings: Bindings; complete: boolean } {
+/** `all` makes every edit apply to all the learners of the list; the learner's own details (name, birth date, LRN, sex) and added or removed rows stay with this learner. */
+export function sf10Cells(student: Student, state: AppState, notify: Notify = () => {}, all = false): { template: SheetTemplate; bindings: Bindings; complete: boolean } {
   const rec = recordFor(student, state);
-  const edits = sf10Edits(student, state);
+  const edits = sf10Edits(student, state, all);
   const out: Bindings = new Map();
   const set = (ref: string, text: unknown, edit?: (v: string) => void, extra: Partial<{ missing: boolean; span: [number, number]; align: 'left' | 'center' | 'right'; kind: 'check' }> = {}) =>
     out.set(ref, { text: text == null ? '' : String(text), edit, ...extra });
@@ -43,9 +44,9 @@ export function sf10Cells(student: Student, state: AppState, notify: Notify = ()
   set('F8', rec.last, (v) => edits.setName('last', v));
   set('Y8', rec.first, (v) => edits.setName('first', v));
   set('AZ8', rec.middle, (v) => edits.setName('middle', v));
-  set('C9', rec.lrn, (v) => edits.learner((x) => ({ ...x, lrn: v })));
+  set('C9', rec.lrn, (v) => edits.learner((x) => ({ ...x, lrn: v }), true));
   set('AA9', rec.birth, (v) => edits.setBirth(v));
-  set('AN9', rec.sex, (v) => edits.learner((x) => ({ ...x, sex: v.toUpperCase() })));
+  set('AN9', rec.sex, (v) => edits.learner((x) => ({ ...x, sex: v.toUpperCase() }), true));
   set('BH9', str(el.admissionDate), elig('admissionDate'));
   tick('A13', 'hsCompleter'); set('N13', str(el.hsGenAve), elig('hsGenAve')); set('P14', str(el.completionDate), elig('completionDate'));
   tick('S13', 'jhsCompleter'); set('AH13', str(el.jhsGenAve), elig('jhsGenAve'));
@@ -80,7 +81,7 @@ export function sf10Cells(student: Student, state: AppState, notify: Notify = ()
     })();
     const apply = (fn: (x: Sf10Semester) => Sf10Semester) => {
       if (index !== null) edits.semester(index, fn);
-      else edits.learner((st) => { const d = toSf10Data(st, state); return { ...st, sf10: { ...d, semesters: [...d.semesters, fn(virtual(slot))] } }; });
+      else edits.learner((st) => { const d = toSf10Data(st, state); return { ...st, sf10: { ...d, semesters: [...d.semesters, fn(virtual(slot))] } }; }, true);
     };
     const change = (part: Partial<Sf10Semester>) => apply((x) => ({ ...x, ...part }));
     set(`E${b.school}`, sem.school, (v) => change({ school: v })); set(`AF${b.school}`, sem.schoolId || DEFAULT_SCHOOL_ID, (v) => change({ schoolId: v }));
