@@ -97,13 +97,15 @@ export default function ReportCardPage() {
 
   const [busy, setBusy] = useState(false);
   const [zip, setZip] = useState<{ done: number; total: number } | null>(null);
-  const picked = new Set(state.selectedReportIds);
+  // The learners ticked in this list. Kept on this page only, so ticks left over from another page (or an earlier visit) cannot add learners you did not choose.
+  const [pickedIds, setPickedIds] = useState<number[]>([]);
+  const picked = new Set(pickedIds);
   const selectedStudents = students.filter((s) => picked.has(s.id));
   // One learner by default; when learners are checked in the list (or Select all is ticked), the buttons apply to all of them.
   const target = selectedStudents.length ? selectedStudents : student ? [student] : [];
   const pickedShown = filtered.filter((s) => picked.has(s.id)).length;
   useEffect(() => { if (selectAll.current) selectAll.current.indeterminate = pickedShown > 0 && pickedShown < filtered.length; });
-  const toggle = (id: number, on: boolean) => setState((s) => ({ selectedReportIds: on ? [...new Set([...s.selectedReportIds, id])] : s.selectedReportIds.filter((x) => x !== id) }));
+  const toggle = (id: number, on: boolean) => setPickedIds((ids) => (on ? [...new Set([...ids, id])] : ids.filter((x) => x !== id)));
 
   // The real count only moves after each group of 50, so the bar creeps forward in between to keep it moving.
   const [creep, setCreep] = useState(0);
