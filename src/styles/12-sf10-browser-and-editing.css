@@ -178,7 +178,7 @@
 .preview-who strong { overflow: hidden; color: var(--navy); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .preview-who span { color: var(--muted); font-size: 10px; }
 @media (max-width: 760px) { .preview-bar { grid-template-columns: 1fr; justify-items: center; } .preview-bar .student-pager { justify-self: center; } }
-.preview-bar-two { grid-template-columns: 1fr auto; max-width: 900px; margin-inline: auto; }
+.preview-bar-two { grid-template-columns: 1fr auto 1fr; max-width: 900px; margin-inline: auto; }
 
 .sf9-ai-block { margin-top: 14px; padding: 14px 16px; border: 1px solid var(--border, rgba(148, 163, 184, 0.25)); border-radius: 12px; display: grid; gap: 12px; }
 .sf9-ai-head { display: flex; gap: 10px; align-items: flex-start; }
