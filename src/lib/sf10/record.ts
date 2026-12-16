@@ -10,7 +10,7 @@ export interface Sf10Rec {
   semesters: {
     school: string; schoolId: string; gradeLevel: string; sy: string; semLabel: string; quarters: [string, string];
     track: string; section: string; rows: { category: string; subject: string; q1: string; q2: string; final: string; action: string }[];
-    average: string; averageAction: string; remarks: string; adviser: string; principal: string; dateChecked: string; remedial: Sf10Remedial;
+    average: string; averageAction: string; remarks: string; adviser: string; principal: string; dateChecked: string; remedial: Sf10Remedial; principalExact?: boolean;
   }[];
   completion: Record<string, string>;
   complete: boolean;

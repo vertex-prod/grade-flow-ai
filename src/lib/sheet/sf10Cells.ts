@@ -123,8 +123,9 @@ export function sf10Cells(student: Student, state: AppState, notify: Notify = ()
     set(`BI${b.average}`, sem.averageAction || actionFor(average), (v) => change({ averageAction: v.toUpperCase() }));
     set(`${b.remarksCol}${b.remarks}`, sem.remarks, (v) => change({ remarks: v }));
     set(`A${b.sign}`, sem.adviser, (v) => change({ adviser: v }));
-    const principal = sem.principal ? (SUFFIX.test(sem.principal) || /principal/i.test(sem.principal) ? sem.principal : `${sem.principal}, SHS PRINCIPAL`).toUpperCase() : '';
-    set(`Y${b.sign}`, principal, (v) => change({ principal: v.replace(SUFFIX, '') }));
+    // A name from the file prints as the school's form does (capitals, ", SHS PRINCIPAL"); once typed in, it prints exactly as typed.
+    const principal = sem.principalExact ? sem.principal : sem.principal ? (SUFFIX.test(sem.principal) || /principal/i.test(sem.principal) ? sem.principal : `${sem.principal}, SHS PRINCIPAL`).toUpperCase() : '';
+    set(`Y${b.sign}`, principal, (v) => change({ principal: v, principalExact: true }));
     set(`AZ${b.sign}`, sem.dateChecked, (v) => change({ dateChecked: v }));
 
     // Remedial classes
@@ -163,7 +164,8 @@ export function sf10Cells(student: Student, state: AppState, notify: Notify = ()
   const avg = Number(comp.shsAverage);
   set('J198', comp.awards ?? (Number.isFinite(avg) && comp.shsAverage ? (avg >= 98 ? 'WITH HIGHEST HONORS' : avg >= 95 ? 'WITH HIGH HONORS' : avg >= 90 ? 'WITH HONORS' : '') : ''), c('awards'));
   set('BI198', comp.graduationDate ?? '', c('graduationDate'));
-  set('A201', (comp.certifiedBy ?? '').toUpperCase(), c('certifiedBy'));
+  // Like the principal above: a name from the file prints in capitals, one typed in prints exactly as typed.
+  set('A201', comp.certifiedByExact ? (comp.certifiedBy ?? '') : (comp.certifiedBy ?? '').toUpperCase(), (v) => { edits.completion('certifiedBy', v); edits.completion('certifiedByExact', '1'); });
   set('T201', comp.sealDate ?? '', c('sealDate'));
   set('A219', [comp.remarks, comp.purpose].filter(Boolean).join(' - '), (v) => edits.completion('purpose', v), { span: [1, 34], align: 'left' });
   set('J220', comp.dateIssued ?? '', c('dateIssued'));

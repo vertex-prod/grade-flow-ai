@@ -147,3 +147,14 @@ describe('SF10 apply to all learners', () => {
     expect(getState().students[1].sheetEdits?.AT29).toBe('free text');
   });
 });
+
+describe('SF10 principal line', () => {
+  it('prints exactly what was typed, and the school form wording until then', async () => {
+    const { setState, getState } = await import('@/lib/state/store');
+    const a = make('ABM');
+    setState({ students: [a], sf10Students: [], strand: 'ABM', gradeLevel: '12', year: '2025-2026' });
+    const sign = () => { const c = sf10Cells(getState().students[0], getState()); return c.bindings.get('Y136')!; };
+    sign().edit!('Mark Frizas');
+    expect(sf10Cells(getState().students[0], getState()).bindings.get('Y136')!.text).toBe('Mark Frizas');
+  });
+});

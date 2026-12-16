@@ -22,6 +22,8 @@ export interface Sf10Semester {
   school: string; schoolId: string; gradeLevel: string; sy: string; sem: string; track: string; section: string;
   rows: Sf10Row[]; average: string; averageAction: string; remarks: string;
   adviser: string; principal: string; dateChecked: string; remedial: Sf10Remedial;
+  /** Set once the principal line was typed in: it prints exactly as typed (no ", SHS PRINCIPAL" added, no capitals forced). */
+  principalExact?: boolean;
 }
 export interface Sf10Data {
   eligibility: Record<string, string | boolean>;
