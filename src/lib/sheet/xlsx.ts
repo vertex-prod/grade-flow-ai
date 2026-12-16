@@ -107,10 +107,7 @@ export async function buildXlsx(kind: PdfKind, sheets: XlsxSheet[], images: (Uin
       return `<row r="${r + 1}" ht="${h}" customHeight="1">${cells}</row>`;
     }).join('');
     const fit = kind === 'sf9' ? 'fitToWidth="1" fitToHeight="0"' : 'fitToWidth="1" fitToHeight="2"';
-    // Page-break guides like the school's own workbook: dashed lines where the printed page ends (after the last printed column, and after the last printed row of each page).
-    const area = printArea(t);
-    const rowBreaks = kind === 'sf10' ? [107, SF10_PAGES[1][1]] : [area.rows];
-    const breaks = `<rowBreaks count="${rowBreaks.length}" manualBreakCount="${rowBreaks.length}">${rowBreaks.map((r) => `<brk id="${r}" max="16383" man="1"/>`).join('')}</rowBreaks><colBreaks count="1" manualBreakCount="1"><brk id="${area.cols}" max="1048575" man="1"/></colBreaks>`;
+    const breaks = kind === 'sf10' ? '<rowBreaks count="1" manualBreakCount="1"><brk id="107" max="16383" man="1"/></rowBreaks>' : '';
     const hasImages = t.images.some((_, i) => images[i]);
     const boxes = t.boxes ?? [];
     const hasDrawing = hasImages || boxes.length > 0;
