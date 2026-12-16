@@ -1,0 +1,15 @@
+'use client';
+
+/** Shows its pages only to a signed-in person; anyone else is sent to the sign-in page (the app's data is never shown to them). */
+
+import { useRouter } from 'next/navigation';
+import { useEffect, type ReactNode } from 'react';
+import { useAuth } from '@/lib/auth/AuthProvider';
+
+export function RequireAuth({ children }: { children: ReactNode }) {
+  const { status } = useAuth();
+  const router = useRouter();
+  useEffect(() => { if (status === 'signedOut') router.replace('/login'); }, [status, router]);
+  if (status !== 'signedIn') return <div className="auth-page" role="status" aria-busy="true"><p className="auth-foot">Checking your sign-in…</p></div>;
+  return <>{children}</>;
+}

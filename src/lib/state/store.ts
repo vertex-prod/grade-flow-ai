@@ -49,6 +49,7 @@ export const initialState: AppState = {
 let state: AppState = initialState;
 const listeners = new Set<() => void>();
 let hydrated = false; // never save before the saved data was loaded, or the empty start-up state would overwrite it
+let currentUser: string | null = null; // whose data is in memory; nothing is read or saved when nobody is signed in
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 
 export const getState = () => state;
@@ -69,7 +70,8 @@ export function useSaveStatus(): SaveStatus {
 async function writeNow(): Promise<boolean> {
   if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
   setSaveStatus('saving');
-  const ok = await save(state);
+  if (!currentUser) return false;
+  const ok = await save(state, currentUser);
   // A newer change may have started another save while this one ran; that one will report its own result.
   if (!saveTimer) setSaveStatus(ok ? 'saved' : 'error');
   return ok;
@@ -77,12 +79,12 @@ async function writeNow(): Promise<boolean> {
 
 /** Saves right away (Ctrl+S) instead of waiting for the short delay. */
 export function saveNow(): Promise<boolean> {
-  if (!hydrated || typeof window === 'undefined') return Promise.resolve(false);
+  if (!hydrated || !currentUser || typeof window === 'undefined') return Promise.resolve(false);
   return writeNow();
 }
 
 function scheduleSave() {
-  if (!hydrated || typeof window === 'undefined') return;
+  if (!hydrated || !currentUser || typeof window === 'undefined') return;
   if (saveTimer) clearTimeout(saveTimer);
   setSaveStatus('saving');
   saveTimer = setTimeout(() => { void writeNow(); }, 500);
@@ -95,19 +97,37 @@ export function setState(patch: Partial<AppState> | ((s: AppState) => Partial<Ap
 }
 
 /** Brings back what was uploaded before the page was refreshed. Called once when the app starts. */
-export async function hydrate(): Promise<void> {
-  if (hydrated) return;
-  const saved = await loadSaved();
-  hydrated = true;
+async function hydrate(userId: string): Promise<void> {
+  const saved = await loadSaved(userId);
+  if (userId !== currentUser) return; // someone else signed in meanwhile: this data is not theirs
   if (saved) {
     const clean: Partial<AppState> = { ...saved };
     if (clean.upload) clean.upload = { ...clean.upload, parsedAt: new Date(clean.upload.parsedAt) };
     if (clean.generatedAt) clean.generatedAt = new Date(clean.generatedAt);
     // Do not overwrite anything the user already did while the saved data was loading.
-    state = { ...state, ...(state.students.length || state.sf10Students.length ? {} : clean) };
+    state = { ...state, ...(state.students.length || state.sf10Students.length ? {} : clean), profile: state.profile };
     listeners.forEach((l) => l());
   }
+  hydrated = true;
   scheduleSave();
+}
+
+/**
+ * Called when someone signs in or out (or a different person signs in): everything in memory is cleared first, so nothing of the previous person
+ * can show up or be saved under the new account, then the new person's own saved data is loaded.
+ */
+export async function switchUser(userId: string | null, profile: { name: string; email: string } = { name: '', email: '' }): Promise<void> {
+  if (userId === currentUser && hydrated === Boolean(userId)) {
+    if (userId) { state = { ...state, profile }; listeners.forEach((l) => l()); }
+    return;
+  }
+  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+  currentUser = userId;
+  hydrated = false;
+  setSaveStatus('idle');
+  state = { ...initialState, profile };
+  listeners.forEach((l) => l());
+  if (userId) await hydrate(userId);
 }
 
 const subscribe = (listener: () => void) => {

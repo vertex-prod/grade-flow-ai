@@ -1,7 +1,7 @@
 /** BACKEND: POST /api/import. Reads an SF9 class grade sheet (AI column mapping, or the built-in template reader) and streams progress. */
 import { NextResponse } from 'next/server';
 import { extractLogo, masterListSize, readGrid, readSheets } from '@/server/import/extract';
-import { guard, HttpError, limiter } from '@/server/core/guard';
+import { requireUser, guard, HttpError, limiter } from '@/server/core/guard';
 import { readUpload, toResponse } from '@/server/core/http';
 import { streamJob } from '@/server/core/stream';
 import { ALL_SUBJECTS } from '@/lib/domain/curriculum';
@@ -16,6 +16,7 @@ export const maxDuration = 120;
 
 export async function POST(request: Request) {
   try {
+    await requireUser(request);
     guard(request);
     const form = await request.formData();
     const { name, data } = await readUpload(form);

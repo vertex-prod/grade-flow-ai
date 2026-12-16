@@ -1,6 +1,6 @@
 /** BACKEND: POST /api/observed-values. Asks the AI to draft AO/SO/RO/NO ratings and days absent from grade summaries (no names or LRNs are sent). */
 import { NextResponse } from 'next/server';
-import { guard, HttpError, limiter } from '@/server/core/guard';
+import { requireUser, guard, HttpError, limiter } from '@/server/core/guard';
 import { toResponse } from '@/server/core/http';
 import { AiError, callAi } from '@/server/core/llm';
 import { decideObservedValues, type Absences, type LearnerSummary } from '@/server/observed/values';
@@ -13,6 +13,7 @@ const quarter = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v
 
 export async function POST(request: Request) {
   try {
+    await requireUser(request);
     guard(request);
     const body = (await request.json().catch(() => null)) as { learners?: unknown } | null;
     if (!body || !Array.isArray(body.learners) || !body.learners.length) throw new HttpError(400, 'No learners were sent.');

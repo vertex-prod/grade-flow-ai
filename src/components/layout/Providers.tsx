@@ -1,10 +1,10 @@
 'use client';
 
-/** App-wide helpers: toast messages (with an optional Undo button), the confirm dialog, and loading the saved data at start-up. */
+/** App-wide helpers: toast messages (with an optional Undo button), the confirm dialog, and (through AuthProvider) switching to the signed-in person's own data. */
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/Icon';
-import { hydrate } from '@/lib/state/store';
+import { AuthProvider } from '@/lib/auth/AuthProvider';
 
 type ToastType = 'success' | 'error' | 'info';
 interface ModalOptions {
@@ -48,8 +48,6 @@ export function Providers({ children }: { children: ReactNode }) {
 
   const openModal = useCallback((options: ModalOptions) => setModal(options), []);
 
-  useEffect(() => { void hydrate(); }, []);
-
   useEffect(() => {
     const el = dialog.current;
     if (!el) return;
@@ -62,7 +60,7 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <UiContext.Provider value={{ toast: showToast, openModal }}>
-      {children}
+      <AuthProvider>{children}</AuthProvider>
       <div className={`toast ${toast.type}${toast.show ? ' show' : ''}`} role="status" aria-live="polite">
         <span className="toast-icon"><Icon name={icon} /></span>
         <span>{toast.message}</span>

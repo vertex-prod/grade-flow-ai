@@ -5,6 +5,7 @@
  * Everything is in memory and configurable with environment variables.
  */
 import { timingSafeEqual } from 'node:crypto';
+import { createClient } from '@supabase/supabase-js';
 
 const int = (name: string, fallback: number) => {
   const n = Number.parseInt(process.env[name] ?? '', 10);
@@ -74,7 +75,18 @@ const safeEqual = (a: string, b: string) => {
   return ab.length === bb.length && timingSafeEqual(ab, bb);
 };
 
-/** Throws HttpError when the request must not reach the AI. */
+/** Only a signed-in person may use these endpoints: the token sent with the request is checked with the sign-in service every time. */
+export async function requireUser(request: Request): Promise<void> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) throw new HttpError(503, 'Sign-in is not set up on this server.'); // fail closed: never serve anyone when it cannot be checked
+  const header = request.headers.get('authorization') ?? '';
+  const token = /^Bearer\s+(\S+)$/i.exec(header)?.[1] ?? '';
+  if (!token) throw new HttpError(401, 'Please sign in to use this.');
+  const { data, error } = await createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }).auth.getUser(token);
+  if (error || !data.user) throw new HttpError(401, 'Your sign-in expired. Please sign in again.');
+}
+
+/** Throws HttpError when the request must not reach the AI (the access code and the rate limits; who is asking is checked by requireUser). */
 export function guard(request: Request) {
   const code = process.env.APP_ACCESS_CODE ?? '';
   if (code && !safeEqual(request.headers.get('x-access-code') ?? '', code)) {

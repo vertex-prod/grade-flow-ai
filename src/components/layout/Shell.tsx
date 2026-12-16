@@ -14,7 +14,8 @@ import { PAGE_META, STEP_ORDER } from '@/lib/domain/curriculum';
 import { pathFor, pageForPath } from '@/lib/domain/routes';
 import { formatDate } from '@/lib/domain/format';
 import { allCommentsReviewed, missingGradeCells } from '@/lib/domain/grading';
-import { saveNow, setState, useAppState } from '@/lib/state/store';
+import { saveNow, useAppState } from '@/lib/state/store';
+import { signOutEverywhere } from '@/lib/auth/supabase';
 import type { PageId } from '@/lib/domain/types';
 
 const NAV: { page: PageId; icon: IconName; label: string }[] = [
@@ -105,7 +106,7 @@ export function Shell({ children }: { children: ReactNode }) {
               title: 'Sign out?',
               body: <p>You are signed in as <strong>{state.profile.email || state.profile.name || state.teacher}</strong>. Your uploaded files stay in this browser. You can sign in again any time.</p>,
               confirmLabel: 'Sign out', cancelLabel: 'Stay signed in', tone: 'danger',
-              onConfirm: () => { setState({ profile: { name: '', email: '' } }); router.push('/login'); }
+              onConfirm: () => { void signOutEverywhere().then(() => router.push('/login')); }
             });
           }}><Icon name="log-out" /><span>Sign out</span></Link>
         </div>

@@ -3,6 +3,7 @@
 /** What the buttons do: upload and read files (SF9/SF10), plain-language errors, remove with Undo, checks before preparing. */
 
 import { SUBJECTS, subjectsFor, ATTENDANCE_MONTHS, CORE_VALUE_KEYS, TRANSFER_FIELDS } from '@/lib/domain/curriculum';
+import { getAccessToken } from '@/lib/auth/supabase';
 import { ageFromBirthdate } from '@/lib/domain/format';
 import { buildComment, isValidGrade, makeNextSteps, makeTraits, missingGradeCells, scaleMinimum } from '@/lib/domain/grading';
 import { setCanceller, setReadProgress } from '@/lib/state/progress';
@@ -22,13 +23,14 @@ export const aiSchema = () => ({
 const UPLOAD_SHARE = 25; // the upload is the first 25% of the bar; the server's own stages fill the rest
 
 /** Sends the form with XMLHttpRequest so the upload reports real bytes; the server then streams its own progress. */
-function send(url: string, body: FormData, timeoutMs: number): Promise<{ status: number; text: string; aborted: boolean; cancelled?: boolean }> {
+function send(url: string, body: FormData, timeoutMs: number, token: string | null): Promise<{ status: number; text: string; aborted: boolean; cancelled?: boolean }> {
   return new Promise((resolve) => {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', url);
     xhr.timeout = timeoutMs;
     const code = window.sessionStorage.getItem('gf-access-code');
     if (code) xhr.setRequestHeader('X-Access-Code', code);
+    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable) setReadProgress({ percent: Math.round((e.loaded / e.total) * UPLOAD_SHARE), label: 'Uploading your file' });
     };
@@ -56,12 +58,13 @@ function send(url: string, body: FormData, timeoutMs: number): Promise<{ status:
 
 /** POST to an AI endpoint. If the server asks for an access code (401), ask once and retry. */
 async function post(url: string, make: () => FormData, timeoutMs: number) {
-  let res = await send(url, make(), timeoutMs);
-  if (res.status === 401) {
+  const token = await getAccessToken();
+  let res = await send(url, make(), timeoutMs, token);
+  if (res.status === 401 && /access code/i.test(res.text)) {
     const entered = window.prompt('Enter the access code to use the AI import:');
     if (entered) {
       window.sessionStorage.setItem('gf-access-code', entered);
-      res = await send(url, make(), timeoutMs);
+      res = await send(url, make(), timeoutMs, token);
       if (res.status === 401) window.sessionStorage.removeItem('gf-access-code');
     }
   }

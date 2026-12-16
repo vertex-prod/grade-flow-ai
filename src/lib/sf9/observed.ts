@@ -1,5 +1,6 @@
 /** Builds the grade summary sent to the AI for observed values, and applies the AI's answer. */
 import { ATTENDANCE_MONTHS, CORE_VALUE_KEYS, PASSING_GRADE, subjectsFor } from '@/lib/domain/curriculum';
+import { getAccessToken } from '@/lib/auth/supabase';
 import type { Student } from '@/lib/domain/types';
 
 type Quarter = 'q1' | 'q2' | 'q3' | 'q4';
@@ -76,12 +77,13 @@ const CHUNK = 50;
 
 async function postChunk(students: Student[]): Promise<{ values: Decided; absences: Absences }> {
   const body = JSON.stringify({ learners: students.map(gradeSummary) });
+  const token = await getAccessToken();
   const send = () => fetch('/api/observed-values', {
     method: 'POST', body,
-    headers: { 'Content-Type': 'application/json', ...(window.sessionStorage.getItem('gf-access-code') ? { 'X-Access-Code': window.sessionStorage.getItem('gf-access-code')! } : {}) }
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(window.sessionStorage.getItem('gf-access-code') ? { 'X-Access-Code': window.sessionStorage.getItem('gf-access-code')! } : {}) }
   });
   let res = await send();
-  if (res.status === 401) {
+  if (res.status === 401 && /access code/i.test(await res.clone().text())) {
     const entered = window.prompt('Enter the access code to use the AI:');
     if (entered) {
       window.sessionStorage.setItem('gf-access-code', entered);

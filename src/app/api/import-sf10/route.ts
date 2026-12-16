@@ -1,7 +1,7 @@
 /** BACKEND: POST /api/import-sf10. Reads an SF10 file (one learner per sheet, or a school grading workbook) and streams progress. */
 import { NextResponse } from 'next/server';
 import { extractLogo, readSheets } from '@/server/import/extract';
-import { guard, HttpError, limiter, limits } from '@/server/core/guard';
+import { requireUser, guard, HttpError, limiter, limits } from '@/server/core/guard';
 import { readUpload, toResponse } from '@/server/core/http';
 import { streamJob } from '@/server/core/stream';
 import { runImportSf10 } from '@/server/import/sf10';
@@ -14,6 +14,7 @@ export const maxDuration = 300;
 
 export async function POST(request: Request) {
   try {
+    await requireUser(request);
     guard(request);
     const form = await request.formData();
     const { name, data } = await readUpload(form);
