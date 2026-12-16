@@ -338,7 +338,6 @@ export default function ReportCardPage() {
             : <p className="sf10-incomplete" role="status">No learners yet. Upload an SF9 file first.</p>}
         </div>
       </div>
-      <p className="preview-hint"><Icon name="info" /> Yellow cells are missing values. Type an observed value as AO, SO, RO or NO. Download and Print make the real PDF: Letter, landscape, 0.5 in top and bottom, 0.2 in left and right, fit to width. In the print dialog choose Actual size (100%).</p>
     </section>
   );
 }
