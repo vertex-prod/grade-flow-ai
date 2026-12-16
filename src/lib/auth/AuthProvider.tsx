@@ -7,7 +7,10 @@ import type { User } from '@supabase/supabase-js';
 import { getSupabase } from '@/lib/auth/supabase';
 import { switchUser } from '@/lib/state/store';
 
-export type AuthStatus = 'loading' | 'signedOut' | 'signedIn';
+/** recovery: the person opened a "reset password" link. They are not signed in to the app until the new password is saved. */
+export type AuthStatus = 'loading' | 'signedOut' | 'recovery' | 'signedIn';
+
+const RECOVERY = 'gf-recovery'; // stays until the password is changed or the person signs out, even if the page is reloaded or closed
 interface AuthValue { status: AuthStatus; user: User | null; configured: boolean }
 
 const AuthContext = createContext<AuthValue>({ status: 'loading', user: null, configured: true });
@@ -27,12 +30,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let live = true;
     const apply = (user: User | null) => {
       if (!live) return;
+      if (!user) window.localStorage.removeItem(RECOVERY);
+      // A reset link signs the person in only to choose a new password: the app (and the person's data) stays closed until that is done.
+      const recovery = Boolean(user) && window.localStorage.getItem(RECOVERY) === '1';
       // The data is switched first, so no page ever shows the previous person's learners to the new one.
-      void switchUser(user?.id ?? null, user ? { name: nameOf(user), email: user.email ?? '' } : undefined)
-        .then(() => { if (live) setValue({ status: user ? 'signedIn' : 'signedOut', user, configured: true }); });
+      void switchUser(!user || recovery ? null : user.id, user && !recovery ? { name: nameOf(user), email: user.email ?? '' } : undefined)
+        .then(() => { if (live) setValue({ status: !user ? 'signedOut' : recovery ? 'recovery' : 'signedIn', user, configured: true }); });
     };
     void supabase.auth.getSession().then(({ data }) => apply(data.session?.user ?? null));
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => { apply(session?.user ?? null); });
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') window.localStorage.setItem(RECOVERY, '1');
+      if (event === 'SIGNED_OUT') window.localStorage.removeItem(RECOVERY);
+      apply(session?.user ?? null);
+    });
     return () => { live = false; data.subscription.unsubscribe(); };
   }, []);
 

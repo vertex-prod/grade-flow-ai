@@ -9,7 +9,10 @@ import { useAuth } from '@/lib/auth/AuthProvider';
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { status } = useAuth();
   const router = useRouter();
-  useEffect(() => { if (status === 'signedOut') router.replace('/login'); }, [status, router]);
+  useEffect(() => {
+    if (status === 'signedOut') router.replace('/login');
+    if (status === 'recovery') router.replace('/reset-password'); // a reset link does not open the app: the new password comes first
+  }, [status, router]);
   if (status !== 'signedIn') return <div className="auth-page" role="status" aria-busy="true"><p className="auth-foot">Checking your sign-in…</p></div>;
   return <>{children}</>;
 }

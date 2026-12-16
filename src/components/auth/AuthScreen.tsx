@@ -52,7 +52,11 @@ export function AuthScreen({ mode }: { mode: Mode }) {
   const strength = checkPassword(password, [name, email.split('@')[0]]);
 
   // Someone who is already signed in does not need the sign-in pages (the link in a confirmation email signs them in and lands here too).
-  useEffect(() => { if (status === 'signedIn' && mode !== 'reset') router.replace(pathFor('upload')); }, [status, mode, router]);
+  useEffect(() => {
+    if (status === 'signedIn' && mode !== 'reset') router.replace(pathFor('upload'));
+    if (status === 'signedIn' && mode === 'reset') router.replace(pathFor('upload')); // the reset page is only for someone who opened a reset link
+    if (status === 'recovery' && mode !== 'reset') router.replace('/reset-password'); // a reset link that landed on another page
+  }, [status, mode, router]);
   useEffect(() => {
     if (wait <= 0) return;
     const timer = window.setTimeout(() => setWait((w) => w - 1), 1000);
@@ -102,7 +106,11 @@ export function AuthScreen({ mode }: { mode: Mode }) {
         setStep('sent'); setWait(COOLDOWN); setFields({});
       } else {
         const update = await supabase.auth.updateUser({ password });
-        if (update.error) { setFields({ password: 'We could not save this password. The link may have expired: ask for a new one, or try a different password.' }); return; }
+        if (update.error) {
+          const same = /different from the old|same_password/i.test(`${update.error.message} ${(update.error as { code?: string }).code ?? ''}`);
+          setFields({ password: same ? 'Choose a password that is different from your old one.' : 'We could not save this password. The link may have expired: ask for a new one, or try a different password.' });
+          return;
+        }
         await supabase.auth.signOut(); // after a reset the person signs in again with the new password
         toast('Your password was changed. Please sign in.', 'success');
         router.push('/login');
@@ -137,7 +145,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
 
   // The reset page needs the person the email link signed in. Without it the link was not used, or it has expired.
   if (mode === 'reset' && status === 'loading') return <div className="auth-card" role="status" aria-busy="true"><Brand className="auth-brand" /><p className="auth-foot">Checking your link…</p></div>;
-  if (mode === 'reset' && status === 'signedOut') {
+  if (mode === 'reset' && status !== 'recovery' && status !== 'signedIn') {
     return (
       <div className="auth-card" role="main">
         <Brand className="auth-brand" />
@@ -214,7 +222,12 @@ export function AuthScreen({ mode }: { mode: Mode }) {
         </>
       )}
       {mode === 'signup' && <p className="auth-switch">Already have an account? <Link className="text-link" href="/login">Sign in</Link></p>}
-      {(mode === 'forgot' || mode === 'reset') && <p className="auth-switch"><Link className="text-link" href="/login"><Icon name="arrow-left" /> Back to sign in</Link></p>}
+      {(mode === 'forgot' || mode === 'reset') && (
+        <p className="auth-switch">
+          {/* Leaving the reset page without a new password ends the sign-in the link started. */}
+          <Link className="text-link" href="/login" onClick={() => { if (mode === 'reset') void getSupabase()?.auth.signOut(); }}><Icon name="arrow-left" /> Back to sign in</Link>
+        </p>
+      )}
     </div>
   );
 }
