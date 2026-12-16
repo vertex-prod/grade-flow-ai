@@ -55,7 +55,7 @@ export async function liveWorkbook(kind: 'sf9' | 'sf10', items: Item[], images: 
       const col = colName(k + 1), look = `INDEX('${dataName}'!$${col}$1:$${col}$${last},$${colName(at.c)}$${at.r + 1}+1)`;
       formulas.set(refOf(cells[i].r, cells[i].c), { f: `IF(${look}="","",${look})`, v: texts[0][i] });
     });
-    sheets.push({ name: group, template: first.template, bindings, live: { selector: { ...at, value: 1, max: rows.length }, formulas } });
+    sheets.push({ name: group, template: first.template, bindings, live: { selector: { ...at, value: 1, max: rows.length, list: `'${dataName}'!$A$2:$A$${last}` }, formulas } });
     rows.forEach((row, n) => list.push([group, n + 1, row.student.lrn, row.student.name, row.student.section ?? '']));
   });
   data.unshift({ name: 'SHSLIST', rows: list });

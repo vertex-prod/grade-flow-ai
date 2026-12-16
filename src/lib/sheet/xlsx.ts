@@ -4,7 +4,7 @@ import { cellsWithBindings, colName, PAGE_SETUP, printArea, refOf, type Bindings
 import type { PdfKind } from '@/lib/sheet/pdf';
 
 /** `live` turns a sheet into Excel's own learner switch: the cells in `formulas` look their value up in a data sheet by the number typed in the green `selector` cell. */
-export interface XlsxLive { selector: { r: number; c: number; value: number; max: number }; formulas: Map<string, { f: string; v: string }> }
+export interface XlsxLive { selector: { r: number; c: number; value: number; max: number; /** The cells that hold the learner numbers, for the dropdown. */ list: string }; formulas: Map<string, { f: string; v: string }> }
 export interface XlsxSheet { name: string; template: SheetTemplate; bindings: Bindings; live?: XlsxLive }
 /** A plain table (first row is the header). */
 export interface XlsxData { name: string; rows: (string | number)[][] }
@@ -111,7 +111,7 @@ export async function buildXlsx(kind: PdfKind, sheets: XlsxSheet[], images: (Uin
     const hasImages = t.images.some((_, i) => images[i]);
     const boxes = t.boxes ?? [];
     const hasDrawing = hasImages || boxes.length > 0;
-    files[`xl/worksheets/sheet${si + 1}.xml`] = strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${colsXml}</cols><sheetData>${rowsXml}</sheetData>${merged.length ? `<mergeCells count="${merged.length}">${merged.map((m) => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}<pageMargins left="${setup.left}" right="${setup.right}" top="${setup.top}" bottom="${setup.bottom}" header="0.2" footer="0.2"/><pageSetup paperSize="${kind === 'sf9' ? 1 : 14}" orientation="${setup.width > setup.height ? 'landscape' : 'portrait'}" ${fit}/>${breaks}${hasDrawing ? '<drawing r:id="rId1"/>' : ''}</worksheet>`);
+    files[`xl/worksheets/sheet${si + 1}.xml`] = strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${colsXml}</cols><sheetData>${rowsXml}</sheetData>${merged.length ? `<mergeCells count="${merged.length}">${merged.map((m) => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}${sheet.live ? `<dataValidations count="1"><dataValidation type="list" allowBlank="0" showInputMessage="1" showErrorMessage="1" errorTitle="Learner number" error="Choose a learner number from the list." promptTitle="Learner" prompt="Choose a number to change the learner." sqref="${refOf(sheet.live.selector.r, sheet.live.selector.c)}"><formula1>${esc(sheet.live.selector.list)}</formula1></dataValidation></dataValidations>` : ''}<pageMargins left="${setup.left}" right="${setup.right}" top="${setup.top}" bottom="${setup.bottom}" header="0.2" footer="0.2"/><pageSetup paperSize="${kind === 'sf9' ? 1 : 14}" orientation="${setup.width > setup.height ? 'landscape' : 'portrait'}" ${fit}/>${breaks}${hasDrawing ? '<drawing r:id="rId1"/>' : ''}</worksheet>`);
     if (hasDrawing) {
       let n = 0;
       const pics = t.images.map((im, i) => {
