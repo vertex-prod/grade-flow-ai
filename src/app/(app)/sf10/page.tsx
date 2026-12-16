@@ -215,7 +215,7 @@ export default function Sf10Page() {
               toast(`Downloaded ${out.filename} (${formatFileSize(out.size)}). Open it in Excel and type a learner number in the green cell to change learner.`);
             } catch { toast('The Excel file could not be made. Reload the page and try again.', 'error'); } finally { setBusy(false); }
           }}>
-            <Icon name="file-sheet" /> Excel{(target.length > 1 ? target : filtered).length > 1 ? ` (${(target.length > 1 ? target : filtered).length})` : ''}
+            <Icon name="file-sheet" /> Excel{target.length > 1 ? ` (${target.length})` : ''}
           </button>
           <button type="button" className="btn btn-primary btn-sm" disabled={!target.length || busy} onClick={() => void print(target)}>
             <Icon name="printer" /> Print{target.length > 1 ? ` (${target.length})` : ''}
