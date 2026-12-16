@@ -7,7 +7,6 @@ import { Icon } from '@/components/ui/Icon';
 import { useUi } from '@/components/layout/Providers';
 import { goToSheet, SheetEditor } from '@/components/sheet/SheetEditor';
 import { sf10Cells } from '@/lib/sheet/sf10Cells';
-import { downloadSf10Xlsx } from '@/lib/sheet/export';
 import { SF10_PAGES } from '@/lib/sheet/template';
 import { downloadSf10, printSf10 } from '@/lib/pdf/sf10';
 import { formatFileSize } from '@/lib/domain/format';
@@ -206,16 +205,6 @@ export default function Sf10Page() {
           <button type="button" className="btn btn-secondary btn-sm" disabled={!target.length || busy}
             onClick={() => void download(target)}>
             <Icon name="download" /> {target.length > 1 ? `Download PDF (${target.length})` : 'Download PDF'}
-          </button>
-          <button type="button" className="btn btn-secondary btn-sm" disabled={!target.length || busy} title="Downloads an Excel file in the school's SF10 form, one sheet per learner" onClick={async () => {
-            setBusy(true);
-            try {
-              const one = target.length === 1;
-              const out = await downloadSf10Xlsx(target, state, one ? `SF10_${slug(metas.get(target[0].id)?.section || state.section)}_${slug(target[0].name)}.xlsx` : `SF10_${target.length}-Learners.xlsx`);
-              toast(`Downloaded ${out.filename} (${formatFileSize(out.size)}). Open it in Excel.`);
-            } catch { toast('The Excel file could not be made. Reload the page and try again.', 'error'); } finally { setBusy(false); }
-          }}>
-            <Icon name="download" /> Open in Excel
           </button>
           <button type="button" className="btn btn-primary btn-sm" disabled={!target.length || busy} onClick={() => void print(target)}>
             <Icon name="printer" /> Print{target.length > 1 ? ` (${target.length})` : ''}
