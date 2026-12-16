@@ -3,7 +3,7 @@
 /** The frame around every page: sidebar, top bar, notifications, step bar and the Ctrl+S shortcut. */
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Brand } from '@/components/layout/Brand';
@@ -34,7 +34,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const state = useAppState();
   const { theme, toggle } = useTheme();
-  const { toast } = useUi();
+  const { toast, openModal } = useUi();
+  const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -98,7 +99,15 @@ export function Shell({ children }: { children: ReactNode }) {
               <small>{state.profile.email || 'Not signed in'}</small>
             </span>
           </Link>
-          <Link className="nav-link" href="/login" onClick={() => setState({ profile: { name: '', email: '' } })}><Icon name="log-out" /><span>Sign out</span></Link>
+          <Link className="nav-link" href="/login" onClick={(event) => {
+            event.preventDefault();
+            openModal({
+              title: 'Sign out?',
+              body: <p>You are signed in as <strong>{state.profile.email || state.profile.name || state.teacher}</strong>. Your uploaded files stay in this browser. You can sign in again any time.</p>,
+              confirmLabel: 'Sign out', cancelLabel: 'Stay signed in', tone: 'danger',
+              onConfirm: () => { setState({ profile: { name: '', email: '' } }); router.push('/login'); }
+            });
+          }}><Icon name="log-out" /><span>Sign out</span></Link>
         </div>
       </aside>
       {menuOpen && <div className="sidebar-backdrop" onClick={() => setMenuOpen(false)} />}
