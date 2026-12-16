@@ -96,28 +96,6 @@ export async function buildXlsx(kind: PdfKind, sheets: XlsxSheet[], images: (Uin
       put(r, c + 1, note, `◄ Type a learner number (1 to ${max}) to change the learner. See the SHSLIST sheet for the numbers.`);
       heights[r] = Math.max(heights[r], 18);
     }
-    // Text boxes of the Excel form become plain cell text, so they stay editable in Excel too.
-    (t.boxes ?? []).forEach((box) => {
-      // Each line goes on the row that sits at its height inside the box (the form's first rows are only 6 pt high).
-      let y = t.rows.slice(0, box.r).reduce((a, h) => a + h, 0) + box.dy, last = box.r - 1;
-      box.paras.forEach((para) => {
-        const lineTop = y; y += para.fs * 1.15;
-        if (!para.t.trim()) return;
-        let acc = 0, row = 0;
-        while (row < t.rows.length - 1 && acc + t.rows[row] <= lineTop) { acc += t.rows[row]; row += 1; }
-        row = Math.max(row, last + 1); last = row;
-        heights[row] = Math.max(heights[row], para.fs * 1.3); // a heading line needs room to show in a small spacer row
-        if (grid.get(row)?.get(box.c)?.v) return;
-        const key = `box${para.fs}${para.b}${para.u}`;
-        const xf = xfCache.get(key) ?? (() => {
-          const font = index(fonts, `<font>${para.b ? '<b/>' : ''}${para.u ? '<u/>' : ''}<sz val="${para.fs}"/><name val="Arial"/></font>`);
-          xfs.push(`<xf numFmtId="0" fontId="${font}" fillId="0" borderId="0" xfId="0" applyFont="1"/>`);
-          xfCache.set(key, xfs.length - 1); return xfs.length - 1;
-        })();
-        put(row, box.c, xf, para.t);
-      });
-    });
-
     const colsXml = t.cols.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${(((w / 0.75) - 5) / 7).toFixed(2)}" customWidth="1"/>`).join('');
     const rowsXml = heights.map((h, r) => {
       const cells = [...(grid.get(r) ?? new Map<number, { xf: number; v: string; f?: string }>()).entries()].sort((a, b) => a[0] - b[0]).map(([c, { xf, v, f }]) => {
@@ -131,15 +109,23 @@ export async function buildXlsx(kind: PdfKind, sheets: XlsxSheet[], images: (Uin
     const fit = kind === 'sf9' ? 'fitToWidth="1" fitToHeight="0"' : 'fitToWidth="1" fitToHeight="2"';
     const breaks = kind === 'sf10' ? '<rowBreaks count="1" manualBreakCount="1"><brk id="107" max="16383" man="1"/></rowBreaks>' : '';
     const hasImages = t.images.some((_, i) => images[i]);
-    files[`xl/worksheets/sheet${si + 1}.xml`] = strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${colsXml}</cols><sheetData>${rowsXml}</sheetData>${merged.length ? `<mergeCells count="${merged.length}">${merged.map((m) => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}<pageMargins left="${setup.left}" right="${setup.right}" top="${setup.top}" bottom="${setup.bottom}" header="0.2" footer="0.2"/><pageSetup paperSize="${kind === 'sf9' ? 1 : 14}" orientation="${setup.width > setup.height ? 'landscape' : 'portrait'}" ${fit}/>${breaks}${hasImages ? '<drawing r:id="rId1"/>' : ''}</worksheet>`);
-    if (hasImages) {
+    const boxes = t.boxes ?? [];
+    const hasDrawing = hasImages || boxes.length > 0;
+    files[`xl/worksheets/sheet${si + 1}.xml`] = strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${colsXml}</cols><sheetData>${rowsXml}</sheetData>${merged.length ? `<mergeCells count="${merged.length}">${merged.map((m) => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}<pageMargins left="${setup.left}" right="${setup.right}" top="${setup.top}" bottom="${setup.bottom}" header="0.2" footer="0.2"/><pageSetup paperSize="${kind === 'sf9' ? 1 : 14}" orientation="${setup.width > setup.height ? 'landscape' : 'portrait'}" ${fit}/>${breaks}${hasDrawing ? '<drawing r:id="rId1"/>' : ''}</worksheet>`);
+    if (hasDrawing) {
       let n = 0;
       const pics = t.images.map((im, i) => {
         if (!images[i]) return '';
         n += 1;
         return `<xdr:oneCellAnchor><xdr:from><xdr:col>${im.c}</xdr:col><xdr:colOff>${Math.round(im.dx * EMU)}</xdr:colOff><xdr:row>${im.r}</xdr:row><xdr:rowOff>${Math.round(im.dy * EMU)}</xdr:rowOff></xdr:from><xdr:ext cx="${Math.round(im.w * EMU)}" cy="${Math.round(im.h * EMU)}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${n + 1}" name="Picture ${n}"/><xdr:cNvPicPr/></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId${i + 1}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${Math.round(im.w * EMU)}" cy="${Math.round(im.h * EMU)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`;
       }).join('');
-      files[`xl/drawings/drawing${si + 1}.xml`] = strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${pics}</xdr:wsDr>`);
+      // The school heading is a real text box in the Excel form, so it stays one too (same text, size and position).
+      const texts = boxes.map((box, k) => {
+        const cx = Math.round(box.w * EMU), cy = Math.round(box.h * EMU);
+        const paras = box.paras.map((p) => `<a:p><a:pPr algn="${p.ha === 'center' ? 'ctr' : p.ha === 'right' ? 'r' : 'l'}" marL="${Math.round(p.ind * EMU)}" indent="0"/>${p.t === '' ? '' : `<a:r><a:rPr lang="en-US" sz="${Math.round(p.fs * 100)}" b="${p.b ? 1 : 0}" u="${p.u ? 'sng' : 'none'}"><a:solidFill><a:srgbClr val="000000"/></a:solidFill><a:latin typeface="Arial"/><a:cs typeface="Arial"/></a:rPr><a:t>${esc(p.t)}</a:t></a:r>`}<a:endParaRPr lang="en-US" sz="${Math.round(p.fs * 100)}"/></a:p>`).join('');
+        return `<xdr:oneCellAnchor><xdr:from><xdr:col>${box.c}</xdr:col><xdr:colOff>${Math.round(box.dx * EMU)}</xdr:colOff><xdr:row>${box.r}</xdr:row><xdr:rowOff>${Math.round(box.dy * EMU)}</xdr:rowOff></xdr:from><xdr:ext cx="${cx}" cy="${cy}"/><xdr:sp macro="" textlink=""><xdr:nvSpPr><xdr:cNvPr id="${100 + k}" name="Text Box ${k + 1}"/><xdr:cNvSpPr txBox="1"/></xdr:nvSpPr><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln></xdr:spPr><xdr:txBody><a:bodyPr vertOverflow="overflow" horzOverflow="overflow" wrap="none" lIns="0" tIns="0" rIns="0" bIns="0" rtlCol="0" anchor="t"/><a:lstStyle/>${paras}</xdr:txBody></xdr:sp><xdr:clientData/></xdr:oneCellAnchor>`;
+      }).join('');
+      files[`xl/drawings/drawing${si + 1}.xml`] = strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${pics}${texts}</xdr:wsDr>`);
       files[`xl/drawings/_rels/drawing${si + 1}.xml.rels`] = strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${t.images.map((_, i) => (images[i] ? `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image${i + 1}.png"/>` : '')).join('')}</Relationships>`);
       files[`xl/worksheets/_rels/sheet${si + 1}.xml.rels`] = strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing${si + 1}.xml"/></Relationships>`);
     }
