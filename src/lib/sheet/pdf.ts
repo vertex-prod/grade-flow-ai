@@ -72,14 +72,19 @@ function drawPage(doc: jsPDF, kind: PdfKind, job: SheetJob, from: number, to: nu
   g.cells.forEach((p) => {
     const text = winAnsi(cellText(p.cell, job.bindings));
     if (!text.trim()) return;
-    drawText(doc, text, job.template.styles[p.cell.s], ox + p.x * scale, oy + p.y * scale, p.w * scale, p.h * scale, scale, job.bindings.get(p.ref)?.align);
+    drawText(doc, text, job.template.styles[p.cell.s], ox + p.x * scale, oy + p.y * scale, p.w * scale, p.h * scale, scale, job.bindings.get(p.ref)?.align, (p.cell.h ?? 1) === 1);
   });
 }
 
-function drawText(doc: jsPDF, text: string, s: SheetStyle, x: number, y: number, w: number, h: number, scale: number, forced?: 'left' | 'center' | 'right') {
-  const size = s.fs * scale * (FONT_FACTOR[s.fn] ?? 1);
+function drawText(doc: jsPDF, text: string, s: SheetStyle, x: number, y: number, w: number, h: number, scale: number, forced?: 'left' | 'center' | 'right', oneRow = false) {
+  let size = s.fs * scale * (FONT_FACTOR[s.fn] ?? 1);
   doc.setFont(s.fn === 'Times New Roman' ? 'times' : 'helvetica', s.b && s.i ? 'bolditalic' : s.b ? 'bold' : s.i ? 'italic' : 'normal');
   doc.setFontSize(size);
+  // A long one-line label in a one-row cell (a strand name) is made a little smaller so it stays on one line instead of wrapping over the next row.
+  if (oneRow && s.wr && !text.includes('\n')) {
+    const room = w - Math.max(0.6, 2 * scale) * 2 - (s.ind ?? 0) * 8 * scale, width = doc.getTextWidth(text);
+    if (width > room && room > 0) { size *= (room / width) * 0.98; doc.setFontSize(size); }
+  }
   const c = s.col ? hex(s.col) : ([0, 0, 0] as const);
   doc.setTextColor(...c);
   const pad = Math.max(0.6, 2 * scale);
