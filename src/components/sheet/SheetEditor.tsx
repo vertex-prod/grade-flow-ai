@@ -7,6 +7,7 @@ import { cellText, pageGeometry, type Placed } from '@/lib/sheet/geometry';
 import type { Bindings, SheetStyle, SheetTemplate } from '@/lib/sheet/template';
 
 const PX = 4 / 3; // points to CSS pixels
+const EDGE = 4; // spare pixels after the last row and column, so the outer border lines are not cut in half
 type Dir = 'left' | 'right' | 'up' | 'down';
 type Spot = Placed & { page: number };
 
@@ -66,7 +67,7 @@ export function SheetEditor({ template, bindings, pages, imageUrls, label, cols 
   const skipBlur = useRef(false);
 
   const geo = useMemo(() => pages.map(([from, to]) => pageGeometry(template, bindings, from, to, cols)), [template, bindings, pages, cols]);
-  const widest = Math.max(...geo.map((g) => g.width)) * PX;
+  const widest = Math.max(...geo.map((g) => g.width)) * PX + EDGE;
   const zoom = Math.min(1.6, Math.max(0.3, (available - 28) / widest));
 
   useLayoutEffect(() => {
@@ -190,8 +191,8 @@ export function SheetEditor({ template, bindings, pages, imageUrls, label, cols 
     <div className="xl" ref={root} tabIndex={0} onKeyDown={onKeyDown} onPaste={onPaste} aria-label={`${label} spreadsheet. Use the arrow keys to move, Enter to edit.`}>
       <div className="xl-scroll" ref={scroller}>
         {geo.map((g, page) => (
-          <div key={page} className="xl-slot" style={{ width: g.width * PX * zoom, height: g.height * PX * zoom }}>
-            <div className="xl-paper" data-page={page} style={{ width: g.width * PX, height: g.height * PX, transform: `scale(${zoom})` }}
+          <div key={page} className="xl-slot" style={{ width: (g.width * PX + EDGE) * zoom, height: (g.height * PX + EDGE) * zoom }}>
+            <div className="xl-paper" data-page={page} style={{ width: g.width * PX + EDGE, height: g.height * PX + EDGE, transform: `scale(${zoom})` }}
               onMouseDown={(e) => { const h = hit(e); if (h) { e.preventDefault(); if (editing) setEditing(null); setSel(h.ref); root.current?.focus(); } }}
               onDoubleClick={(e) => { const h = hit(e); if (h) { setSel(h.ref); begin(bindings.get(h.ref)?.text ?? ''); } }}>
               {g.cells.map((p) => {
