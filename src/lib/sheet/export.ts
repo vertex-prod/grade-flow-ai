@@ -46,16 +46,21 @@ export async function liveWorkbook(kind: 'sf9' | 'sf10', items: Item[], images: 
     const texts = rows.map((row) => cells.map((cell) => cellText(cell, row.bindings)));
     const varying = cells.map((_, i) => i).filter((i) => texts.some((t) => t[i] !== texts[0][i]));
     const dataName = `${group} data`;
-    data.push({ name: dataName, rows: [['No.', ...varying.map((i) => refOf(cells[i].r, cells[i].c))], ...texts.map((t, n) => [n + 1, ...varying.map((i) => t[i])])] });
+    // The last column holds the name and LRN of each learner, for the search cell.
+    const searchCol = colName(varying.length + 1);
+    data.push({ name: dataName, rows: [['No.', ...varying.map((i) => refOf(cells[i].r, cells[i].c)), 'Search'], ...texts.map((t, n) => [n + 1, ...varying.map((i) => t[i]), `${rows[n].student.name} ${rows[n].student.lrn}`])] });
     const last = rows.length + 1;
     // The green learner-number cell: AF7 on the SF9 (where the school's own workbook has it), the first free column on the SF10.
     const at = kind === 'sf9' ? { r: 6, c: first.template.cols.length - 1 } : { r: 1, c: first.template.cols.length };
+    // Below it: the search cell, and the cell with the learner number the form really uses (the search result when something is typed, else the picked number).
+    const search = { r: at.r + 2, c: at.c }, picked = `$${colName(at.c)}$${at.r + 1}`, typed = `$${colName(search.c)}$${search.r + 1}`;
+    const effective = { r: at.r + 4, c: at.c, formula: `IF(${typed}="",${picked},IFERROR(MATCH("*"&${typed}&"*",'${dataName}'!$${searchCol}$2:$${searchCol}$${last},0),${picked}))` };
     const formulas = new Map<string, { f: string; v: string }>();
     varying.forEach((i, k) => {
-      const col = colName(k + 1), look = `INDEX('${dataName}'!$${col}$1:$${col}$${last},$${colName(at.c)}$${at.r + 1}+1)`;
+      const col = colName(k + 1), look = `INDEX('${dataName}'!$${col}$1:$${col}$${last},$${colName(effective.c)}$${effective.r + 1}+1)`;
       formulas.set(refOf(cells[i].r, cells[i].c), { f: `IF(${look}="","",${look})`, v: texts[0][i] });
     });
-    sheets.push({ name: group, template: first.template, bindings, live: { selector: { ...at, value: 1, max: rows.length, list: `'${dataName}'!$A$2:$A$${last}` }, formulas } });
+    sheets.push({ name: group, template: first.template, bindings, live: { selector: { ...at, value: 1, max: rows.length, list: `'${dataName}'!$A$2:$A$${last}`, search, effective }, formulas } });
     rows.forEach((row, n) => list.push([group, n + 1, row.student.lrn, row.student.name, row.student.section ?? '']));
   });
   data.unshift({ name: 'SHSLIST', rows: list });

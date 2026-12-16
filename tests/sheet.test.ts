@@ -100,7 +100,8 @@ describe('Excel workbook with a learner switch', () => {
     const abm = strFromU8(files['xl/worksheets/sheet1.xml']);
     expect(abm).toMatch(/<c r="AF7"[^>]*><v>1<\/v><\/c>/);
     expect(abm).toContain("INDEX('ABM data'!");
-    expect(abm).toContain('$AF$7+1');
+    expect(abm).toContain('$AF$11+1');           // the form reads the learner number worked out from the picked number and the search
+    expect(abm).toMatch(/MATCH\(&quot;\*&quot;&amp;\$AF\$9/); // the search cell looks a name or LRN up in the data sheet
   });
 });
 

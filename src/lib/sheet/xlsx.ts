@@ -4,7 +4,7 @@ import { cellsWithBindings, colName, PAGE_SETUP, printArea, refOf, SF10_PAGES, t
 import type { PdfKind } from '@/lib/sheet/pdf';
 
 /** `live` turns a sheet into Excel's own learner switch: the cells in `formulas` look their value up in a data sheet by the number typed in the green `selector` cell. */
-export interface XlsxLive { selector: { r: number; c: number; value: number; max: number; /** The cells that hold the learner numbers, for the dropdown. */ list: string }; formulas: Map<string, { f: string; v: string }> }
+export interface XlsxLive { selector: { r: number; c: number; value: number; max: number; /** The cells that hold the learner numbers, for the dropdown. */ list: string; /** The cell below that the learner is searched in (a name or LRN), and the one that works out the learner number the form uses. */ search: { r: number; c: number }; effective: { r: number; c: number; formula: string } }; formulas: Map<string, { f: string; v: string }> }
 export interface XlsxSheet { name: string; template: SheetTemplate; bindings: Bindings; live?: XlsxLive }
 /** A plain table (first row is the header). */
 export interface XlsxData { name: string; rows: (string | number)[][] }
@@ -92,9 +92,20 @@ export async function buildXlsx(kind: PdfKind, sheets: XlsxSheet[], images: (Uin
         xfs.push(`<xf numFmtId="0" fontId="${font}" fillId="0" borderId="0" xfId="0" applyFont="1"/>`);
         xfCache.set('selectorNote', xfs.length - 1); return xfs.length - 1;
       })();
+      const box = xfCache.get('searchBox') ?? (() => {
+        const font = index(fonts, '<font><b/><sz val="11"/><name val="Calibri"/></font>');
+        const edge = index(borders, '<border><left style="medium"><color rgb="FF1A7F4B"/></left><right style="medium"><color rgb="FF1A7F4B"/></right><top style="medium"><color rgb="FF1A7F4B"/></top><bottom style="medium"><color rgb="FF1A7F4B"/></bottom><diagonal/></border>');
+        xfs.push(`<xf numFmtId="0" fontId="${font}" fillId="0" borderId="${edge}" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>`);
+        xfCache.set('searchBox', xfs.length - 1); return xfs.length - 1;
+      })();
+      const { search, effective } = sheet.live.selector;
       put(r, c, green, String(value));
-      put(r, c + 1, note, `◄ Type a learner number (1 to ${max}) to change the learner. See the SHSLIST sheet for the numbers.`);
-      heights[r] = Math.max(heights[r], 18);
+      put(r, c + 1, note, `◄ Pick a learner number (1 to ${max}) from the list`);
+      put(search.r, search.c, box, '');
+      put(search.r, search.c + 1, note, '◄ Or type part of a name or LRN here to find the learner');
+      put(effective.r, effective.c, green, String(value), effective.formula);
+      put(effective.r, effective.c + 1, note, '◄ Learner number shown on the form (see SHSLIST for the numbers)');
+      for (const row of [r, search.r, effective.r]) heights[row] = Math.max(heights[row], 18);
     }
     const colsXml = t.cols.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${(((w / 0.75) - 5) / 7).toFixed(2)}" customWidth="1"/>`).join('');
     const rowsXml = heights.map((h, r) => {
