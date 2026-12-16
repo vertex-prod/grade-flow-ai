@@ -11,11 +11,11 @@ export function winAnsi(value: unknown): string {
 }
 
 // Calibri and Arial Narrow are narrower than Helvetica, so their size is trimmed a little to wrap and fit like the Excel form.
-const FONT_FACTOR: Record<string, number> = { 'Arial Narrow': 0.86, Calibri: 0.93, Cambria: 0.95, 'Times New Roman': 1, Arial: 1 };
+const FONT_FACTOR: Record<string, number> = { 'Arial Narrow': 0.86, Calibri: 0.88, Cambria: 0.95, 'Times New Roman': 1, Arial: 1 };
 const hex = (h: string) => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)] as const;
 
 export type PdfKind = 'sf9' | 'sf10';
-export interface SheetJob { template: SheetTemplate; bindings: Bindings; pages: [number, number][] }
+export interface SheetJob { template: SheetTemplate; bindings: Bindings; pages: [number, number][]; /** Columns printed (all when left out). */ cols?: number }
 
 /** Creates the PDF for the kind's paper (SF9: Letter landscape; SF10: Folio 8.5 x 13 in portrait) and draws every job, one printed page per row range. */
 export async function buildSheetPdf(kind: PdfKind, jobs: SheetJob[], images: (string | null)[], title: string): Promise<jsPDF> {
@@ -36,7 +36,7 @@ export async function buildSheetPdf(kind: PdfKind, jobs: SheetJob[], images: (st
 
 function drawPage(doc: jsPDF, kind: PdfKind, job: SheetJob, from: number, to: number, images: (string | null)[]) {
   const setup = PAGE_SETUP[kind];
-  const g = pageGeometry(job.template, job.bindings, from, to);
+  const g = pageGeometry(job.template, job.bindings, from, to, job.cols);
   const availW = (setup.width - setup.left - setup.right) * 72, availH = (setup.height - setup.top - setup.bottom) * 72;
   // "Fit to width" like Excel, but never let the page run off the bottom.
   const scale = Math.min(availW / g.width, availH / g.height);

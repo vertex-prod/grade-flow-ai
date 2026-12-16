@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { initialState } from '@/lib/state/store';
 import { ALL_SUBJECTS, STRAND_CURRICULA, semestersFor } from '@/lib/domain/curriculum';
 import { pageGeometry } from '@/lib/sheet/geometry';
-import { refOf, SF10_PAGES, SF9_TEMPLATES, type Bindings, type SheetTemplate } from '@/lib/sheet/template';
+import { printArea, refOf, SF10_PAGES, SF9_TEMPLATES, type Bindings, type SheetTemplate } from '@/lib/sheet/template';
 import { sf9Cells, sf9TemplateFor, subjectForRow } from '@/lib/sheet/sf9Cells';
 import { sf10Cells } from '@/lib/sheet/sf10Cells';
 import { buildSheetPdf } from '@/lib/sheet/pdf';
@@ -71,7 +71,7 @@ describe('PDF', () => {
     const a = sf9Cells(s, state(s));
     const fsx = await import('node:fs');
     const img = (f: string) => `data:image/png;base64,${fsx.readFileSync(`public/assets/${f}`).toString('base64')}`;
-    const d9 = await buildSheetPdf('sf9', [{ ...a, pages: [[0, a.template.rows.length]] }], [img('sf9-seal.png')], 't');
+    const d9 = await buildSheetPdf('sf9', [{ ...a, pages: [[0, printArea(a.template).rows]], cols: printArea(a.template).cols }], [img('sf9-seal.png')], 't');
     expect(d9.getNumberOfPages()).toBe(1);
     const b = sf10Cells(s, state(s));
     const d10 = await buildSheetPdf('sf10', [{ ...b, pages: SF10_PAGES }], [img('deped-logo.png'), img('deped-seal.png')], 't');

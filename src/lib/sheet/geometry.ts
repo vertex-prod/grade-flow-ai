@@ -12,14 +12,14 @@ export interface PageGeometry {
 const cumulative = (sizes: number[]) => sizes.reduce<number[]>((acc, s) => (acc.push(acc[acc.length - 1] + s), acc), [0]);
 
 /** The cells, border lines and pictures of rows [from, to) of the template. */
-export function pageGeometry(template: SheetTemplate, bindings: Bindings, from = 0, to = template.rows.length): PageGeometry {
+export function pageGeometry(template: SheetTemplate, bindings: Bindings, from = 0, to = template.rows.length, colEnd = template.cols.length): PageGeometry {
   const xs = cumulative(template.cols), ys = cumulative(template.rows);
   const top = ys[from];
   const cells: Placed[] = [];
   const hEdge = new Map<string, number>(), vEdge = new Map<string, number>();
   for (const cell of cellsWithBindings(template, bindings)) {
-    if (cell.r < from || cell.r >= to) continue;
-    const r2 = Math.min(cell.r + (cell.h ?? 1), to), c2 = Math.min(cell.c + (cell.w ?? 1), template.cols.length);
+    if (cell.r < from || cell.r >= to || cell.c >= colEnd) continue;
+    const r2 = Math.min(cell.r + (cell.h ?? 1), to), c2 = Math.min(cell.c + (cell.w ?? 1), colEnd);
     const style = template.styles[cell.s];
     cells.push({ cell, ref: refOf(cell.r, cell.c), x: xs[cell.c], y: ys[cell.r] - top, w: xs[c2] - xs[cell.c], h: ys[r2] - ys[cell.r] });
     // One line per unit edge, so a shared edge is drawn once (the heavier of the two sides).
@@ -56,7 +56,7 @@ export function pageGeometry(template: SheetTemplate, bindings: Bindings, from =
     return [{ x: xs[im.c] + im.dx, y: ys[im.r] - top + im.dy, w: im.w, h: im.h, index }];
   });
   const boxes = (template.boxes ?? []).filter((b) => b.r >= from && b.r < to).map((b) => ({ ...b, x: xs[b.c] + b.dx, y: ys[b.r] - top + b.dy }));
-  return { width: xs[xs.length - 1], height: ys[to] - top, cells, lines, images, boxes };
+  return { width: xs[colEnd], height: ys[to] - top, cells, lines, images, boxes };
 }
 
 /** The text shown in a cell: what the app put there, else what the Excel form prints. Cells Excel calculated are blank unless bound. */

@@ -9,6 +9,7 @@ import { useUi } from '@/components/layout/Providers';
 import { downloadSf9Workbook } from '@/lib/sheet/export';
 import { SheetEditor } from '@/components/sheet/SheetEditor';
 import { sf9Cells } from '@/lib/sheet/sf9Cells';
+import { printArea } from '@/lib/sheet/template';
 import { downloadReportCards, printReportCards } from '@/lib/pdf/sf9';
 import { approvedCount, reportContext } from '@/lib/domain/grading';
 import { applySf9Details, emptySf9Details, sf9Issues, TRANSFER_DETAILS, type Sf9Details } from '@/lib/sf9/quality';
@@ -29,6 +30,8 @@ export default function ReportCardPage() {
   const context = useMemo(() => reportContext(state, { generatedAt: state.generatedAt || new Date() }), [state]);
 
   const sheet = useMemo(() => (student ? sf9Cells(student, state, (message) => toast(message, 'error')) : null), [student, state, toast]);
+  const sf9Area = useMemo(() => (sheet ? printArea(sheet.template) : { rows: 0, cols: 0 }), [sheet]);
+  const sf9Pages = useMemo<[number, number][]>(() => [[0, sf9Area.rows]], [sf9Area]);
   const [query, setQuery] = useState('');
   const [strand, setStrand] = useState('');
   const [section, setSection] = useState('');
@@ -331,7 +334,7 @@ export default function ReportCardPage() {
           </div>
           <div className="preview-label"><strong>SF9 · Excel form</strong><span>Click a cell and type. Arrow keys, Tab and Enter move around like Excel; you can paste from Excel too.</span><span>Letter landscape, fit to width</span></div>
           {student && sheet
-            ? <SheetEditor key={student.id} label="SF9" template={sheet.template} bindings={sheet.bindings} pages={[[0, sheet.template.rows.length]]} imageUrls={[state.school.logo || '/assets/sf9-seal.png']} />
+            ? <SheetEditor key={student.id} label="SF9" template={sheet.template} bindings={sheet.bindings} pages={sf9Pages} cols={sf9Area.cols} imageUrls={[state.school.logo || '/assets/sf9-seal.png']} />
             : <p className="sf10-incomplete" role="status">No learners yet. Upload an SF9 file first.</p>}
         </div>
       </div>

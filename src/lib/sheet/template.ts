@@ -47,6 +47,21 @@ export const PAGE_SETUP = {
 /** The rows (0-based, end exclusive) of each printed SF10 page: learner + Grade 11 on page 1, Grade 12 + completion on page 2 (Excel's two spacer rows between them are not printed). */
 export const SF10_PAGES: [number, number][] = [[0, 107], [109, 222]];
 
+/**
+ * The part of an SF9 sheet the school prints (rows 1 to the last one with content, columns A to AE): the last column only holds the school's learner-number cell and is left out, like in Excel's print area.
+ * Pass `cols` to pageGeometry and `rows` as the end of the page.
+ */
+export function printArea(template: SheetTemplate): { rows: number; cols: number } {
+  const last = template.cols.length - 1;
+  let rows = 0, cols = 0;
+  for (const cell of template.cells) {
+    if (cell.c >= last) continue;
+    rows = Math.max(rows, cell.r + (cell.h ?? 1));
+    cols = Math.max(cols, cell.c + (cell.w ?? 1));
+  }
+  return { rows, cols };
+}
+
 export const colName = (index: number): string => {
   let n = index + 1, out = '';
   while (n > 0) { const m = (n - 1) % 26; out = String.fromCharCode(65 + m) + out; n = Math.floor((n - 1) / 26); }

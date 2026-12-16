@@ -41,9 +41,11 @@ export interface SheetEditorProps {
   imageUrls: string[];
   /** Shown beside the zoom control (the sheet's name, like an Excel tab). */
   label: string;
+  /** Columns drawn (all when left out): the SF9 stops where the school's print area does. */
+  cols?: number;
 }
 
-export function SheetEditor({ template, bindings, pages, imageUrls, label }: SheetEditorProps) {
+export function SheetEditor({ template, bindings, pages, imageUrls, label, cols }: SheetEditorProps) {
   const root = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const [sel, setSel] = useState<string | null>(null);
@@ -52,7 +54,7 @@ export function SheetEditor({ template, bindings, pages, imageUrls, label }: She
     const [available, setAvailable] = useState(0);
   const skipBlur = useRef(false);
 
-  const geo = useMemo(() => pages.map(([from, to]) => pageGeometry(template, bindings, from, to)), [template, bindings, pages]);
+  const geo = useMemo(() => pages.map(([from, to]) => pageGeometry(template, bindings, from, to, cols)), [template, bindings, pages, cols]);
   const widest = Math.max(...geo.map((g) => g.width)) * PX;
   const zoom = Math.min(1.6, Math.max(0.3, (available - 28) / widest));
 

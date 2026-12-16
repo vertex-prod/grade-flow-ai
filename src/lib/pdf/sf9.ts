@@ -2,6 +2,7 @@
 import type { jsPDF } from 'jspdf';
 import { buildSheetPdf } from '@/lib/sheet/pdf';
 import { sf9Cells } from '@/lib/sheet/sf9Cells';
+import { printArea } from '@/lib/sheet/template';
 import type { ReportContext } from '@/lib/domain/grading';
 import type { AppState, Student } from '@/lib/domain/types';
 
@@ -59,7 +60,7 @@ async function buildReportCardsPdf(reports: Student[], context: ReportContext, s
   const logo = await loadLogoData(state.school.logo || '/assets/sf9-seal.png').catch(() => null);
   const first = reports[0];
   const title = single ? `${context.term} report card for ${first.name}` : `${context.term} report cards for ${context.className}`;
-  const jobs = reports.map((student) => { const { template, bindings } = sf9Cells(student, state); return { template, bindings, pages: [[0, template.rows.length]] as [number, number][] }; });
+  const jobs = reports.map((student) => { const { template, bindings } = sf9Cells(student, state); const area = printArea(template); return { template, bindings, cols: area.cols, pages: [[0, area.rows]] as [number, number][] }; });
   const doc = await buildSheetPdf('sf9', jobs, [logo], title);
   doc.setProperties({ title: pdfSafe(title), subject: 'GradeFlow AI report card', author: state.teacher, creator: 'GradeFlow AI' });
   // e.g. SF9_UI-FA-ABM12-1_Princess-Cullo.pdf: the document, the section and the learner, so files sort and search well
