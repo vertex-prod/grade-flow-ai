@@ -1,59 +1,76 @@
 'use client';
 
-/** The welcome slides a new account sees once: swipe, tap Continue, or use the arrow keys. */
+/** The welcome slides a first-time visitor sees before signing in: swipe, tap Continue, or use the arrow keys. */
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Brand } from '@/components/layout/Brand';
 import { Icon } from '@/components/ui/Icon';
-import { getSupabase } from '@/lib/auth/supabase';
+import { useAuth } from '@/lib/auth/AuthProvider';
+import { markIntroSeen } from '@/lib/auth/intro';
 import { pathFor } from '@/lib/domain/routes';
 
-/** The small picture of each slide: a few cards that slide in, in turn, each time the slide appears. */
-const Card = ({ className, children, style }: { className: string; children: ReactNode; style?: React.CSSProperties }) => <div className={`ob-card ${className}`} style={style}>{children}</div>;
-const Lines = ({ n = 3 }: { n?: number }) => <div className="ob-lines">{Array.from({ length: n }, (_, i) => <span key={i} style={{ width: `${88 - i * 18}%` }} />)}</div>;
+const Bars = ({ n = 3 }: { n?: number }) => <div className="ob-bars">{Array.from({ length: n }, (_, i) => <span key={i} style={{ width: `${92 - i * 16}%` }} />)}</div>;
 
-const SLIDES: { title: string; text: string; art: ReactNode }[] = [
+/** The picture of each slide: a few clean cards that rise into place one after another. */
+const SLIDES: { eyebrow: string; title: string; text: string; art: ReactNode }[] = [
   {
-    title: 'Upload your grade sheets',
-    text: 'Drop in your class file. GradeFlow reads the learners, subjects and grades for you, in seconds.',
+    eyebrow: 'Step 1 · Upload',
+    title: 'Start with the file you already have',
+    text: 'Drop in your class grade sheet. GradeFlow reads the learners, subjects and grades for you in seconds, so there is nothing to retype.',
     art: (
       <>
-        <Card className="ob-yellow ob-a"><div className="ob-file"><Icon name="file-sheet" /><b>Grade sheet.xlsx</b></div><Lines n={3} /></Card>
-        <Card className="ob-orange ob-b"><small>Learners found</small><strong>133</strong></Card>
-        <Card className="ob-white ob-c"><Icon name="sparkles" /><span>AI matched the columns</span></Card>
+        <div className="ob-card ob-a ob-drop"><span className="ob-badge"><Icon name="cloud-upload" /></span><b>Drop your grade sheet</b><small>.xlsx or .csv</small></div>
+        <div className="ob-card ob-b ob-fileRow">
+          <span className="ob-badge ob-green"><Icon name="file-sheet" /></span>
+          <div><b>Grade 12 · ABM.xlsx</b><small>133 learners found</small><div className="ob-progress"><i /></div></div>
+        </div>
+        <div className="ob-card ob-c ob-chip"><Icon name="sparkles" /> AI matched the columns</div>
       </>
     )
   },
   {
-    title: 'Check and fix in one place',
-    text: 'Click any cell and type, like in Excel. Missing values are marked, and one switch applies a change to everyone.',
+    eyebrow: 'Step 2 · Review',
+    title: 'Check and fix it in one place',
+    text: 'Click any cell and type, just like in Excel. Missing values are flagged for you, and one switch applies a change to every learner.',
     art: (
       <>
-        <Card className="ob-white ob-a"><div className="ob-grid">{Array.from({ length: 12 }, (_, i) => <span key={i} className={i === 6 ? 'on' : i % 5 === 2 ? 'warn' : ''} />)}</div></Card>
-        <Card className="ob-yellow ob-b"><Icon name="alert-triangle" /><span>2 to check</span></Card>
-        <Card className="ob-orange ob-c"><Icon name="users" /><span>Apply to all</span></Card>
+        <div className="ob-card ob-a ob-sheet">
+          <div className="ob-sheet-head"><span>Learner</span><span>Q1</span><span>Q2</span><span>Final</span></div>
+          {[['Abanero, J.', '77', '79', '78'], ['Betito, J.', '82', '', '82'], ['Cartin, A.', '85', '83', '84'], ['Delos, M.', '90', '88', '89']].map((r, i) => (
+            <div className="ob-sheet-row" key={i}>{r.map((v, j) => <span key={j} className={i === 0 && j === 2 ? 'sel' : !v ? 'miss' : ''}>{v}</span>)}</div>
+          ))}
+        </div>
+        <div className="ob-card ob-b ob-chip ob-amber"><Icon name="alert-triangle" /> 2 to check</div>
+        <div className="ob-card ob-c ob-toggle"><span>Apply to all learners</span><i className="ob-switch" /></div>
       </>
     )
   },
   {
-    title: 'Print exactly like the school form',
-    text: 'SF9 and SF10 come out in the school’s own layout and paper size, as a PDF to print or an Excel file to edit.',
+    eyebrow: 'Step 3 · Print',
+    title: 'Comes out exactly like the school form',
+    text: 'SF9 report cards and SF10 permanent records use the school’s own layout and paper size. Download a PDF to print, or an Excel file to edit.',
     art: (
       <>
-        <Card className="ob-white ob-a"><div className="ob-form"><span className="head" /><Lines n={4} /><div className="ob-table"><i /><i /><i /><i /></div></div></Card>
-        <Card className="ob-yellow ob-b"><Icon name="printer" /><span>PDF</span></Card>
-        <Card className="ob-orange ob-c"><Icon name="file-sheet" /><span>Excel</span></Card>
+        <div className="ob-card ob-a ob-paper">
+          <div className="ob-paper-head" />
+          <div className="ob-paper-cols"><div><Bars n={4} /></div><div><div className="ob-grid">{Array.from({ length: 8 }, (_, i) => <span key={i} />)}</div></div></div>
+        </div>
+        <div className="ob-card ob-b ob-chip"><Icon name="printer" /> PDF · Letter</div>
+        <div className="ob-card ob-c ob-chip ob-green"><Icon name="file-sheet" /> Excel</div>
       </>
     )
   },
   {
-    title: 'Your data is yours alone',
-    text: 'Each teacher has a private workspace. Your learners and grades stay in your account and are never shown to anyone else.',
+    eyebrow: 'Private by design',
+    title: 'Your learners stay yours alone',
+    text: 'Every teacher has a private workspace. Your learners and grades stay in your account and are never shown to anyone else.',
     art: (
       <>
-        <Card className="ob-yellow ob-a"><div className="ob-lock"><Icon name="lock" /></div><Lines n={2} /></Card>
-        <Card className="ob-white ob-b"><Icon name="shield-check" /><span>Private to you</span></Card>
-        <Card className="ob-orange ob-c"><Icon name="check-circle" /><span>Saved automatically</span></Card>
+        <div className="ob-card ob-a ob-shield"><span className="ob-ring" /><span className="ob-ring r2" /><span className="ob-shield-icon"><Icon name="shield-check" /></span></div>
+        <div className="ob-card ob-b ob-chip"><Icon name="lock" /> Private workspace</div>
+        <div className="ob-card ob-c ob-chip ob-green"><Icon name="check-circle" /> Saved automatically</div>
       </>
     )
   }
@@ -61,11 +78,12 @@ const SLIDES: { title: string; text: string; art: ReactNode }[] = [
 
 export function Onboarding() {
   const router = useRouter();
+  const { status } = useAuth();
   const [index, setIndex] = useState(0);
   const [dir, setDir] = useState<'next' | 'back'>('next');
-  const [busy, setBusy] = useState(false);
   const touch = useRef<number | null>(null);
   const last = index === SLIDES.length - 1;
+  const signedIn = status === 'signedIn';
 
   const go = useCallback((to: number) => {
     if (to < 0 || to >= SLIDES.length) return;
@@ -73,52 +91,62 @@ export function Onboarding() {
     setIndex(to);
   }, [index]);
 
-  async function finish() {
-    if (busy) return;
-    setBusy(true);
-    // Remembered on the account, so the slides are not shown again, on this device or any other.
-    try { await getSupabase()?.auth.updateUser({ data: { onboarded: true } }); } catch { /* the slides may show once more; nothing is lost */ }
-    router.replace(pathFor('upload'));
-  }
+  /** The end of the slides: remembered on this device, so they show only once. */
+  const leave = useCallback((to: string) => { markIntroSeen(); router.replace(to); }, [router]);
+  const finish = () => leave(signedIn ? pathFor('upload') : '/signup');
+  const skip = () => leave(signedIn ? pathFor('upload') : '/login');
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowRight') last ? void finish() : go(index + 1);
+      if (e.key === 'ArrowRight') { if (last) finish(); else go(index + 1); }
       if (e.key === 'ArrowLeft') go(index - 1);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index, last, go]);
+  }, [index, last, go, signedIn]);
 
   const slide = SLIDES[index];
   return (
     <main className="ob-page">
-      <div className="ob-phone" role="region" aria-roledescription="carousel" aria-label="Welcome to GradeFlow AI"
+      <div className="ob-shell" role="region" aria-roledescription="carousel" aria-label="Welcome to GradeFlow AI"
         onTouchStart={(e) => { touch.current = e.touches[0].clientX; }}
         onTouchEnd={(e) => {
           if (touch.current === null) return;
           const dx = e.changedTouches[0].clientX - touch.current;
           touch.current = null;
-          if (dx < -50) { if (last) void finish(); else go(index + 1); } else if (dx > 50) go(index - 1);
+          if (dx < -50) { if (last) finish(); else go(index + 1); } else if (dx > 50) go(index - 1);
         }}>
-        <header className="ob-top">
-          <span className="ob-brand">GRADEFLOW AI</span>
-          {!last && <button type="button" className="ob-skip" onClick={() => void finish()} disabled={busy}>Skip</button>}
-        </header>
+        <section className="ob-copy">
+          <header className="ob-top">
+            <Brand className="ob-logo" />
+            {!last && <button type="button" className="ob-skip" onClick={skip}>Skip</button>}
+          </header>
 
-        <div className={`ob-slide ob-dir-${dir}`} key={index} aria-live="polite">
-          <h1>{slide.title}</h1>
-          <p>{slide.text}</p>
-          <div className="ob-art" aria-hidden="true">{slide.art}</div>
-        </div>
-
-        <footer className="ob-bottom">
-          <div className="ob-dots" role="tablist" aria-label="Slides">
-            {SLIDES.map((_, i) => <button key={i} type="button" role="tab" aria-selected={i === index} aria-label={`Slide ${i + 1} of ${SLIDES.length}`} className={i === index ? 'on' : ''} onClick={() => go(i)} />)}
+          <div className={`ob-text ob-dir-${dir}`} key={index} aria-live="polite">
+            <span className="ob-eyebrow">{slide.eyebrow}</span>
+            <h1>{slide.title}</h1>
+            <p>{slide.text}</p>
           </div>
-          <button type="button" className="ob-next" onClick={() => (last ? void finish() : go(index + 1))} disabled={busy}>{busy ? 'Opening…' : last ? 'Get started' : 'Continue'}</button>
-        </footer>
+
+          <div className="ob-bottom">
+            <div className="ob-steps" role="tablist" aria-label="Slides">
+              {SLIDES.map((_, i) => <button key={i} type="button" role="tab" aria-selected={i === index} aria-label={`Slide ${i + 1} of ${SLIDES.length}`} className={i === index ? 'on' : i < index ? 'done' : ''} onClick={() => go(i)} />)}
+            </div>
+            <div className="ob-actions">
+              {index > 0 && <button type="button" className="ob-back" onClick={() => go(index - 1)} aria-label="Previous slide"><Icon name="arrow-left" /></button>}
+              <button type="button" className="ob-next" onClick={() => (last ? finish() : go(index + 1))}>
+                {last ? (signedIn ? 'Open my workspace' : 'Create my account') : 'Continue'}<Icon name="arrow-right" />
+              </button>
+            </div>
+            {last && !signedIn && <p className="ob-have">Already have an account? <Link href="/login" onClick={() => markIntroSeen()}>Sign in</Link></p>}
+          </div>
+        </section>
+
+        <section className={`ob-stage ob-dir-${dir}`} key={`art-${index}`} aria-hidden="true">
+          <div className="ob-glow" />
+          {slide.art}
+        </section>
       </div>
     </main>
   );

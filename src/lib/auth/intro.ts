@@ -1,10 +1,10 @@
-import type { User } from '@supabase/supabase-js';
+/** The welcome slides are for someone who opens GradeFlow for the first time on a device. Once seen (or skipped), or once signed in, they are not shown again. */
+const KEY = 'gf-intro-seen';
 
-/** Accounts created before this moment already know the app and go straight to the dashboard; newer ones see the welcome slides once. */
-export const INTRO_FROM = '2026-12-16T13:25:00Z';
+export function introSeen(): boolean {
+  try { return window.localStorage.getItem(KEY) === '1'; } catch { return true; } // storage blocked: do not trap the person in the slides
+}
 
-/** True for a person who has not seen the welcome slides yet: a new account that has not finished or skipped them. */
-export function needsIntro(user: User | null): boolean {
-  if (!user || user.user_metadata?.onboarded) return false;
-  return new Date(user.created_at).getTime() >= new Date(INTRO_FROM).getTime();
+export function markIntroSeen(): void {
+  try { window.localStorage.setItem(KEY, '1'); } catch { /* nothing to do */ }
 }

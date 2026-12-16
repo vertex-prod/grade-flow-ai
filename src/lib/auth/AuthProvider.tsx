@@ -5,6 +5,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { getSupabase } from '@/lib/auth/supabase';
+import { markIntroSeen } from '@/lib/auth/intro';
 import { switchUser } from '@/lib/state/store';
 
 /** recovery: the person opened a "reset password" link. They are not signed in to the app until the new password is saved. */
@@ -33,6 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!user) window.localStorage.removeItem(RECOVERY);
       // A reset link signs the person in only to choose a new password: the app (and the person's data) stays closed until that is done.
       const recovery = Boolean(user) && window.localStorage.getItem(RECOVERY) === '1';
+      if (user && !recovery) markIntroSeen(); // someone who has an account does not need the welcome slides
       // The data is switched first, so no page ever shows the previous person's learners to the new one.
       void switchUser(!user || recovery ? null : user.id, user && !recovery ? { name: nameOf(user), email: user.email ?? '' } : undefined)
         .then(() => { if (live) setValue({ status: !user ? 'signedOut' : recovery ? 'recovery' : 'signedIn', user, configured: true }); });

@@ -13,6 +13,7 @@ import { Brand } from '@/components/layout/Brand';
 import { useUi } from '@/components/layout/Providers';
 import { RECOVERY, useAuth } from '@/lib/auth/AuthProvider';
 import { getSupabase } from '@/lib/auth/supabase';
+import { introSeen } from '@/lib/auth/intro';
 import { checkPassword } from '@/lib/auth/password';
 import { clearDeviceTries, clearServerTries, deviceLockLeft, noteDeviceFailure, recordServerFailure, serverLockLeft } from '@/lib/auth/lockout';
 import { pathFor } from '@/lib/domain/routes';
@@ -59,6 +60,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
     if (status === 'signedIn' && mode !== 'reset') router.replace(pathFor('upload'));
     if (status === 'signedIn' && mode === 'reset') router.replace(pathFor('upload')); // the reset page is only for someone who opened a reset link
     if (status === 'recovery' && mode !== 'reset') router.replace('/reset-password'); // a reset link that landed on another page
+    if (status === 'signedOut' && (mode === 'signin' || mode === 'signup') && !introSeen()) router.replace('/welcome'); // first time on this device
   }, [status, mode, router]);
   // The device may already be paused when the page opens; the form opens again by itself when the pause ends.
   useEffect(() => { if (mode === 'signin') { const left = deviceLockLeft(); if (left > 0) setPausedUntil(Date.now() + left); } }, [mode]);
