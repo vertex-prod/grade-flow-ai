@@ -66,10 +66,10 @@ export function sf9Cells(student: Student, state: AppState, notify: Notify = () 
   set('E24', transfer.admittedTo ?? `Grade ${ctx.gradeLevel}`, putTransfer('admittedTo'));
   set('D25', transfer.section || ctx.section, (v) => update((s) => ({ ...s, transfer: { ...s.transfer, section: v } }), true));
   set('G26', transfer.eligibilityForGrade ?? next, putTransfer('eligibilityForGrade'));
-  set('C28', transfer.approvedBy || '____________________', putTransfer('approvedBy'), { align: 'left' });
+  set('C28', transfer.approvedBy ?? '', putTransfer('approvedBy'), { align: 'left' });
   set('L25', transfer.admittedIn ?? '', putTransfer('admittedIn'));
-  set('K26', transfer.transferDate ?? '', putTransfer('transferDate'));
-  set('K28', transfer.cancellationOfEligibility ?? '', putTransfer('cancellationOfEligibility'));
+  set('L26', transfer.transferDate ?? '', putTransfer('transferDate'));
+  set('L28', transfer.cancellationOfEligibility ?? '', putTransfer('cancellationOfEligibility'));
 
   // Grades: each row of the Excel form names its subject, so the learner's grade for it goes in the same row.
   const semesters = semestersFor(student.strand || state.strand);
