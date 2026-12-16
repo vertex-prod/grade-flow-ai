@@ -205,7 +205,7 @@ export default function Sf10Page() {
           <span className="sf10-target">{target.length > 1 ? `${target.length} learners checked` : target.length === 1 ? (selectedStudents.length ? '1 learner checked' : current?.name) : ''}</span>
           <button type="button" className="btn btn-secondary btn-sm" disabled={!target.length || busy}
             onClick={() => void download(target)}>
-            <Icon name="download" /> {target.length > 1 ? `Download PDF (${target.length})` : 'Download PDF'}
+            <Icon name="download" /> {target.length > 1 ? `PDF (${target.length})` : 'PDF'}
           </button>
           <button type="button" className="btn btn-secondary btn-sm" disabled={!filtered.length || busy} title="Downloads one Excel workbook like the school's own: a sheet per strand with a green learner-number cell that changes the learner inside Excel" onClick={async () => {
             setBusy(true);
@@ -215,7 +215,7 @@ export default function Sf10Page() {
               toast(`Downloaded ${out.filename} (${formatFileSize(out.size)}). Open it in Excel and type a learner number in the green cell to change learner.`);
             } catch { toast('The Excel file could not be made. Reload the page and try again.', 'error'); } finally { setBusy(false); }
           }}>
-            <Icon name="file-sheet" /> Open in Excel{(target.length > 1 ? target : filtered).length > 1 ? ` (${(target.length > 1 ? target : filtered).length})` : ''}
+            <Icon name="file-sheet" /> Excel{(target.length > 1 ? target : filtered).length > 1 ? ` (${(target.length > 1 ? target : filtered).length})` : ''}
           </button>
           <button type="button" className="btn btn-primary btn-sm" disabled={!target.length || busy} onClick={() => void print(target)}>
             <Icon name="printer" /> Print{target.length > 1 ? ` (${target.length})` : ''}
