@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { useUi } from '@/components/layout/Providers';
 import { goToSheet, SheetEditor } from '@/components/sheet/SheetEditor';
+import { ExcelWorkbook } from '@/components/sheet/ExcelWorkbook';
 import { sf10Cells } from '@/lib/sheet/sf10Cells';
 import { SF10_PAGES } from '@/lib/sheet/template';
 import { downloadSf10, printSf10 } from '@/lib/pdf/sf10';
@@ -32,6 +33,7 @@ export default function Sf10Page() {
   const [scope, setScope] = useState<'one' | 'shown' | 'all'>('shown');
   const [overwrite, setOverwrite] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  const [xlOpen, setXlOpen] = useState(false);
   const selectAll = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLElement>(null);
@@ -206,7 +208,7 @@ export default function Sf10Page() {
             onClick={() => void download(target)}>
             <Icon name="download" /> {target.length > 1 ? `Download PDF (${target.length})` : 'Download PDF'}
           </button>
-          <button type="button" className="btn btn-secondary btn-sm" disabled={!target.length} title="Opens the live Excel form below so you can edit this learner right here, no download" onClick={() => goToSheet()}>
+          <button type="button" className="btn btn-secondary btn-sm" disabled={!target.length} title="Opens the live Excel sheet in full screen: edit any learner right here, no download" onClick={() => setXlOpen(true)}>
             <Icon name="file-sheet" /> Open in Excel (live)
           </button>
           <button type="button" className="btn btn-primary btn-sm" disabled={!target.length || busy} onClick={() => void print(target)}>
@@ -288,6 +290,12 @@ export default function Sf10Page() {
           ? <div key={current.id} className="swap-in">{sheet && <SheetEditor label="SF10" template={sheet.template} bindings={sheet.bindings} pages={SF10_PAGES} imageUrls={['/assets/deped-logo.png', '/assets/deped-seal.png']} />}</div>
           : <p className="sf10-incomplete">{source.length ? 'No learner to show. Change the search or filters.' : 'Upload an SF10 file first.'}</p>}
       </article>
+      {xlOpen && current && sheet && (
+        <ExcelWorkbook title="SF10 · Excel (live)" who={current.name} tabs={[{ key: '', label: 'All' }, ...options.strands.map((x) => ({ key: x, label: x }))]} active={strand}
+          onTab={setStrand} position={{ index: visibleIndex, total: filtered.length, go: (o) => show(filtered[visibleIndex + o]) }} onClose={() => setXlOpen(false)}>
+          <SheetEditor label="SF10" grid template={sheet.template} bindings={sheet.bindings} pages={SF10_PAGES} imageUrls={['/assets/deped-logo.png', '/assets/deped-seal.png']} picker={{ value: visibleIndex + 1, max: filtered.length, onChange: (n) => show(filtered[n - 1]) }} />
+        </ExcelWorkbook>
+      )}
     </section>
   );
 }

@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { useUi } from '@/components/layout/Providers';
 import { goToSheet, SheetEditor } from '@/components/sheet/SheetEditor';
+import { ExcelWorkbook } from '@/components/sheet/ExcelWorkbook';
 import { sf9Cells } from '@/lib/sheet/sf9Cells';
 import { downloadReportCards, printReportCards } from '@/lib/pdf/sf9';
 import { approvedCount, reportContext } from '@/lib/domain/grading';
@@ -44,6 +45,7 @@ export default function ReportCardPage() {
   const [overwrite, setOverwrite] = useState(false);
   const [deciding, setDeciding] = useState<{ done: number; total: number; what: 'values' | 'attendance' } | null>(null);
   const [editOpen, setEditOpen] = useState(false);
+  const [xlOpen, setXlOpen] = useState(false);
   const options = useMemo(() => {
     const uniq = (values: string[]) => [...new Set(values.filter(Boolean))].sort((x, y) => x.localeCompare(y, undefined, { numeric: true }));
     const all = [...metas.values()];
@@ -234,7 +236,7 @@ export default function ReportCardPage() {
           <button type="button" className="btn btn-secondary btn-sm" disabled={!target.length || busy} onClick={() => void download(target, target.length === 1)}>
             <Icon name="download" /> {zip && zip.total > 0 ? `Preparing section ${Math.min(zip.done + 1, zip.total)} of ${zip.total}…` : target.length > 1 ? `Download ZIP by strand (${target.length})` : 'Download PDF'}
           </button>
-          <button type="button" className="btn btn-secondary btn-sm" disabled={!target.length} title="Opens the live Excel form below so you can edit this learner right here, no download" onClick={() => goToSheet()}>
+          <button type="button" className="btn btn-secondary btn-sm" disabled={!target.length} title="Opens the live Excel sheet in full screen: edit any learner right here, no download" onClick={() => setXlOpen(true)}>
             <Icon name="file-sheet" /> Open in Excel (live)
           </button>
           <button type="button" className="btn btn-primary btn-sm" disabled={!target.length || busy} onClick={() => void print(target)}>
@@ -329,6 +331,12 @@ export default function ReportCardPage() {
         </div>
       </div>
       <p className="preview-hint"><Icon name="info" /> Yellow cells are missing values. Type an observed value as AO, SO, RO or NO. Download and Print make the real PDF: Letter, landscape, 0.5 in top and bottom, 0.2 in left and right, fit to width. In the print dialog choose Actual size (100%).</p>
+      {xlOpen && student && sheet && (
+        <ExcelWorkbook title="SF9 · Excel (live)" who={student.name} tabs={[{ key: '', label: 'All' }, ...options.strands.map((x) => ({ key: x, label: x }))]} active={strand}
+          onTab={setStrand} position={{ index: visibleIndex, total: filtered.length, go: (o) => move(o) }} onClose={() => setXlOpen(false)}>
+          <SheetEditor label="SF9" grid template={sheet.template} bindings={sheet.bindings} pages={[[0, sheet.template.rows.length]]} imageUrls={[state.school.logo || '/assets/sf9-seal.png']} picker={{ value: visibleIndex + 1, max: filtered.length, onChange: (n) => show(filtered[n - 1]), at: { r: 6, c: 31 } }} />
+        </ExcelWorkbook>
+      )}
     </section>
   );
 }
