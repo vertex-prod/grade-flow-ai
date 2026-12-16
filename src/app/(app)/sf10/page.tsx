@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { useUi } from '@/components/layout/Providers';
 import { downloadSf10Workbook } from '@/lib/sheet/export';
+import { showActiveRow } from '@/lib/ui/scrollWithin';
 import { SheetEditor } from '@/components/sheet/SheetEditor';
 import { sf10Cells } from '@/lib/sheet/sf10Cells';
 import { SF10_PAGES } from '@/lib/sheet/template';
@@ -94,7 +95,7 @@ export default function Sf10Page() {
     if (selectAll.current) selectAll.current.indeterminate = pickedShown > 0 && pickedShown < filtered.length;
   });
   useEffect(() => { // keep the active row in view when using prev/next
-    listRef.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' });
+    showActiveRow(listRef.current);
   }, [current?.id]);
 
   const filtersOn = Boolean(q || strand || section || level || quality !== 'all');

@@ -9,6 +9,7 @@ import { useUi } from '@/components/layout/Providers';
 import { downloadSf9Workbook } from '@/lib/sheet/export';
 import { SheetEditor } from '@/components/sheet/SheetEditor';
 import { sf9Cells, sf9TemplateFor } from '@/lib/sheet/sf9Cells';
+import { showActiveRow } from '@/lib/ui/scrollWithin';
 import { printArea } from '@/lib/sheet/template';
 import { downloadReportCards, printReportCards } from '@/lib/pdf/sf9';
 import { approvedCount, reportContext } from '@/lib/domain/grading';
@@ -80,7 +81,7 @@ export default function ReportCardPage() {
     if (filtered.length && visibleIndex === -1) show(filtered[0]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filtered, visibleIndex]);
-  useEffect(() => { listRef.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' }); }, [student?.id]);
+  useEffect(() => { showActiveRow(listRef.current); }, [student?.id]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
