@@ -1,0 +1,60 @@
+/* The welcome slides a new account sees once (components/onboarding/Onboarding.tsx). */
+.ob-page { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 16px; background: radial-gradient(900px 520px at 50% -8%, #ffe9c7, transparent 62%), radial-gradient(700px 480px at 100% 100%, #dbeafe, transparent 60%), var(--background); }
+.ob-phone { position: relative; width: 100%; max-width: 400px; height: min(760px, calc(100dvh - 32px)); display: flex; flex-direction: column; padding: 20px 22px 22px; border-radius: 32px; background: var(--white); border: 1px solid var(--border); box-shadow: 0 24px 60px rgba(15, 23, 42, 0.16); overflow: hidden; touch-action: pan-y; }
+@media (max-width: 480px) { .ob-page { padding: 0; } .ob-phone { max-width: none; height: 100dvh; border-radius: 0; border: 0; box-shadow: none; } }
+
+.ob-top { display: flex; align-items: center; justify-content: space-between; min-height: 28px; }
+.ob-brand { font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em; color: var(--muted-light); }
+.ob-skip { border: 0; background: none; color: var(--muted); font-size: 13px; font-weight: 600; padding: 6px 4px; cursor: pointer; }
+.ob-skip:hover { color: var(--blue); }
+
+.ob-slide { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-top: 14px; }
+.ob-slide h1 { margin: 0 0 8px; font-size: 27px; line-height: 1.12; letter-spacing: -0.02em; color: var(--text); animation: ob-text 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ob-slide p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--muted); animation: ob-text 0.5s 0.06s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ob-dir-back h1, .ob-dir-back p { animation-name: ob-text-back; }
+
+.ob-art { position: relative; flex: 1; min-height: 240px; margin-top: 10px; }
+.ob-card { position: absolute; padding: 14px 16px; border-radius: 20px; color: #14213d; font-size: 13px; font-weight: 600; box-shadow: 0 12px 28px rgba(20, 33, 61, 0.16); opacity: 0; animation: ob-card 0.65s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ob-card .icon { width: 18px; height: 18px; flex: none; }
+.ob-card small { display: block; font-size: 11px; font-weight: 600; opacity: 0.7; }
+.ob-card strong { font-size: 30px; line-height: 1; letter-spacing: -0.02em; }
+.ob-yellow { background: linear-gradient(160deg, #fde68a, #fcd34d); }
+.ob-orange { background: linear-gradient(160deg, #fdba74, #fb923c); }
+.ob-white { background: #fff; border: 1px solid #e8edf5; }
+
+/* Where each card sits and how far it is turned; they come in one after another. */
+.ob-a { --r: -6deg; left: 4%; top: 8%; width: 66%; animation-delay: 0.12s; z-index: 1; }
+.ob-b { --r: 7deg; right: 2%; top: 38%; width: 46%; animation-delay: 0.24s; z-index: 2; }
+.ob-c { --r: -3deg; left: 12%; top: 68%; width: 62%; animation-delay: 0.36s; z-index: 3; display: flex; align-items: center; gap: 9px; }
+.ob-b, .ob-card.ob-orange:not(.ob-c) { display: flex; flex-direction: column; gap: 6px; }
+.ob-yellow.ob-b, .ob-white.ob-b { flex-direction: row; align-items: center; gap: 8px; }
+.ob-dir-back .ob-card { animation-name: ob-card-back; }
+
+.ob-lines { display: grid; gap: 7px; margin-top: 12px; }
+.ob-lines span { display: block; height: 7px; border-radius: 99px; background: rgba(20, 33, 61, 0.16); }
+.ob-file { display: flex; align-items: center; gap: 8px; }
+.ob-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.ob-grid span { height: 22px; border-radius: 5px; background: #eef2f8; }
+.ob-grid span.on { background: #d1fae5; outline: 2px solid #16a34a; }
+.ob-grid span.warn { background: #fde68a; }
+.ob-form .head { display: block; height: 16px; border-radius: 5px; background: #d9c99b; }
+.ob-table { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 10px; }
+.ob-table i { height: 18px; border-radius: 4px; background: #eef2f8; border: 1px solid #d8e0ec; }
+.ob-lock { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: rgba(20, 33, 61, 0.9); color: #fcd34d; }
+.ob-lock .icon { width: 20px; height: 20px; }
+
+.ob-bottom { display: flex; flex-direction: column; align-items: center; gap: 16px; padding-top: 12px; }
+.ob-dots { display: flex; gap: 7px; }
+.ob-dots button { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 99px; background: var(--border-strong); cursor: pointer; transition: width 0.3s ease, background-color 0.3s ease; }
+.ob-dots button.on { width: 22px; background: var(--blue); }
+.ob-next { width: 100%; padding: 15px 18px; border: 0; border-radius: 16px; background: #14213d; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; transition: transform 0.15s ease, background-color 0.2s ease; }
+.ob-next:hover { background: #1c2f57; }
+.ob-next:active { transform: scale(0.985); }
+.ob-next:disabled, .ob-skip:disabled { opacity: 0.6; cursor: default; }
+.ob-skip:focus-visible, .ob-next:focus-visible, .ob-dots button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+@keyframes ob-card { from { opacity: 0; transform: translate(34px, 46px) rotate(calc(var(--r) + 14deg)) scale(0.9); } to { opacity: 1; transform: rotate(var(--r)); } }
+@keyframes ob-card-back { from { opacity: 0; transform: translate(-34px, 46px) rotate(calc(var(--r) - 14deg)) scale(0.9); } to { opacity: 1; transform: rotate(var(--r)); } }
+@keyframes ob-text { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+@keyframes ob-text-back { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ob-card, .ob-slide h1, .ob-slide p { animation: none; opacity: 1; transform: rotate(var(--r, 0)); } .ob-slide h1, .ob-slide p { transform: none; } }
