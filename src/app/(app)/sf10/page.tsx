@@ -206,6 +206,9 @@ export default function Sf10Page() {
             onClick={() => void download(target)}>
             <Icon name="download" /> {target.length > 1 ? `Download PDF (${target.length})` : 'Download PDF'}
           </button>
+          <button type="button" className="btn btn-secondary btn-sm" disabled={!target.length} title="Opens the live Excel form below so you can edit this learner right here, no download" onClick={() => goToSheet()}>
+            <Icon name="file-sheet" /> Open in Excel (live)
+          </button>
           <button type="button" className="btn btn-primary btn-sm" disabled={!target.length || busy} onClick={() => void print(target)}>
             <Icon name="printer" /> Print{target.length > 1 ? ` (${target.length})` : ''}
           </button>
