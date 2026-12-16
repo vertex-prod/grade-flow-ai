@@ -141,7 +141,11 @@ export async function buildXlsx(kind: PdfKind, sheets: XlsxSheet[], images: (Uin
       put(effective.r, effective.c + 1, note, '◄ Learner number shown on the form (see SHSLIST for the numbers)');
       for (const row of [r, search.r, effective.r]) heights[row] = Math.max(heights[row], 18);
     }
-    const colsXml = t.cols.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${(((w / 0.75) - 5) / 7).toFixed(2)}" customWidth="1"/>`).join('');
+    // A column of a few points (the SF9's column R between the two halves) is hidden like in the school's workbook: a width of 0 would otherwise be shown as a wide default column.
+    const colsXml = t.cols.map((w, i) => {
+      const chars = ((w / 0.75) - 5) / 7;
+      return chars < 0.1 ? `<col min="${i + 1}" max="${i + 1}" width="0" hidden="1" customWidth="1"/>` : `<col min="${i + 1}" max="${i + 1}" width="${chars.toFixed(2)}" customWidth="1"/>`;
+    }).join('');
     const rowsXml = heights.map((h, r) => {
       const cells = [...(grid.get(r) ?? new Map<number, { xf: number; v: string; f?: string }>()).entries()].sort((a, b) => a[0] - b[0]).map(([c, { xf, v, f }]) => {
         const ref = `${colName(c)}${r + 1}`;
