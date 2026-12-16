@@ -20,6 +20,39 @@ const safeName = (name: string, used: Set<string>) => {
   return n;
 };
 
+let measureCtx: CanvasRenderingContext2D | null | undefined;
+const SERIF = ['Times New Roman', 'Cambria'];
+/** The width in points of `text` at `size` points; measured for real in the browser, estimated elsewhere. */
+function textWidth(text: string, style: { fn: string; b?: boolean; i?: boolean }, size: number): number {
+  if (measureCtx === undefined) measureCtx = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
+  if (!measureCtx) return text.length * size * (style.b ? 0.68 : 0.56); // wide on purpose: it only stands in where there is no canvas
+  const family = style.fn === 'Calibri' ? 'Calibri,Carlito,sans-serif' : SERIF.includes(style.fn) ? `"${style.fn}","Liberation Serif",Caladea,serif` : `"${style.fn}","Liberation Sans",Arial,sans-serif`;
+  measureCtx.font = `${style.i ? 'italic ' : ''}${style.b ? 'bold ' : ''}${size * (4 / 3)}px ${family}`;
+  return measureCtx.measureText(text).width * 0.75;
+}
+/** How many lines `text` takes at `size` points when it wraps inside `room` points. */
+function linesNeeded(text: string, style: { fn: string; b?: boolean; i?: boolean }, size: number, room: number): number {
+  let lines = 0;
+  for (const part of text.split('\n')) {
+    let line = '';
+    lines += 1;
+    for (const word of part.split(/\s+/).filter(Boolean)) {
+      const next = line ? `${line} ${word}` : word;
+      if (line && textWidth(next, style, size) > room) { lines += 1; line = word; } else line = next;
+    }
+  }
+  return lines;
+}
+/** The font size (points) that lets a wrapped text fit its cell, the cell's own size when it already fits. */
+export function fitSize(text: string, style: { fs: number; fn: string; b?: boolean; i?: boolean }, width: number, height: number): number {
+  const room = (width - 4) * 0.97;
+  const floor = Math.max(5.5, style.fs * 0.72);
+  for (let size = style.fs; size >= floor; size -= 0.5) {
+    if (linesNeeded(text, style, size, room) * size * 1.15 <= height) return size;
+  }
+  return floor;
+}
+
 export async function buildXlsx(kind: PdfKind, sheets: XlsxSheet[], images: (Uint8Array | null)[], dataSheets: XlsxData[] = []): Promise<Uint8Array> {
   const { zipSync, strToU8 } = await import('fflate');
   const setup = PAGE_SETUP[kind];
@@ -42,16 +75,16 @@ export async function buildXlsx(kind: PdfKind, sheets: XlsxSheet[], images: (Uin
     const heights = [...t.rows];
     const grid = new Map<number, Map<number, { xf: number; v: string; f?: string }>>();
     const put = (r: number, c: number, xf: number, v: string, f?: string) => { if (!grid.has(r)) grid.set(r, new Map()); grid.get(r)!.set(c, { xf, v, f }); };
-    const xfFor = (styleIdx: number, b: [number, number, number, number], fit = 1) => {
-      const key = `${styleIdx}|${b.join(',')}|${fit}`;
+    const xfFor = (styleIdx: number, b: [number, number, number, number], size?: number) => {
+      const key = `${si}|${styleIdx}|${b.join(',')}|${size ?? ''}`; // each sheet has its own list of styles
       const hit = xfCache.get(key); if (hit !== undefined) return hit;
       const s = t.styles[styleIdx];
-      const font = index(fonts, `<font>${s.b ? '<b/>' : ''}${s.i ? '<i/>' : ''}${s.u ? '<u/>' : ''}<sz val="${fit < 1 ? Math.floor(s.fs * fit * 2) / 2 : s.fs}"/>${s.col ? `<color rgb="FF${s.col}"/>` : ''}<name val="${esc(s.fn)}"/></font>`);
+      const font = index(fonts, `<font>${s.b ? '<b/>' : ''}${s.i ? '<i/>' : ''}${s.u ? '<u/>' : ''}<sz val="${size ?? s.fs}"/>${s.col ? `<color rgb="FF${s.col}"/>` : ''}<name val="${esc(s.fn)}"/></font>`);
       const fill = s.bg ? index(fills, `<fill><patternFill patternType="solid"><fgColor rgb="FF${s.bg}"/><bgColor indexed="64"/></patternFill></fill>`) : 0;
       const side = (tag: string, w: number) => (w ? `<${tag} style="${borderStyle(w)}"><color rgb="FF000000"/></${tag}>` : `<${tag}/>`);
       const border = index(borders, `<border>${side('left', b[3])}${side('right', b[1])}${side('top', b[0])}${side('bottom', b[2])}<diagonal/></border>`);
       const ha = s.ha === 'center' || s.ha === 'centerContinuous' ? 'center' : s.ha === 'right' ? 'right' : s.ha === 'left' ? 'left' : '';
-      const align = `<alignment${ha ? ` horizontal="${ha}"` : ''}${s.va === 'top' || s.va === 'center' ? ` vertical="${s.va}"` : ''}${s.wr && fit === 1 ? ' wrapText="1"' : ''}${s.ind ? ` indent="${s.ind}"` : ''}/>`;
+      const align = `<alignment${ha ? ` horizontal="${ha}"` : ''}${s.va === 'top' || s.va === 'center' ? ` vertical="${s.va}"` : ''}${s.wr ? ' wrapText="1"' : ''}${s.ind ? ` indent="${s.ind}"` : ''}/>`;
       xfs.push(`<xf numFmtId="0" fontId="${font}" fillId="${fill}" borderId="${border}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">${align}</xf>`);
       xfCache.set(key, xfs.length - 1);
       return xfs.length - 1;
@@ -61,14 +94,15 @@ export async function buildXlsx(kind: PdfKind, sheets: XlsxSheet[], images: (Uin
       const rows = cell.h ?? 1, cols = cell.w ?? 1;
       const text = cellText(cell, bindings);
       // A long one-line label in a one-row cell (a subject name) would wrap and spill over its neighbours: use a slightly smaller size so it stays on one line, like the PDF.
-      const width = t.cols.slice(cell.c, cell.c + cols).reduce((a, w) => a + w, 0);
-      const need = text.length * s.fs * 0.48;
-      const fit = rows === 1 && Boolean(s.wr) && !text.includes('\n') && need > width - 4 ? (width - 4) / need : 1;
+      // A wrapped text that would not fit its cell (a label in a short row) gets a slightly smaller size, so nothing is cut off in Excel.
+      const width = t.cols.slice(cell.c, cell.c + cols).reduce((acc, w) => acc + w, 0), height = heights.slice(cell.r, cell.r + rows).reduce((acc, h) => acc + h, 0);
+      const fitted = s.wr && text.trim() ? fitSize(text, s, width, height) : s.fs;
+      const size = fitted < s.fs ? fitted : undefined;
       for (let r = 0; r < rows; r += 1) {
         for (let c = 0; c < cols; c += 1) {
           // A merged block keeps its border only on the outside edges.
           const b: [number, number, number, number] = [r === 0 ? s.bt ?? 0 : 0, c === cols - 1 ? s.br ?? 0 : 0, r === rows - 1 ? s.bb ?? 0 : 0, c === 0 ? s.bl ?? 0 : 0];
-          put(cell.r + r, cell.c + c, xfFor(cell.s, b, fit), r === 0 && c === 0 ? text : '');
+          put(cell.r + r, cell.c + c, xfFor(cell.s, b, size), r === 0 && c === 0 ? text : '');
         }
       }
       if (rows > 1 || cols > 1) merged.push(`${refOf(cell.r, cell.c)}:${refOf(cell.r + rows - 1, cell.c + cols - 1)}`);
