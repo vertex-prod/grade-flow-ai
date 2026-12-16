@@ -12,7 +12,7 @@ import { sf9Cells, sf9TemplateFor } from '@/lib/sheet/sf9Cells';
 import { printArea } from '@/lib/sheet/template';
 import { downloadReportCards, printReportCards } from '@/lib/pdf/sf9';
 import { approvedCount, reportContext } from '@/lib/domain/grading';
-import { applySf9Details, emptySf9Details, sf9Issues, TRANSFER_DETAILS, type Sf9Details } from '@/lib/sf9/quality';
+import { sf9Issues } from '@/lib/sf9/quality';
 import { applyAttendance, applyObservedValues, askObservedValues } from '@/lib/sf9/observed';
 import { learnerMeta } from '@/lib/sf10/record';
 import { formatFileSize } from '@/lib/domain/format';
@@ -45,7 +45,6 @@ export default function ReportCardPage() {
 
   const metas = useMemo(() => new Map(students.map((s) => [s.id, learnerMeta(s, state)])), [students, state]);
   const issuesBy = useMemo(() => new Map(students.map((s) => [s.id, sf9Issues(s, state)])), [students, state]);
-  const [details, setDetails] = useState<Sf9Details>(emptySf9Details);
   const [scope, setScope] = useState<'one' | 'shown' | 'all'>('shown');
   const [overwrite, setOverwrite] = useState(false);
   const [deciding, setDeciding] = useState<{ done: number; total: number; what: 'values' | 'attendance' } | null>(null);
@@ -257,26 +256,9 @@ export default function ReportCardPage() {
       </div>
 
       <details className="card sf10-edit" open={editOpen} onToggle={(e) => setEditOpen((e.target as HTMLDetailsElement).open)}>
-        <summary><strong>Fill in missing details</strong> <span>School year, principal, adviser and certificate of transfer, for one learner or many at once</span></summary>
+        <summary><strong>AI helper</strong> <span>Draft the observed values and attendance, for one learner or many at once</span></summary>
         {!total ? <p className="muted">This is available after you upload an SF9 file.</p> : (
           <div className="sf10-edit-body">
-            <div className="sf10-edit-grid">
-              {([
-                ['year', 'School year, e.g. 2025-2026 (everyone)'], ['principal', 'Principal (everyone)'], ['adviser', 'Adviser']
-              ] as [Exclude<keyof Sf9Details, 'transfer'>, string][]).map(([key, label]) => (
-                <label key={key} className="sf10-field">
-                  <span>{label}</span>
-                  <input type="text" value={details[key]} placeholder={key === 'year' ? state.year : key === 'principal' ? state.school.principal : ''}
-                    onChange={(e) => setDetails({ ...details, [key]: e.target.value })} />
-                </label>
-              ))}
-              {TRANSFER_DETAILS.map(([key, label]) => (
-                <label key={key} className="sf10-field">
-                  <span>{label}</span>
-                  <input type="text" value={details.transfer[key] ?? ''} onChange={(e) => setDetails({ ...details, transfer: { ...details.transfer, [key]: e.target.value } })} />
-                </label>
-              ))}
-            </div>
             <div className="sf10-edit-actions">
               <div className="select-wrap select-wrap-sm">
                 <select aria-label="Apply to" value={scope} onChange={(e) => setScope(e.target.value as 'one' | 'shown' | 'all')}>
@@ -287,14 +269,6 @@ export default function ReportCardPage() {
                 <Icon name="chevron-down" className="select-chevron" />
               </div>
               <label className="sf10-check"><input type="checkbox" checked={overwrite} onChange={(e) => setOverwrite(e.target.checked)} /><span>Replace values already filled in</span></label>
-              <button type="button" className="btn btn-primary btn-sm" onClick={() => {
-                const ids = new Set((scope === 'one' ? (student ? [student] : []) : scope === 'shown' ? filtered : students).map((x) => x.id));
-                const result = applySf9Details(state.students, ids, details, overwrite);
-                const school = { ...state.school, principal: details.principal.trim() || state.school.principal };
-                const globalChange = Boolean(details.year.trim() || details.principal.trim());
-                setState({ students: result.students, school, year: details.year.trim() || state.year });
-                toast(result.changed || globalChange ? `Updated ${result.changed} learner${result.changed === 1 ? '' : 's'}${globalChange ? ' and the school details' : ''}.` : 'Nothing to change. The fields were empty, or already filled in (turn on "Replace values already filled in").', result.changed || globalChange ? 'success' : 'info');
-              }}>Apply</button>
             </div>
             <div className="sf9-ai-block">
               <div className="sf9-ai-head"><Icon name="sparkles" /><div><strong>Let the AI draft the rest</strong><span>Uses the learners and the &quot;Replace values already filled in&quot; choice above. Draft only: review it before printing.</span></div></div>
@@ -319,7 +293,6 @@ export default function ReportCardPage() {
         <div className="sf10-issues" role="status">
           <Icon name="alert-triangle" />
           <div><strong>Needs checking</strong><ul>{(issuesBy.get(student.id) ?? []).map((i) => <li key={i.text}>{i.text}</li>)}</ul></div>
-          {(issuesBy.get(student.id) ?? []).some((i) => i.kind !== 'grade') && <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditOpen(true)}>Fill in details</button>}
           {(issuesBy.get(student.id) ?? []).some((i) => i.kind === 'grade') && <Link className="btn btn-secondary btn-sm" href={pathFor('verification')}>Fix grades</Link>}
         </div>
       )}
