@@ -179,7 +179,9 @@ export function SheetEditor({ template, bindings, pages, imageUrls, label, cols 
     if (!paper) return null;
     const page = Number(paper.dataset.page);
     const box = paper.getBoundingClientRect();
-    const x = (event.clientX - box.left) / zoom / PX, y = (event.clientY - box.top) / zoom / PX;
+    // The size on screen over the size it was drawn at: this also covers the page's own zoom (the app is shown at 108% on big screens), which the zoom setting does not know about.
+    const k = box.width / (geo[page].width * PX);
+    const x = (event.clientX - box.left) / k / PX, y = (event.clientY - box.top) / k / PX;
     const found = editable.filter((p) => p.page === page && x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h);
     return found.sort((a, b) => a.w * a.h - b.w * b.h)[0] ?? null;
   };
