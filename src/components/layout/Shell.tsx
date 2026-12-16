@@ -16,6 +16,7 @@ import { formatDate } from '@/lib/domain/format';
 import { allCommentsReviewed, missingGradeCells } from '@/lib/domain/grading';
 import { saveNow, useAppState } from '@/lib/state/store';
 import { signOutEverywhere } from '@/lib/auth/supabase';
+import { useInstallPrompt } from '@/components/layout/PwaSetup';
 import type { PageId } from '@/lib/domain/types';
 
 const NAV: { page: PageId; icon: IconName; label: string }[] = [
@@ -37,6 +38,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const { theme, toggle } = useTheme();
   const { toast, openModal } = useUi();
   const router = useRouter();
+  const { canInstall, install } = useInstallPrompt();
   const [menuOpen, setMenuOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -93,6 +95,7 @@ export function Shell({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <div className="sidebar-bottom">
+          {canInstall && <button type="button" className="nav-link" onClick={install}><Icon name="download" /><span>Install app</span></button>}
           <Link className="profile-card" href={pathFor('settings')} aria-label="Your account and settings">
             <span className="profile-avatar" aria-hidden="true">{initials(state.profile.name || state.teacher)}</span>
             <span className="profile-text">

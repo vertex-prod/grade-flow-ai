@@ -1,14 +1,18 @@
 /** Root layout: page title, fonts, the saved light/dark theme, the icon sprite and the toast/dialog providers. */
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { IconSprite } from '@/components/ui/Icon';
 import { Providers } from '@/components/layout/Providers';
+import { PwaSetup } from '@/components/layout/PwaSetup';
 import './globals.css';
 
 export const metadata: Metadata = {
   title: 'GradeFlow AI',
   description: 'Build SF9 report cards and SF10 permanent records from your grade sheets.',
-  icons: { icon: '/assets/favicon.svg' }
+  icons: { icon: '/assets/favicon.svg', apple: '/assets/apple-touch-icon.png' },
+  appleWebApp: { capable: true, title: 'GradeFlow', statusBarStyle: 'default' }
 };
+
+export const viewport: Viewport = { themeColor: '#14213d', width: 'device-width', initialScale: 1 };
 
 // Apply the saved theme before first paint so dark mode does not flash light.
 const THEME_SCRIPT = `(function(){try{var s=localStorage.getItem('theme');var t=s==='dark'||s==='light'?s:(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t)}catch(e){document.documentElement.setAttribute('data-theme','light')}})();`;
@@ -28,6 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body suppressHydrationWarning>
         <IconSprite />
+        <PwaSetup />
         <Providers>{children}</Providers>
       </body>
     </html>
