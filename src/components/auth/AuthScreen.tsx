@@ -13,7 +13,6 @@ import { Brand } from '@/components/layout/Brand';
 import { useUi } from '@/components/layout/Providers';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { getSupabase, setRemember as rememberChoice } from '@/lib/auth/supabase';
-import { Captcha, CAPTCHA_SITE_KEY } from '@/components/auth/Captcha';
 import { checkPassword } from '@/lib/auth/password';
 import { clearDeviceTries, clearServerTries, deviceLockLeft, noteDeviceFailure, recordServerFailure, serverLockLeft } from '@/lib/auth/lockout';
 import { pathFor } from '@/lib/domain/routes';
@@ -49,8 +48,6 @@ export function AuthScreen({ mode }: { mode: Mode }) {
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState<Step>('form');
   const [wait, setWait] = useState(0);
-  const [captcha, setCaptcha] = useState('');
-  const [captchaRound, setCaptchaRound] = useState(0); // a new check after every try: a token works only once
   const [fields, setFields] = useState<Record<string, string>>({});
   // While the sign-in is paused (after 3 unsuccessful tries) the form is closed. The person is only told to come back later, never for how long.
   const [pausedUntil, setPausedUntil] = useState(0);
@@ -94,10 +91,8 @@ export function AuthScreen({ mode }: { mode: Mode }) {
     const supabase = getSupabase();
     if (!supabase) { toast('Sign-in is not set up on this copy of GradeFlow.', 'error'); return; }
     if (!check()) return;
-    if (CAPTCHA_SITE_KEY && mode !== 'reset' && !captcha) { setFields({ captcha: 'Please complete the check below first.' }); return; }
     setBusy(true);
     const address = email.trim().toLowerCase();
-    const captchaToken = captcha || undefined;
     const back = (path: string) => `${window.location.origin}${path}`; // where the link in the email brings the person back to
     try {
       if (mode === 'signin') {
@@ -105,9 +100,9 @@ export function AuthScreen({ mode }: { mode: Mode }) {
         const left = Math.max(deviceLockLeft(), await serverLockLeft(address));
         if (left > 0) { setPausedUntil(Date.now() + left); return; }
         rememberChoice(remember);
-        const { error } = await supabase.auth.signInWithPassword({ email: address, password, options: { captchaToken } });
+        const { error } = await supabase.auth.signInWithPassword({ email: address, password });
         if (error) {
-          if (/not confirmed/i.test(error.message)) { await supabase.auth.resend({ type: 'signup', email: address, options: { emailRedirectTo: back('/login'), captchaToken } }); setStep('sent'); setWait(COOLDOWN); return; }
+          if (/not confirmed/i.test(error.message)) { await supabase.auth.resend({ type: 'signup', email: address, options: { emailRedirectTo: back('/login') } }); setStep('sent'); setWait(COOLDOWN); return; }
           // Never say which part was wrong. Every unsuccessful try counts; the 3rd pauses the sign-in.
           const pause = Math.max(noteDeviceFailure(), await recordServerFailure(address));
           if (pause > 0) { setPausedUntil(Date.now() + pause); setPassword(''); setFields({}); }
@@ -120,14 +115,14 @@ export function AuthScreen({ mode }: { mode: Mode }) {
         router.push(pathFor('upload'));
       } else if (mode === 'signup') {
         rememberChoice(true);
-        const { data, error } = await supabase.auth.signUp({ email: address, password, options: { data: { full_name: name.trim() }, emailRedirectTo: back('/login'), captchaToken } });
+        const { data, error } = await supabase.auth.signUp({ email: address, password, options: { data: { full_name: name.trim() }, emailRedirectTo: back('/login') } });
         const taken = (error as { code?: string } | null)?.code === 'user_already_exists' || /already (been )?registered|already exists/i.test(error?.message ?? '') || (!error && data.user && (data.user.identities?.length ?? 1) === 0);
         if (taken) { setFields({ email: 'This email is already taken. Please use another email.' }); return; }
         if (error) { setFields({ email: /rate|limit/i.test(error.message) ? 'Too many tries. Please try again a little later.' : 'We could not create this account. Please check the details and try again.' }); return; }
         if (data.session) { toast('Account created.', 'success'); router.push(pathFor('upload')); return; }
         setStep('sent'); setWait(COOLDOWN); setFields({});
       } else if (mode === 'forgot') {
-        await supabase.auth.resetPasswordForEmail(address, { redirectTo: back('/reset-password'), captchaToken }); // the same answer whether or not the email has an account
+        await supabase.auth.resetPasswordForEmail(address, { redirectTo: back('/reset-password') }); // the same answer whether or not the email has an account
         setStep('sent'); setWait(COOLDOWN); setFields({});
       } else {
         const update = await supabase.auth.updateUser({ password });
@@ -142,22 +137,19 @@ export function AuthScreen({ mode }: { mode: Mode }) {
       }
     } catch {
       toast('Could not reach the sign-in service. Check your internet connection and try again.', 'error');
-    } finally { setBusy(false); setCaptchaRound((n) => n + 1); }
+    } finally { setBusy(false); }
   }
 
   async function resend() {
     const supabase = getSupabase();
     if (!supabase || wait > 0) return;
-    if (CAPTCHA_SITE_KEY && !captcha) { setFields({ captcha: 'Please complete the check below first.' }); return; }
     const address = email.trim().toLowerCase();
-    const captchaToken = captcha || undefined;
     setWait(COOLDOWN);
     try {
-      if (mode === 'forgot') await supabase.auth.resetPasswordForEmail(address, { redirectTo: `${window.location.origin}/reset-password`, captchaToken });
-      else await supabase.auth.resend({ type: 'signup', email: address, options: { emailRedirectTo: `${window.location.origin}/login`, captchaToken } });
+      if (mode === 'forgot') await supabase.auth.resetPasswordForEmail(address, { redirectTo: `${window.location.origin}/reset-password` });
+      else await supabase.auth.resend({ type: 'signup', email: address, options: { emailRedirectTo: `${window.location.origin}/login` } });
       toast('If this email can receive it, a new link is on its way.', 'info');
     } catch { toast('Could not send the email. Try again in a minute.', 'error'); }
-    finally { setFields({}); setCaptchaRound((n) => n + 1); }
   }
 
   const field = (key: string, label: string, icon: 'user' | 'mail' | 'lock', input: React.ReactNode) => (
@@ -194,8 +186,6 @@ export function AuthScreen({ mode }: { mode: Mode }) {
           <p>{mode === 'forgot'
             ? <>If an account exists for <strong>{email.trim()}</strong>, a link to choose a new password is on its way. Open it on this device.</>
             : <>We sent a confirmation link to <strong>{email.trim()}</strong>. Open it to finish creating your account.</>}</p>
-          <Captcha onToken={setCaptcha} resetKey={captchaRound} />
-          {fields.captcha && <span className="field-error">{fields.captcha}</span>}
           <button type="button" className="btn btn-secondary btn-full" disabled={wait > 0} onClick={() => void resend()}>{wait > 0 ? `Send again in ${wait}s` : 'Send the email again'}</button>
           <Link className="btn btn-primary btn-full auth-submit" href="/login">Back to sign in</Link>
         </div>
@@ -253,8 +243,6 @@ export function AuthScreen({ mode }: { mode: Mode }) {
             <Link className="text-link" href="/forgot-password">Forgot password?</Link>
           </div>
         )}
-        {mode !== 'reset' && <Captcha onToken={setCaptcha} resetKey={captchaRound} />}
-        {fields.captcha && <span className="field-error">{fields.captcha}</span>}
         <button type="submit" className="btn btn-primary btn-full auth-submit" disabled={busy || !configured}>{busy ? 'Please wait…' : copy.submit}</button>
       </fieldset>
       </form>
