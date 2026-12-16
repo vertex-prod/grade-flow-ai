@@ -1,6 +1,6 @@
 'use client';
 
-/** Step 3. SF10 permanent record: pick a learner, edit values on the page, fill in missing details, download or print. */
+/** Step 3. SF10 permanent record: pick a learner, edit values on the page, download or print. */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
@@ -13,7 +13,7 @@ import { SF10_PAGES } from '@/lib/sheet/template';
 import { downloadSf10, printSf10 } from '@/lib/pdf/sf10';
 import { formatFileSize } from '@/lib/domain/format';
 import { learnerMeta, sf10Source } from '@/lib/sf10/record';
-import { applyDetails, emptyDetails, expectedSemesters, learnerIssues, type DetailValues } from '@/lib/sf10/quality';
+import { expectedSemesters, learnerIssues } from '@/lib/sf10/quality';
 import { setState, useAppState } from '@/lib/state/store';
 import type { Student } from '@/lib/domain/types';
 
@@ -30,10 +30,6 @@ export default function Sf10Page() {
   const [picked, setPicked] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
   const [quality, setQuality] = useState<'all' | 'check' | 'complete'>('all');
-  const [details, setDetails] = useState<DetailValues>(emptyDetails);
-  const [scope, setScope] = useState<'one' | 'shown' | 'all'>('shown');
-  const [overwrite, setOverwrite] = useState(false);
-  const [editOpen, setEditOpen] = useState(false);
   const selectAll = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLElement>(null);
@@ -100,7 +96,6 @@ export default function Sf10Page() {
 
   const filtersOn = Boolean(q || strand || section || level || quality !== 'all');
   const currentIssues = current ? issues.get(current.id) ?? [] : [];
-  const hasSf10 = state.sf10Students.length > 0;
   const toggle = (id: number, on: boolean) => setPicked((p) => (on ? [...new Set([...p, id])] : p.filter((x) => x !== id)));
 
   async function download(students: Student[]) {
@@ -224,58 +219,10 @@ export default function Sf10Page() {
         </div>
       </div>
 
-      <details className="card sf10-edit" open={editOpen} onToggle={(e) => setEditOpen((e.target as HTMLDetailsElement).open)}>
-        <summary><strong>Fill in missing details</strong> <span>School, school year, principal and more, for one learner or many at once</span></summary>
-        {!hasSf10 ? <p className="muted">This is available after you upload an SF10 file.</p> : (
-          <div className="sf10-edit-body">
-            <div className="sf10-edit-grid">
-              {([
-                ['schoolName', 'School name'], ['schoolId', 'School ID'], ['sy', 'School year (e.g. 2024-2025)'], ['principal', 'Principal / certified by'],
-                ['adviser', 'Adviser'], ['track', 'Track / strand'], ['jhsSchool', 'Junior high school (eligibility)'], ['awards', 'Awards / honors'],
-                ['graduationDate', 'Date of SHS graduation'], ['dateIssued', 'Date issued']
-              ] as [keyof DetailValues, string][]).map(([key, label]) => (
-                <label key={key} className="sf10-field">
-                  <span>{label}</span>
-                  <input type="text" value={details[key]} onChange={(e) => setDetails({ ...details, [key]: e.target.value })} />
-                </label>
-              ))}
-              <label className="sf10-field">
-                <span>School year applies to</span>
-                <div className="select-wrap select-wrap-sm">
-                  <select value={details.syLevel} onChange={(e) => setDetails({ ...details, syLevel: e.target.value })}>
-                    <option value="">All grade levels</option>
-                    {options.levels.map((l) => <option key={l} value={l}>Grade {l} only</option>)}
-                  </select>
-                  <Icon name="chevron-down" className="select-chevron" />
-                </div>
-              </label>
-            </div>
-            <div className="sf10-edit-actions">
-              <div className="select-wrap select-wrap-sm">
-                <select aria-label="Apply to" value={scope} onChange={(e) => setScope(e.target.value as 'one' | 'shown' | 'all')}>
-                  <option value="one">This learner</option>
-                  <option value="shown">All shown ({filtered.length})</option>
-                  <option value="all">Everyone ({source.length})</option>
-                </select>
-                <Icon name="chevron-down" className="select-chevron" />
-              </div>
-              <label className="sf10-check"><input type="checkbox" checked={overwrite} onChange={(e) => setOverwrite(e.target.checked)} /><span>Replace values already filled in</span></label>
-              <button type="button" className="btn btn-primary btn-sm" onClick={() => {
-                const ids = new Set((scope === 'one' ? (current ? [current] : []) : scope === 'shown' ? filtered : source).map((x) => x.id));
-                const result = applyDetails(state.sf10Students, ids, details, overwrite);
-                setState({ sf10Students: result.students });
-                toast(result.changed ? `Updated ${result.changed} record${result.changed === 1 ? '' : 's'}.` : 'Nothing to change. The fields were empty, or already filled in (turn on "Replace values already filled in").', result.changed ? 'success' : 'info');
-              }}>Apply</button>
-            </div>
-          </div>
-        )}
-      </details>
-
       {current && currentIssues.length > 0 && (
         <div className="sf10-issues" role="status">
           <Icon name="alert-triangle" />
           <div><strong>Needs checking</strong><ul>{currentIssues.map((i) => <li key={i.text}>{i.text}</li>)}</ul></div>
-          {currentIssues.some((i) => i.kind === 'details') && hasSf10 && <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditOpen(true)}>Fill in details</button>}
         </div>
       )}
 
