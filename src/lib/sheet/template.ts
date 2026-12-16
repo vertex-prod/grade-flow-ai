@@ -44,14 +44,6 @@ export const PAGE_SETUP = {
   sf9: { width: 11, height: 8.5, top: 0.5, bottom: 0.5, left: 0.2, right: 0.2, fit: 'width' as const, /** All the spare width goes to the left (the side that is punched), none to the right. */ gutter: 'left' as 'left' | 'both' },
   sf10: { width: 8.5, height: 13, top: 0.4, bottom: 0.2, left: 0.2, right: 0.2, fit: 'page' as const, gutter: 'both' as 'left' | 'both' }
 };
-export type Paper = 'letter' | 'a4';
-/** The paper for a kind: the school's own size (SF9 Letter landscape, SF10 Folio portrait), or A4 with the same margins and fitting. */
-export function pageSetup(kind: 'sf9' | 'sf10', paper: Paper = 'letter') {
-  const s = PAGE_SETUP[kind];
-  if (paper !== 'a4') return s;
-  return kind === 'sf9' ? { ...s, width: 11.69, height: 8.27 } : { ...s, width: 8.27, height: 11.69 };
-}
-
 /** The rows (0-based, end exclusive) of each printed SF10 page: learner + Grade 11 on page 1, Grade 12 + completion on page 2 (Excel's two spacer rows between them are not printed). */
 export const SF10_PAGES: [number, number][] = [[0, 107], [109, 222]];
 

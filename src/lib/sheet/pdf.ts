@@ -1,7 +1,7 @@
 /** Draws a template page (the school's SF9 / SF10 Excel form with a learner's values) onto a jsPDF page with the Excel print settings. */
 import type { jsPDF } from 'jspdf';
 import { cellText, pageGeometry } from '@/lib/sheet/geometry';
-import { pageSetup, type Paper, type Bindings, type SheetStyle, type SheetTemplate } from '@/lib/sheet/template';
+import { PAGE_SETUP, type Bindings, type SheetStyle, type SheetTemplate } from '@/lib/sheet/template';
 
 /** jsPDF's built-in fonts cover Latin-1 only: keep that (so Ñ prints) and replace the rest. */
 export function winAnsi(value: unknown): string {
@@ -18,9 +18,9 @@ export type PdfKind = 'sf9' | 'sf10';
 export interface SheetJob { template: SheetTemplate; bindings: Bindings; pages: [number, number][]; /** Columns printed (all when left out). */ cols?: number }
 
 /** Creates the PDF for the kind's paper (SF9: Letter landscape; SF10: Folio 8.5 x 13 in portrait) and draws every job, one printed page per row range. */
-export async function buildSheetPdf(kind: PdfKind, jobs: SheetJob[], images: (string | null)[], title: string, paper: Paper = 'letter'): Promise<jsPDF> {
+export async function buildSheetPdf(kind: PdfKind, jobs: SheetJob[], images: (string | null)[], title: string): Promise<jsPDF> {
   const { jsPDF: PDF } = await import('jspdf');
-  const setup = pageSetup(kind, paper);
+  const setup = PAGE_SETUP[kind];
   const doc = new PDF({ orientation: setup.width > setup.height ? 'landscape' : 'portrait', unit: 'pt', format: [setup.width * 72, setup.height * 72], compress: true });
   doc.setProperties({ title: winAnsi(title), creator: 'GradeFlow AI' });
   let first = true;
@@ -28,14 +28,14 @@ export async function buildSheetPdf(kind: PdfKind, jobs: SheetJob[], images: (st
     for (const [from, to] of job.pages) {
       if (!first) doc.addPage([setup.width * 72, setup.height * 72], setup.width > setup.height ? 'landscape' : 'portrait');
       first = false;
-      drawPage(doc, kind, job, from, to, images, paper);
+      drawPage(doc, kind, job, from, to, images);
     }
   }
   return doc;
 }
 
-function drawPage(doc: jsPDF, kind: PdfKind, job: SheetJob, from: number, to: number, images: (string | null)[], paper: Paper) {
-  const setup = pageSetup(kind, paper);
+function drawPage(doc: jsPDF, kind: PdfKind, job: SheetJob, from: number, to: number, images: (string | null)[]) {
+  const setup = PAGE_SETUP[kind];
   const g = pageGeometry(job.template, job.bindings, from, to, job.cols);
   const availW = (setup.width - setup.left - setup.right) * 72, availH = (setup.height - setup.top - setup.bottom) * 72;
   // "Fit to width" like Excel, but never let the page run off the bottom.

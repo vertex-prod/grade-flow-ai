@@ -1,6 +1,6 @@
 /** Writes the SF9 / SF10 form (the same grid and values as the screen and PDF) as a real .xlsx file the school can open in Excel or LibreOffice. */
 import { cellText } from '@/lib/sheet/geometry';
-import { cellsWithBindings, colName, pageSetup, type Paper, printArea, refOf, SF10_PAGES, type Bindings, type SheetTemplate } from '@/lib/sheet/template';
+import { cellsWithBindings, colName, PAGE_SETUP, printArea, refOf, SF10_PAGES, type Bindings, type SheetTemplate } from '@/lib/sheet/template';
 import type { PdfKind } from '@/lib/sheet/pdf';
 
 /** `live` turns a sheet into Excel's own learner switch: the cells in `formulas` look their value up in a data sheet by the number typed in the green `selector` cell. */
@@ -20,9 +20,9 @@ const safeName = (name: string, used: Set<string>) => {
   return n;
 };
 
-export async function buildXlsx(kind: PdfKind, sheets: XlsxSheet[], images: (Uint8Array | null)[], dataSheets: XlsxData[] = [], paper: Paper = 'letter'): Promise<Uint8Array> {
+export async function buildXlsx(kind: PdfKind, sheets: XlsxSheet[], images: (Uint8Array | null)[], dataSheets: XlsxData[] = []): Promise<Uint8Array> {
   const { zipSync, strToU8 } = await import('fflate');
-  const setup = pageSetup(kind, paper);
+  const setup = PAGE_SETUP[kind];
   // Shared style tables
   const fonts: string[] = [], fills: string[] = ['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>'], borders: string[] = ['<border><left/><right/><top/><bottom/><diagonal/></border>'], xfs: string[] = ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'];
   const index = (list: string[], xml: string) => { const i = list.indexOf(xml); if (i >= 0) return i; list.push(xml); return list.length - 1; };
@@ -111,7 +111,7 @@ export async function buildXlsx(kind: PdfKind, sheets: XlsxSheet[], images: (Uin
     const hasImages = t.images.some((_, i) => images[i]);
     const boxes = t.boxes ?? [];
     const hasDrawing = hasImages || boxes.length > 0;
-    files[`xl/worksheets/sheet${si + 1}.xml`] = strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${colsXml}</cols><sheetData>${rowsXml}</sheetData>${merged.length ? `<mergeCells count="${merged.length}">${merged.map((m) => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}${sheet.live ? `<dataValidations count="1"><dataValidation type="list" allowBlank="0" showInputMessage="1" showErrorMessage="1" errorTitle="Learner number" error="Choose a learner number from the list." promptTitle="Learner" prompt="Choose a number to change the learner." sqref="${refOf(sheet.live.selector.r, sheet.live.selector.c)}"><formula1>${esc(sheet.live.selector.list)}</formula1></dataValidation></dataValidations>` : ''}<pageMargins left="${setup.left}" right="${setup.right}" top="${setup.top}" bottom="${setup.bottom}" header="0.2" footer="0.2"/><pageSetup paperSize="${paper === 'a4' ? 9 : kind === 'sf9' ? 1 : 14}" orientation="${setup.width > setup.height ? 'landscape' : 'portrait'}" ${fit}/>${breaks}${hasDrawing ? '<drawing r:id="rId1"/>' : ''}</worksheet>`);
+    files[`xl/worksheets/sheet${si + 1}.xml`] = strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${colsXml}</cols><sheetData>${rowsXml}</sheetData>${merged.length ? `<mergeCells count="${merged.length}">${merged.map((m) => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}${sheet.live ? `<dataValidations count="1"><dataValidation type="list" allowBlank="0" showInputMessage="1" showErrorMessage="1" errorTitle="Learner number" error="Choose a learner number from the list." promptTitle="Learner" prompt="Choose a number to change the learner." sqref="${refOf(sheet.live.selector.r, sheet.live.selector.c)}"><formula1>${esc(sheet.live.selector.list)}</formula1></dataValidation></dataValidations>` : ''}<pageMargins left="${setup.left}" right="${setup.right}" top="${setup.top}" bottom="${setup.bottom}" header="0.2" footer="0.2"/><pageSetup paperSize="${kind === 'sf9' ? 1 : 14}" orientation="${setup.width > setup.height ? 'landscape' : 'portrait'}" ${fit}/>${breaks}${hasDrawing ? '<drawing r:id="rId1"/>' : ''}</worksheet>`);
     if (hasDrawing) {
       let n = 0;
       const pics = t.images.map((im, i) => {

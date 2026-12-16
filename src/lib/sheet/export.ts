@@ -3,7 +3,7 @@ import { saveBlob, type Downloaded } from '@/lib/pdf/sf9';
 import { sf10Cells } from '@/lib/sheet/sf10Cells';
 import { sf9Cells, sf9TemplateFor } from '@/lib/sheet/sf9Cells';
 import { cellText } from '@/lib/sheet/geometry';
-import { cellsWithBindings, colName, refOf, type Bindings, type Paper, type SheetTemplate } from '@/lib/sheet/template';
+import { cellsWithBindings, colName, refOf, type Bindings, type SheetTemplate } from '@/lib/sheet/template';
 import { buildXlsx, type XlsxData, type XlsxSheet } from '@/lib/sheet/xlsx';
 import type { AppState, Student } from '@/lib/domain/types';
 
@@ -16,13 +16,13 @@ const sheetName = (s: Student, i: number) => `${i + 1} ${s.name}`;
 export async function downloadSf9Xlsx(students: Student[], state: AppState, filename: string): Promise<Downloaded> {
   const logo = await bytes(state.school.logo || '/assets/sf9-seal.png');
   const sheets = students.map((s, i) => ({ name: sheetName(s, i), ...sf9Cells(s, state) }));
-  return saveBlob(new Blob([await buildXlsx('sf9', sheets, [logo], [], state.paperSize) as BlobPart], { type: MIME }), filename);
+  return saveBlob(new Blob([await buildXlsx('sf9', sheets, [logo]) as BlobPart], { type: MIME }), filename);
 }
 
 export async function downloadSf10Xlsx(students: Student[], state: AppState, filename: string): Promise<Downloaded> {
   const [logo, seal] = await Promise.all([bytes('/assets/deped-logo.png'), bytes('/assets/deped-seal.png')]);
   const sheets = students.map((s, i) => { const c = sf10Cells(s, state); return { name: sheetName(s, i), template: c.template, bindings: c.bindings }; });
-  return saveBlob(new Blob([await buildXlsx('sf10', sheets, [logo, seal], [], state.paperSize) as BlobPart], { type: MIME }), filename);
+  return saveBlob(new Blob([await buildXlsx('sf10', sheets, [logo, seal]) as BlobPart], { type: MIME }), filename);
 }
 
 /** One learner's form: the template of their strand and what goes in each cell. */
@@ -32,7 +32,7 @@ export interface Item { group: string; student: Student; template: SheetTemplate
  * One workbook like the school's own: a sheet per strand showing one learner, with a green number cell that changes the learner in Excel itself
  * (every value that differs between learners is looked up in a data sheet), plus SHSLIST to find a learner's number.
  */
-export async function liveWorkbook(kind: 'sf9' | 'sf10', items: Item[], images: (Uint8Array | null)[], paper: Paper = 'letter'): Promise<Uint8Array> {
+export async function liveWorkbook(kind: 'sf9' | 'sf10', items: Item[], images: (Uint8Array | null)[]): Promise<Uint8Array> {
   const groups = new Map<string, Item[]>();
   items.forEach((it) => groups.set(it.group, [...(groups.get(it.group) ?? []), it]));
   const sheets: XlsxSheet[] = [], data: XlsxData[] = [];
@@ -59,17 +59,17 @@ export async function liveWorkbook(kind: 'sf9' | 'sf10', items: Item[], images: 
     rows.forEach((row, n) => list.push([group, n + 1, row.student.lrn, row.student.name, row.student.section ?? '']));
   });
   data.unshift({ name: 'SHSLIST', rows: list });
-  return buildXlsx(kind, sheets, images, data, paper);
+  return buildXlsx(kind, sheets, images, data);
 }
 
 export async function downloadSf9Workbook(students: Student[], state: AppState, filename: string): Promise<Downloaded> {
   const logo = await bytes(state.school.logo || '/assets/sf9-seal.png');
   const items = students.map((student) => ({ student, ...sf9Cells(student, state), group: sf9TemplateFor(student, state).sheet }));
-  return saveBlob(new Blob([await liveWorkbook('sf9', items, [logo], state.paperSize) as BlobPart], { type: MIME }), filename);
+  return saveBlob(new Blob([await liveWorkbook('sf9', items, [logo]) as BlobPart], { type: MIME }), filename);
 }
 
 export async function downloadSf10Workbook(students: Student[], state: AppState, filename: string): Promise<Downloaded> {
   const [logo, seal] = await Promise.all([bytes('/assets/deped-logo.png'), bytes('/assets/deped-seal.png')]);
   const items = students.map((student) => { const c = sf10Cells(student, state); return { student, template: c.template, bindings: c.bindings, group: 'SF10' }; });
-  return saveBlob(new Blob([await liveWorkbook('sf10', items, [logo, seal], state.paperSize) as BlobPart], { type: MIME }), filename);
+  return saveBlob(new Blob([await liveWorkbook('sf10', items, [logo, seal]) as BlobPart], { type: MIME }), filename);
 }

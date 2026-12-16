@@ -238,13 +238,6 @@ export default function ReportCardPage() {
 
         <div className="sf10-actions">
           <span className="sf10-target">{target.length > 1 ? `${target.length} learners checked` : target.length === 1 ? (selectedStudents.length ? '1 learner checked' : student?.name) : ''}</span>
-          <div className="select-wrap select-wrap-sm" title="The paper in the printer. The form keeps its margins and fits the width of the paper chosen.">
-            <select aria-label="Paper size" value={state.paperSize} onChange={(e) => setState({ paperSize: e.target.value as 'a4' | 'letter' })}>
-              <option value="letter">Letter</option>
-              <option value="a4">A4</option>
-            </select>
-            <Icon name="chevron-down" className="select-chevron" />
-          </div>
           <button type="button" className="btn btn-secondary btn-sm" disabled={!target.length || busy} onClick={() => void download(target, target.length === 1)}>
             <Icon name="download" /> {zip && zip.total > 0 ? `Preparing section ${Math.min(zip.done + 1, zip.total)} of ${zip.total}…` : target.length > 1 ? `Download ZIP by strand (${target.length})` : 'PDF'}
           </button>
