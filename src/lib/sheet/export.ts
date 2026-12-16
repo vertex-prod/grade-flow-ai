@@ -2,6 +2,7 @@
 import { saveBlob, type Downloaded } from '@/lib/pdf/sf9';
 import { sf10Cells } from '@/lib/sheet/sf10Cells';
 import { sf9Cells, sf9TemplateFor } from '@/lib/sheet/sf9Cells';
+import { strandKey } from '@/lib/domain/curriculum';
 import { cellText } from '@/lib/sheet/geometry';
 import { cellsWithBindings, colName, refOf, type Bindings, type SheetTemplate } from '@/lib/sheet/template';
 import { buildXlsx, type XlsxData, type XlsxSheet } from '@/lib/sheet/xlsx';
@@ -75,6 +76,6 @@ export async function downloadSf9Workbook(students: Student[], state: AppState, 
 
 export async function downloadSf10Workbook(students: Student[], state: AppState, filename: string): Promise<Downloaded> {
   const [logo, seal] = await Promise.all([bytes('/assets/deped-logo.png'), bytes('/assets/deped-seal.png')]);
-  const items = students.map((student) => { const c = sf10Cells(student, state); return { student, template: c.template, bindings: c.bindings, group: 'SF10' }; });
+  const items = students.map((student) => { const c = sf10Cells(student, state); return { student, template: c.template, bindings: c.bindings, group: strandKey(student.strand || state.strand || '') || 'SF10' }; }); // one sheet (tab) per strand, like the SF9
   return saveBlob(new Blob([await liveWorkbook('sf10', items, [logo, seal]) as BlobPart], { type: MIME }), filename);
 }
