@@ -103,6 +103,8 @@ export interface AppState {
   reportsPage: number;
   reportsSearch: string;
   selectedReportIds: number[];
+  /** The person using the app, shown in the sidebar. Filled in when they sign in or create an account (nothing is sent anywhere). */
+  profile: { name: string; email: string };
   paperSize: 'a4' | 'letter';
   orientation: 'portrait' | 'landscape';
   printLayout: 'single' | 'double';

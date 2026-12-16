@@ -10,6 +10,7 @@ import { Brand } from '@/components/layout/Brand';
 import { useUi } from '@/components/layout/Providers';
 import { useTheme } from '@/components/layout/useTheme';
 import { pathFor } from '@/lib/domain/routes';
+import { getState, setState } from '@/lib/state/store';
 
 type Mode = 'signin' | 'signup' | 'forgot';
 
@@ -57,6 +58,11 @@ export function AuthScreen({ mode }: { mode: Mode }) {
     await new Promise((resolve) => setTimeout(resolve, 550));
     setBusy(false);
     if (mode === 'forgot') { setSent(true); return; }
+    // Remember who signed in, to show in the sidebar. A sign-in has no name field: keep the one already known, else use the part of the email before the @.
+    const typed = email.trim();
+    const known = getState().profile;
+    const fromEmail = typed.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+    setState({ profile: { name: mode === 'signup' ? name.trim() : (known.email === typed && known.name) || fromEmail, email: typed } });
     toast(mode === 'signin' ? 'Signed in (demo) — no account is required yet.' : 'Account created (demo) — nothing was stored yet.', mode === 'signin' ? 'success' : 'info');
     router.push(pathFor('upload'));
   }

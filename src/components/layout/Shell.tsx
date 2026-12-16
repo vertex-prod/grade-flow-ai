@@ -14,7 +14,7 @@ import { PAGE_META, STEP_ORDER } from '@/lib/domain/curriculum';
 import { pathFor, pageForPath } from '@/lib/domain/routes';
 import { formatDate } from '@/lib/domain/format';
 import { allCommentsReviewed, missingGradeCells } from '@/lib/domain/grading';
-import { saveNow, useAppState } from '@/lib/state/store';
+import { saveNow, setState, useAppState } from '@/lib/state/store';
 import type { PageId } from '@/lib/domain/types';
 
 const NAV: { page: PageId; icon: IconName; label: string }[] = [
@@ -26,6 +26,9 @@ const STEPS: { page: PageId; label: string }[] = [
   { page: 'upload', label: 'Upload' }, { page: 'report-card', label: 'SF9' },
   { page: 'sf10', label: 'SF10' }
 ];
+
+/** The first letters of the first and last name, for the round picture. */
+const initials = (name: string) => name.trim().split(/\s+/).filter(Boolean).map((w) => w[0]).filter((c, i, all) => i === 0 || i === all.length - 1).join('').toUpperCase() || '?';
 
 export function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -88,7 +91,14 @@ export function Shell({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <Link className="nav-link" href="/login"><Icon name="log-out" /><span>Sign out</span></Link>
+          <Link className="profile-card" href={pathFor('settings')} aria-label="Your account and settings">
+            <span className="profile-avatar" aria-hidden="true">{initials(state.profile.name || state.teacher)}</span>
+            <span className="profile-text">
+              <strong>{state.profile.name || state.teacher}</strong>
+              <small>{state.profile.email || 'Not signed in'}</small>
+            </span>
+          </Link>
+          <Link className="nav-link" href="/login" onClick={() => setState({ profile: { name: '', email: '' } })}><Icon name="log-out" /><span>Sign out</span></Link>
         </div>
       </aside>
       {menuOpen && <div className="sidebar-backdrop" onClick={() => setMenuOpen(false)} />}

@@ -40,6 +40,7 @@ export const initialState: AppState = {
   reportsPage: 1,
   reportsSearch: '',
   selectedReportIds: [],
+  profile: { name: '', email: '' },
   paperSize: 'a4',
   orientation: 'landscape',
   printLayout: 'double'
