@@ -88,7 +88,7 @@
 .sf9-sheet { width: 794px; min-height: 1123px; margin: 0 auto; padding: 36px 40px; color: #1c1c1c; background: #fff; font: 11px/1.35 Arial, "Liberation Sans", sans-serif; box-shadow: 0 2px 14px rgba(0, 0, 0, 0.25); }
 .sf9-sheet table { width: 100%; border-collapse: collapse; }
 .sf9-sheet th, .sf9-sheet td { border: 1px solid #55504a; padding: 3px 6px; text-align: center; vertical-align: middle; font-size: 10.5px; }
-.sf9-sheet th { background: #c4bb9f; font-weight: 700; font-size: 9.5px; }
+.sf9-sheet th { background: #b9aa78; font-weight: 700; font-size: 9.5px; }
 .sf9-title { margin: 0 0 16px; font: 700 21px "Times New Roman", "Liberation Serif", serif; text-align: center; }
 .sf9-semester h3 { margin: 12px 0 4px; font: 700 15px "Times New Roman", "Liberation Serif", serif; text-align: left; }
 .sf9-sheet .sf9-subject-head, .sf9-sheet td.sf9-subject { text-align: left; }
@@ -129,7 +129,7 @@
 .sf9-signs small { display: block; margin-top: 3px; color: #777; font-weight: 400; font-size: 9px; }
 .sf9-panels { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 10px; border: 1px solid #55504a; }
 .sf9-panels > div + div { border-left: 1px solid #55504a; }
-.sf9-panels h4 { margin: 0; padding: 4px; background: #c4bb9f; border-bottom: 1px solid #55504a; font-size: 10px; text-align: center; }
+.sf9-panels h4 { margin: 0; padding: 4px; background: #b9aa78; border-bottom: 1px solid #55504a; font-size: 10px; text-align: center; }
 .sf9-row { display: grid; grid-template-columns: 55% 45%; align-items: center; min-height: 25px; border-bottom: 1px solid #b9b3a3; }
 .sf9-row > span:first-child { padding: 0 6px; color: #666; font-size: 9px; }
 .sf9-row > .sf10-ed { padding-left: 6px; border-left: 1px solid #b9b3a3; align-self: stretch; display: flex; align-items: center; }
