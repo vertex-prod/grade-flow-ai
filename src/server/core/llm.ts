@@ -2,14 +2,14 @@
  * Free-tier friendly AI client. Talks to any OpenAI-compatible chat endpoint:
  *   gemini      Google AI Studio free tier   https://aistudio.google.com/apikey
  *   groq        Groq free tier               https://console.groq.com/keys
- *   openrouter  OpenRouter ":free" models    https://openrouter.ai/keys
+ *   openrouter  OpenRouter free models (openrouter/free picks one that is free and up now)  https://openrouter.ai/keys
  *   ollama      Runs on your own computer    https://ollama.com (no key)
  * The model returns JSON that matches a schema; code validates it afterwards.
  */
 export const PROVIDERS: Record<string, { base: string; model: string; needsKey: boolean }> = {
   gemini: { base: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-3.5-flash-lite', needsKey: true },
   groq: { base: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile', needsKey: true },
-  openrouter: { base: 'https://openrouter.ai/api/v1', model: 'meta-llama/llama-3.3-70b-instruct:free', needsKey: true },
+  openrouter: { base: 'https://openrouter.ai/api/v1', model: 'openrouter/free', needsKey: true },
   ollama: { base: 'http://localhost:11434/v1', model: 'llama3.1', needsKey: false }
 };
 
