@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { decideObservedValues } from '@/server/observed/values';
-import { applyObservedValues, gradeSummary } from '@/lib/sf9/observed';
+import { applyAttendance, applyObservedValues, gradeSummary } from '@/lib/sf9/observed';
 import type { Student } from '@/lib/domain/types';
 
 const all = (r: string) => Object.fromEntries(['makaDiyos', 'makatao', 'makakalikasan', 'makabansa'].map((k) => [k, { q1: r, q2: r, q3: r, q4: r }]));
@@ -57,5 +57,25 @@ describe('observed values by AI', () => {
     expect(sum.failing).toBe(1);
     expect(sum.quarterAverage.q1).toBe(90);
     expect(sum.quarterAverage.q3).toBeNull();
+  });
+});
+
+describe('attendance by AI', () => {
+  const base = (attendance: Record<string, unknown>) => ({ id: 1, attendance } as unknown as Student);
+  it('fills school days and days present when the list gave only days absent (all 0)', () => {
+    const s = base({ schoolDays: {}, months: {}, absent: { jun: 0, jul: 0 } });
+    const out = applyAttendance([s], { '1': { jun: 3, jul: 2 } }, false);
+    expect(out.changed).toBe(1);
+    const a = out.students[0].attendance!;
+    expect(a.absent.jun).toBe(0); // the absence that came with the list is kept
+    expect(a.schoolDays.jun).toBe(15);
+    expect(a.months.jun).toBe(15);
+  });
+  it('fills an empty month with the AI absences, and leaves a complete month alone', () => {
+    const s = base({ schoolDays: { jul: 20 }, months: { jul: 19 }, absent: { jul: 1 } });
+    const out = applyAttendance([s], { '1': { jun: 2, jul: 5 } }, false);
+    const a = out.students[0].attendance!;
+    expect(a.absent.jun).toBe(2); expect(a.months.jun).toBe(13);
+    expect(a.absent.jul).toBe(1); expect(a.months.jul).toBe(19);
   });
 });

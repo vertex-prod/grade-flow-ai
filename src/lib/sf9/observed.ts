@@ -60,9 +60,11 @@ export function applyAttendance(students: Student[], absences: Absences, overwri
     let touched = false;
     for (const { key } of ATTENDANCE_MONTHS) {
       if (!Number.isInteger(decided[key])) continue;
-      if (!overwrite && (num(att.absent[key]) !== null || num(att.months[key]) !== null)) continue;
+      // A month is already filled once its days present are known, or both its school days and days absent are. A list that gave only days absent (often all 0) still gets its school days and days present.
+      if (!overwrite && (num(att.months[key]) !== null || (num(att.schoolDays[key]) !== null && num(att.absent[key]) !== null))) continue;
       const days = num(att.schoolDays[key]) ?? DEFAULT_SCHOOL_DAYS[key];
-      const absent = Math.min(decided[key], days);
+      const known = overwrite ? null : num(att.absent[key]); // days absent that came with the list are kept
+      const absent = Math.min(known ?? decided[key], days);
       if (att.schoolDays[key] !== days || att.absent[key] !== absent || att.months[key] !== days - absent) touched = true;
       att.schoolDays[key] = days; att.absent[key] = absent; att.months[key] = days - absent;
     }
