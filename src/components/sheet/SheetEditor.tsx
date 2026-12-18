@@ -73,7 +73,7 @@ export function SheetEditor({ template, bindings, pages, imageUrls, label, cols 
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el) return;
-    const measure = () => setAvailable(el.clientWidth);
+    const measure = () => setAvailable(Math.floor(el.clientWidth)); // the width only changes when the window does: the scrollbar's room is always kept (see .xl-scroll), so the sheet cannot flip between two sizes
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
