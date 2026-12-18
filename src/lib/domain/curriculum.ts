@@ -79,7 +79,7 @@ export const PAGE_META: Record<PageId, { label: string; breadcrumb: string; nav:
   'report-card': { label: 'Report Cards', breadcrumb: 'Report Cards', nav: 'report-card' },
   'generated-reports': { label: 'Generated Reports', breadcrumb: 'Report Cards', nav: 'report-card' },
   sf10: { label: 'SF10 Record', breadcrumb: 'SF10 Record', nav: 'sf10' },
-  summary: { label: 'Summary & Rank', breadcrumb: 'Summary & Rank', nav: 'summary' },
+  summary: { label: 'Ranking', breadcrumb: 'Ranking', nav: 'summary' },
   history: { label: 'Report History', breadcrumb: 'Report History', nav: 'history' },
   settings: { label: 'Workspace Settings', breadcrumb: 'Settings', nav: 'settings' },
   help: { label: 'Help', breadcrumb: 'Help', nav: 'help' }

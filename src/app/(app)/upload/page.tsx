@@ -7,7 +7,6 @@ import { Icon } from '@/components/ui/Icon';
 import { Reading } from '@/components/ui/Reading';
 import { useUi } from '@/components/layout/Providers';
 import { importSf10, importSf9, removeSf10Undoable, removeSf9Undoable } from '@/lib/state/actions';
-import { formatFileSize } from '@/lib/domain/format';
 import { useAppState } from '@/lib/state/store';
 
 export default function UploadPage() {
@@ -162,12 +161,12 @@ export default function UploadPage() {
                   <div className="sf10-file-list" aria-live="polite">
                     {sf10Busy && <Reading fileName={sf10Busy.file} kind={sf10Busy.kind} />}
                     {!sf10Busy && state.sf10File && (
-                      <div className="sf10-file-row">
-                        <span className="file-type-icon"><Icon name="file-text" /></span>
-                        <span className="sf10-file-name">
-                          {state.sf10File.name} · {formatFileSize(state.sf10File.size)} · {state.sf10Students.length} learner{state.sf10Students.length === 1 ? '' : 's'} read
-                          {state.sf10File.warnings.length ? ` · ${state.sf10File.warnings.length} note(s)` : ''}
-                        </span>
+                      <div className="uploaded-file">
+                        <span className="file-type-icon"><Icon name="file-sheet" /></span>
+                        <div className="uploaded-file-text">
+                          <strong>{state.sf10File.name}</strong>
+                          <span>{state.sf10Students.length} learner{state.sf10Students.length === 1 ? '' : 's'}</span>
+                        </div>
                         <span className="pill pill-green"><Icon name="check" /> Ready</span>
                         <button type="button" className="icon-btn" aria-label="Remove the SF10 file" onClick={() => removeFile('sf10')}><Icon name="x" /></button>
                       </div>

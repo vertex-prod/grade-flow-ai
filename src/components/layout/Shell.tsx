@@ -21,6 +21,7 @@ import type { PageId } from '@/lib/domain/types';
 
 const NAV: { page: PageId; icon: IconName; label: string }[] = [
   { page: 'upload', icon: 'upload', label: 'Uploads' },
+  { page: 'summary', icon: 'graduation-cap', label: 'Ranking' },
   { page: 'history', icon: 'history', label: 'History' }
 ];
 
