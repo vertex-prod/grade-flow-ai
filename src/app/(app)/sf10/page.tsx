@@ -206,10 +206,12 @@ export default function Sf10Page() {
                     <span>{s.name}</span>
                     <em>{[m.strand, m.section].filter(Boolean).join(' · ')}</em>
                   </button>
-                  {(failsBy.get(s.id)?.failed ?? 0) > 0 && <span className="sf10-quality failed" title={`General average below 75 in ${failsBy.get(s.id)!.failed} semester${failsBy.get(s.id)!.failed === 1 ? '' : 's'}`}><i aria-hidden="true" />Failed</span>}
-                  <span className={`sf10-quality ${list.length ? 'check' : 'ok'}`} title={list.length ? list.map((i) => i.text).join('\n') : 'Complete'}>
-                    <i aria-hidden="true" />{list.length ? `${list.length} to check` : 'Complete'}
-                  </span>
+                  <div className="sf10-badges">
+                    {(failsBy.get(s.id)?.failed ?? 0) > 0 && <span className="sf10-quality failed" title={`General average below 75 in ${failsBy.get(s.id)!.failed} semester${failsBy.get(s.id)!.failed === 1 ? '' : 's'}`}><i aria-hidden="true" />Failed</span>}
+                    <span className={`sf10-quality ${list.length ? 'check' : 'ok'}`} title={list.length ? list.map((i) => i.text).join('\n') : 'Complete'}>
+                      <i aria-hidden="true" />{list.length ? `${list.length} to check` : 'Complete'}
+                    </span>
+                  </div>
                 </div>
               );
             })}

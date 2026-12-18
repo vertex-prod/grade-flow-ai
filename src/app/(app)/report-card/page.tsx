@@ -244,10 +244,12 @@ export default function ReportCardPage() {
                     <span>{s.name}</span>
                     <em>{[m.strand, m.section].filter(Boolean).join(' · ')}</em>
                   </button>
-                  {(failsBy.get(s.id)?.failed ?? 0) > 0 && <span className="sf10-quality failed" title={`General average below 75 in ${failsBy.get(s.id)!.failed} semester${failsBy.get(s.id)!.failed === 1 ? '' : 's'}`}><i aria-hidden="true" />Failed</span>}
-                  <span className={`sf10-quality ${count ? 'check' : 'ok'}`} title={count ? list.map((i) => i.text).join('\n') : 'Complete'}>
-                    <i aria-hidden="true" />{count ? `${count} to check` : 'Complete'}
-                  </span>
+                  <div className="sf10-badges">
+                    {(failsBy.get(s.id)?.failed ?? 0) > 0 && <span className="sf10-quality failed" title={`General average below 75 in ${failsBy.get(s.id)!.failed} semester${failsBy.get(s.id)!.failed === 1 ? '' : 's'}`}><i aria-hidden="true" />Failed</span>}
+                    <span className={`sf10-quality ${count ? 'check' : 'ok'}`} title={count ? list.map((i) => i.text).join('\n') : 'Complete'}>
+                      <i aria-hidden="true" />{count ? `${count} to check` : 'Complete'}
+                    </span>
+                  </div>
                 </div>
               );
             })}
