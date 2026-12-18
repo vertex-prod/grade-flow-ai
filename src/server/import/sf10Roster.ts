@@ -9,6 +9,7 @@ import { gradeColumnWarnings, learnerColumnWarnings, listRows } from '@/server/i
 import { verifyClassDetails } from '@/server/import/details';
 import { detectRosterLayout } from '@/server/import/rosterLayout';
 import { colLetter, type Grid } from '@/server/import/extract';
+import { redactGrid } from '@/server/import/redact';
 import { lrnText, MappingError, type ImportCounts } from '@/server/import/mapper';
 import type { Sf10Semester, Student } from '@/lib/domain/types';
 
@@ -71,6 +72,9 @@ Below are the top rows. Each cell is written as COLUMNLETTER=value, so copy the 
   If the semester is not written, infer it from the subject and the column order (Grade 11 first-semester subjects come before second-semester ones); add a warning when you infer.
 - If a subject appears in more than one block (different grade level or semester), list each block separately.
 - Never output grade values. Describe the layout only.
+- Privacy: learners' names, LRNs, dates of birth and sex, and the names of the adviser, principal and teachers, are hidden behind placeholders such as @NAME3@, @LRN3@, @DATE3@ and @STAFF1@.
+  A placeholder stands for a real value of that kind. Use it only to understand the layout (for example, a column full of @NAME@ placeholders is the learner name column).
+  When an answer field would hold one of these values, write the placeholder exactly as shown, character for character; the real value is put back afterwards.
 
 Sheet "${grid.sheet}" (top rows):
 ${listing(grid)}
@@ -274,7 +278,8 @@ export async function runRosterImport(grid: Grid, caller?: Caller, spend?: () =>
     try {
       spend?.();
       emit?.(10, 'Mapping the columns');
-      raw = await (caller ?? callAi)(buildRosterPrompt(grid), ROSTER_TOOL, 8000);
+      const safe = redactGrid(grid, { rows: 40 }); // names, LRNs and birth dates are hidden from the AI
+      raw = safe.restore(await (caller ?? callAi)(buildRosterPrompt(safe.grid), ROSTER_TOOL, 8000));
     } catch (error) {
       if (error instanceof AiError) throw new MappingError(error.message, error.kind === 'config' ? 'config' : 'ai');
       throw error;

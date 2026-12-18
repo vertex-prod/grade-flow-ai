@@ -7,6 +7,7 @@
 import { AiError, callAi, type Caller, type Tool } from '@/server/core/llm';
 import { appears, checkedText, normGrade, normSem, normSy, sheetText } from '@/server/import/details';
 import { fullText, type Grid } from '@/server/import/extract';
+import { redactGrid } from '@/server/import/redact';
 import { MappingError } from '@/server/import/mapper';
 import type { Sf10Semester, Student } from '@/lib/domain/types';
 
@@ -52,6 +53,9 @@ Read it and call submit_sf10 exactly once.
 - adviser = the teacher who PREPARED the block; principal = the person who CERTIFIED it (school head). They are different people.
 - Names: copy the learner's last name, first name and middle name into their own fields; do not include "LAST NAME:" or similar labels.
 - If something is not on the sheet, leave it empty. Never calculate, guess or fix values. Put doubts in \`warnings\`.
+- Privacy: learners' names, LRNs, dates of birth and sex, and the names of the adviser, principal and teachers, are hidden behind placeholders such as @NAME3@, @LRN3@, @DATE3@ and @STAFF1@.
+  A placeholder stands for a real value of that kind. Use it only to understand the layout (for example, a column full of @NAME@ placeholders is the learner name column).
+  When an answer field would hold one of these values, write the placeholder exactly as shown, character for character; the real value is put back afterwards.
 
 Sheet "${grid.sheet}" (row: column=value):
 ${fullText(grid)}
@@ -155,7 +159,9 @@ export async function runImportSf10(grids: Grid[], opts: { caller?: Caller; spen
     try {
       spend?.();
       let raw: Record<string, unknown>;
-      try { raw = await caller(buildPrompt(grid), SF10_TOOL, 8000); }
+      // The AI never sees the learner's name, LRN, sex or birth date, nor the staff names: they are placeholders here and are put back from this sheet.
+      const safe = redactGrid(grid, { learnerRows: false });
+      try { raw = safe.restore(await caller(buildPrompt(safe.grid), SF10_TOOL, 8000)); }
       catch (error) { if (error instanceof AiError) throw new MappingError(error.message, error.kind === 'config' ? 'config' : 'ai'); throw error; }
       return normalize(raw, grid, i + 1);
     } catch (error) {

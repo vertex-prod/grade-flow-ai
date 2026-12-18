@@ -7,6 +7,7 @@ import { AiError, callAi, type Caller, type Tool } from '@/server/core/llm';
 import { gradeColumnWarnings, learnerColumnWarnings, listRows } from '@/server/import/checks';
 import { verifyClassDetails } from '@/server/import/details';
 import { previewText, titleText, type Grid } from '@/server/import/extract';
+import { redactGrid } from '@/server/import/redact';
 import type { Student } from '@/lib/domain/types';
 
 export const LEARNER_FIELDS = ['roll', 'name', 'middleName', 'age', 'sex', 'lrn', 'birthdate'];
@@ -95,6 +96,9 @@ Subject keys:
 ${subjects}
 
 Rules:
+- Privacy: learners' names, LRNs, dates of birth and sex, and the names of the adviser, principal and teachers, are hidden behind placeholders such as @NAME3@, @LRN3@, @DATE3@ and @STAFF1@.
+A placeholder stands for a real value of that kind. Use it only to understand the layout (for example, a column full of @NAME@ placeholders is the learner name column).
+When an answer field would hold one of these values, write the placeholder exactly as shown, character for character; the real value is put back afterwards.
 - Map a column only if you are confident. Skip unrelated columns (totals, remarks, signatures).
 - Headers may be spread over several rows (subject on one row, Q1/Q2 beneath) and may use abbreviations, Filipino names or different order.
 - Put class-level facts found in title rows (school name, department, region, division, school address, track/strand, grade level, section, adviser, principal) into \`class_details\`.
@@ -283,7 +287,9 @@ export interface ImportResult {
 export async function runImport(grid: Grid, schema: ImportSchema, caller: Caller = callAi): Promise<ImportResult> {
   let raw: Record<string, unknown>;
   try {
-    raw = await caller(buildPrompt(schema, grid), buildTool());
+    // The AI only sees the layout: personal cells are replaced by placeholders, and put back in its answer from the original sheet.
+    const safe = redactGrid(grid, { rows: 40 });
+    raw = safe.restore(await caller(buildPrompt(schema, safe.grid), buildTool()));
   } catch (error) {
     if (error instanceof AiError) throw new MappingError(error.message, error.kind === 'config' ? 'config' : 'ai');
     throw error;
