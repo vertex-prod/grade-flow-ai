@@ -76,7 +76,7 @@ function drawPage(doc: jsPDF, kind: PdfKind, job: SheetJob, from: number, to: nu
   g.cells.forEach((p) => {
     const text = winAnsi(cellText(p.cell, job.bindings));
     if (!text.trim()) return;
-    drawText(doc, text, job.template.styles[p.cell.s], ox + p.x * scale, oy + p.y * scale, p.w * scale, p.h * scale, scale, job.bindings.get(p.ref)?.align, (p.cell.h ?? 1) === 1);
+    drawText(doc, text, job.template.styles[p.cell.s], ox + p.x * scale, oy + p.y * scale, p.w * scale, p.h * scale, scale, job.bindings.get(p.ref)?.align, p.h < job.template.styles[p.cell.s].fs * 1.9);
   });
 }
 

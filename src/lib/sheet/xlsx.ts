@@ -99,7 +99,7 @@ export async function buildXlsx(kind: PdfKind, sheets: XlsxSheet[], images: (Uin
       const fitted = s.wr && text.trim() ? fitSize(text, s, width, height) : s.fs;
       const size = fitted < s.fs ? fitted : undefined;
       // A label meant for one line in a one-row cell (the track/strand, a long subject name) shrinks to fit instead of wrapping and spilling over the next row, in Excel and LibreOffice alike.
-      const oneLine = !!s.wr && rows === 1 && !text.includes('\n') && height < s.fs * 1.8 && textWidth(text, s, s.fs) > (width - 4) * 0.95;
+      const oneLine = !!s.wr && !text.includes('\n') && height < s.fs * 1.8 && textWidth(text, s, s.fs) > (width - 4) * 0.95;
       for (let r = 0; r < rows; r += 1) {
         for (let c = 0; c < cols; c += 1) {
           // A merged block keeps its border only on the outside edges.

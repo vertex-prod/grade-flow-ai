@@ -225,7 +225,7 @@ export function SheetEditor({ template, bindings, pages, imageUrls, label, cols 
                 const b = bindings.get(p.ref);
                 const st = template.styles[p.cell.s];
                 // A long one-line label in a one-row cell (a subject name) would wrap onto the next row: use a slightly smaller size so it stays on one line, like the PDF.
-                const fit = (p.cell.h ?? 1) === 1 && st.wr && !text.includes('\n') ? fitScale(text, st, p.w * PX - 6 - (st.ind ?? 0) * 8) : 1;
+                const fit = p.h < st.fs * 1.9 && st.wr && !text.includes('\n') ? fitScale(text, st, p.w * PX - 6 - (st.ind ?? 0) * 8) : 1;
                 return <div key={`t${p.ref}`} className="xl-text" style={{ left: p.x * PX, top: p.y * PX, width: p.w * PX, height: p.h * PX, ...textStyle(st, b?.align, fit) }}>{text}</div>;
               })}
               {selected && selected.page === page && (
