@@ -75,8 +75,8 @@ export async function buildXlsx(kind: PdfKind, sheets: XlsxSheet[], images: (Uin
     const heights = [...t.rows];
     const grid = new Map<number, Map<number, { xf: number; v: string; f?: string }>>();
     const put = (r: number, c: number, xf: number, v: string, f?: string) => { if (!grid.has(r)) grid.set(r, new Map()); grid.get(r)!.set(c, { xf, v, f }); };
-    const xfFor = (styleIdx: number, b: [number, number, number, number], size?: number) => {
-      const key = `${si}|${styleIdx}|${b.join(',')}|${size ?? ''}`; // each sheet has its own list of styles
+    const xfFor = (styleIdx: number, b: [number, number, number, number], size?: number, oneLine = false) => {
+      const key = `${si}|${styleIdx}|${b.join(',')}|${size ?? ''}|${oneLine ? 1 : 0}`; // each sheet has its own list of styles
       const hit = xfCache.get(key); if (hit !== undefined) return hit;
       const s = t.styles[styleIdx];
       const font = index(fonts, `<font>${s.b ? '<b/>' : ''}${s.i ? '<i/>' : ''}${s.u ? '<u/>' : ''}<sz val="${size ?? s.fs}"/>${s.col ? `<color rgb="FF${s.col}"/>` : ''}<name val="${esc(s.fn)}"/></font>`);
@@ -84,7 +84,7 @@ export async function buildXlsx(kind: PdfKind, sheets: XlsxSheet[], images: (Uin
       const side = (tag: string, w: number) => (w ? `<${tag} style="${borderStyle(w)}"><color rgb="FF000000"/></${tag}>` : `<${tag}/>`);
       const border = index(borders, `<border>${side('left', b[3])}${side('right', b[1])}${side('top', b[0])}${side('bottom', b[2])}<diagonal/></border>`);
       const ha = s.ha === 'center' || s.ha === 'centerContinuous' ? 'center' : s.ha === 'right' ? 'right' : s.ha === 'left' ? 'left' : '';
-      const align = `<alignment${ha ? ` horizontal="${ha}"` : ''}${s.va === 'top' || s.va === 'center' ? ` vertical="${s.va}"` : ''}${s.wr ? ' wrapText="1"' : ''}${s.ind ? ` indent="${s.ind}"` : ''}/>`;
+      const align = `<alignment${ha ? ` horizontal="${ha}"` : ''}${s.va === 'top' || s.va === 'center' ? ` vertical="${s.va}"` : ''}${s.wr && !oneLine ? ' wrapText="1"' : ''}${oneLine ? ' shrinkToFit="1"' : ''}${s.ind ? ` indent="${s.ind}"` : ''}/>`;
       xfs.push(`<xf numFmtId="0" fontId="${font}" fillId="${fill}" borderId="${border}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">${align}</xf>`);
       xfCache.set(key, xfs.length - 1);
       return xfs.length - 1;
@@ -98,11 +98,13 @@ export async function buildXlsx(kind: PdfKind, sheets: XlsxSheet[], images: (Uin
       const width = t.cols.slice(cell.c, cell.c + cols).reduce((acc, w) => acc + w, 0), height = heights.slice(cell.r, cell.r + rows).reduce((acc, h) => acc + h, 0);
       const fitted = s.wr && text.trim() ? fitSize(text, s, width, height) : s.fs;
       const size = fitted < s.fs ? fitted : undefined;
+      // A label meant for one line in a one-row cell (the track/strand, a long subject name) shrinks to fit instead of wrapping and spilling over the next row, in Excel and LibreOffice alike.
+      const oneLine = !!s.wr && rows === 1 && !text.includes('\n') && height < s.fs * 1.8 && textWidth(text, s, s.fs) > (width - 4) * 0.95;
       for (let r = 0; r < rows; r += 1) {
         for (let c = 0; c < cols; c += 1) {
           // A merged block keeps its border only on the outside edges.
           const b: [number, number, number, number] = [r === 0 ? s.bt ?? 0 : 0, c === cols - 1 ? s.br ?? 0 : 0, r === rows - 1 ? s.bb ?? 0 : 0, c === 0 ? s.bl ?? 0 : 0];
-          put(cell.r + r, cell.c + c, xfFor(cell.s, b, size), r === 0 && c === 0 ? text : '');
+          put(cell.r + r, cell.c + c, xfFor(cell.s, b, size, oneLine), r === 0 && c === 0 ? text : '');
         }
       }
       if (rows > 1 || cols > 1) merged.push(`${refOf(cell.r, cell.c)}:${refOf(cell.r + rows - 1, cell.c + cols - 1)}`);
@@ -183,12 +185,27 @@ export async function buildXlsx(kind: PdfKind, sheets: XlsxSheet[], images: (Uin
   dataSheets.forEach((data, k) => {
     const si = sheets.length + k;
     const name = safeName(data.name, used); sheetNames.push(name);
-    const body = data.rows.map((row, r) => `<row r="${r + 1}">${row.map((v, c) => {
+    // A list you read (SHSLIST) is laid out as a tidy table: widths that fit, a coloured header, light borders, the numbers centred, a filter on the header.
+    const tidy = !data.hidden;
+    let head = 0, body0 = 0, bodyMid = 0, widths = '';
+    if (tidy) {
+      const edge = (rgb: string) => index(borders, `<border><left style="thin"><color rgb="${rgb}"/></left><right style="thin"><color rgb="${rgb}"/></right><top style="thin"><color rgb="${rgb}"/></top><bottom style="thin"><color rgb="${rgb}"/></bottom><diagonal/></border>`);
+      const hFont = index(fonts, '<font><b/><sz val="11"/><name val="Calibri"/></font>'), bFont = index(fonts, '<font><sz val="11"/><name val="Calibri"/></font>');
+      const hFill = index(fills, '<fill><patternFill patternType="solid"><fgColor rgb="FFA8A172"/><bgColor indexed="64"/></patternFill></fill>');
+      xfs.push(`<xf numFmtId="0" fontId="${hFont}" fillId="${hFill}" borderId="${edge('FF55504A')}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>`); head = xfs.length - 1;
+      xfs.push(`<xf numFmtId="0" fontId="${bFont}" fillId="0" borderId="${edge('FFBFBFBF')}" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>`); body0 = xfs.length - 1;
+      xfs.push(`<xf numFmtId="0" fontId="${bFont}" fillId="0" borderId="${edge('FFBFBFBF')}" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>`); bodyMid = xfs.length - 1;
+      const count = Math.max(...data.rows.map((row) => row.length));
+      widths = `<cols>${Array.from({ length: count }, (_, c) => `<col min="${c + 1}" max="${c + 1}" width="${Math.min(60, Math.max(8, ...data.rows.map((row) => String(row[c] ?? '').length)) + 3).toFixed(1)}" customWidth="1"/>`).join('')}</cols>`;
+    }
+    const body = data.rows.map((row, r) => `<row r="${r + 1}"${tidy ? ` ht="${r === 0 ? 22 : 18}" customHeight="1"` : ''}>${row.map((v, c) => {
       const ref = `${colName(c)}${r + 1}`, text = String(v);
-      if (text === '') return '';
-      return typeof v === 'number' || (r > 0 && NUMBER.test(text) && !/^0\d/.test(text)) ? `<c r="${ref}"><v>${text}</v></c>` : `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${esc(text)}</t></is></c>`;
+      const xf = tidy ? ` s="${r === 0 ? head : c <= 1 ? bodyMid : body0}"` : '';
+      if (text === '') return tidy ? `<c r="${ref}"${xf}/>` : '';
+      return typeof v === 'number' || (r > 0 && NUMBER.test(text) && !/^0\d/.test(text)) ? `<c r="${ref}"${xf}><v>${text}</v></c>` : `<c r="${ref}"${xf} t="inlineStr"><is><t xml:space="preserve">${esc(text)}</t></is></c>`;
     }).join('')}</row>`).join('');
-    files[`xl/worksheets/sheet${si + 1}.xml`] = strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetData>${body}</sheetData></worksheet>`);
+    const filter = tidy ? `<autoFilter ref="A1:${colName(Math.max(...data.rows.map((row) => row.length)) - 1)}${data.rows.length}"/>` : '';
+    files[`xl/worksheets/sheet${si + 1}.xml`] = strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${widths}<sheetData>${body}</sheetData>${filter}</worksheet>`);
   });
 
   files['xl/styles.xml'] = strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="${borders.length}">${borders.join('')}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`);
