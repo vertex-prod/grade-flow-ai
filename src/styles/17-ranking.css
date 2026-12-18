@@ -1,0 +1,43 @@
+/* The Ranking page: summary figures, a toolbar and a table that stays readable with hundreds of learners. */
+.rank-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.rank-stat { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 14px 16px; border-left: 3px solid var(--border-strong); }
+.rank-stat span { color: var(--muted-light); font-size: 11.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.rank-stat strong { color: var(--navy); font-size: 24px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.rank-stat.good { border-left-color: var(--success); }
+.rank-stat.good strong { color: var(--success); }
+.rank-stat.bad { border-left-color: var(--error); }
+.rank-stat.bad strong { color: var(--error); }
+.rank-stat.warn { border-left-color: var(--warning); }
+.rank-stat.warn strong { color: var(--warning); }
+
+.rank-card { padding: 0; overflow: hidden; }
+.rank-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+.rank-search { flex: 1 1 260px; min-width: 0; }
+.rank-scroll { max-height: 66vh; overflow: auto; }
+.rank-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+.rank-table thead th { position: sticky; top: 0; z-index: 1; padding: 10px 14px; background: var(--surface-soft); border-bottom: 1px solid var(--border-strong); color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-align: left; text-transform: uppercase; white-space: nowrap; }
+.rank-table tbody th, .rank-table tbody td { padding: 9px 14px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+.rank-table tbody tr:nth-child(even) { background: rgba(148, 163, 184, 0.06); }
+.rank-table tbody tr:hover { background: rgba(59, 130, 246, 0.08); }
+.rank-table .c-rank { width: 72px; text-align: center; }
+.rank-table .c-num { text-align: center; font-variant-numeric: tabular-nums; }
+.rank-table .c-sem { width: 92px; color: var(--muted); }
+.rank-table .c-status { width: 120px; }
+.rank-table thead .c-rank, .rank-table thead .c-num { text-align: center; }
+.rank-table .c-learner { font-weight: 400; }
+.rank-name { display: block; color: var(--navy); font-size: 13px; font-weight: 600; letter-spacing: 0.01em; }
+.rank-sub { display: block; margin-top: 2px; color: var(--muted-light); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.rank-avg { color: var(--navy); font-size: 15px; font-weight: 700; }
+.rank-badge { display: inline-grid; place-items: center; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 99px; color: var(--muted); font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rank-badge.rank-1 { color: #7a5200; background: #fcd34d; }
+.rank-badge.rank-2 { color: #334155; background: #cbd5e1; }
+.rank-badge.rank-3 { color: #6b3410; background: #e9a974; }
+.rank-empty { padding: 36px 14px !important; color: var(--muted-light); text-align: center !important; }
+.rank-foot { padding: 10px 14px; border-top: 1px solid var(--border); color: var(--muted-light); font-size: 12px; }
+
+@media (max-width: 900px) { .rank-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 600px) {
+  .rank-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rank-table .c-sem { display: none; }
+  .rank-table thead th, .rank-table tbody th, .rank-table tbody td { padding-left: 10px; padding-right: 10px; }
+}
