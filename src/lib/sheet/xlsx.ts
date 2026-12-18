@@ -157,12 +157,22 @@ export async function buildXlsx(kind: PdfKind, sheets: XlsxSheet[], images: (Uin
       }).join('');
       return `<row r="${r + 1}" ht="${h}" customHeight="1">${cells}</row>`;
     }).join('');
-    const fit = kind === 'sf9' ? 'fitToWidth="1" fitToHeight="0"' : 'fitToWidth="1" fitToHeight="2"';
-    const breaks = kind === 'sf10' ? '<rowBreaks count="1" manualBreakCount="1"><brk id="107" max="16383" man="1"/></rowBreaks>' : '';
+    // The SF9 is fitted to one page wide. The SF10 has two print ranges (one per page, see the print area below): it is printed at a fixed scale worked out like the PDF's, because Excel ignores page breaks and ranges when "fit to" is used.
+    const area = printArea(t);
+    const sf10Scale = (() => {
+      const width = t.cols.slice(0, area.cols).reduce((acc, w) => acc + w, 0);
+      const tallest = Math.max(...SF10_PAGES.map(([from, to]) => t.rows.slice(from, to).reduce((acc, h) => acc + h, 0)));
+      const room = [(setup.width - setup.left - setup.right) * 72 / width, (setup.height - setup.top - setup.bottom) * 72 / tallest];
+      return Math.max(10, Math.floor(Math.min(...room) * 100));
+    })();
+    const fit = kind === 'sf9' ? 'fitToWidth="1" fitToHeight="0"' : `scale="${sf10Scale}"`;
+    const breaks = '';
+    const centred = kind === 'sf10' ? '<printOptions horizontalCentered="1"/>' : '';
+    const fitPage = kind === 'sf9' ? '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' : '';
     const hasImages = t.images.some((_, i) => images[i]);
     const boxes = t.boxes ?? [];
     const hasDrawing = hasImages || boxes.length > 0;
-    files[`xl/worksheets/sheet${si + 1}.xml`] = strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${colsXml}</cols><sheetData>${rowsXml}</sheetData>${merged.length ? `<mergeCells count="${merged.length}">${merged.map((m) => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}${sheet.live ? `<dataValidations count="1"><dataValidation type="list" allowBlank="0" showInputMessage="1" showErrorMessage="1" errorTitle="Learner number" error="Choose a learner number from the list." promptTitle="Learner" prompt="Choose a number to change the learner." sqref="${refOf(sheet.live.selector.r, sheet.live.selector.c)}"><formula1>${esc(sheet.live.selector.list)}</formula1></dataValidation></dataValidations>` : ''}<pageMargins left="${setup.left}" right="${setup.right}" top="${setup.top}" bottom="${setup.bottom}" header="0.2" footer="0.2"/><pageSetup paperSize="${kind === 'sf9' ? 1 : 14}" orientation="${setup.width > setup.height ? 'landscape' : 'portrait'}" ${fit}/>${breaks}${hasDrawing ? '<drawing r:id="rId1"/>' : ''}</worksheet>`);
+    files[`xl/worksheets/sheet${si + 1}.xml`] = strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${fitPage}<sheetViews><sheetView showGridLines="0" workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${colsXml}</cols><sheetData>${rowsXml}</sheetData>${merged.length ? `<mergeCells count="${merged.length}">${merged.map((m) => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}${sheet.live ? `<dataValidations count="1"><dataValidation type="list" allowBlank="0" showInputMessage="1" showErrorMessage="1" errorTitle="Learner number" error="Choose a learner number from the list." promptTitle="Learner" prompt="Choose a number to change the learner." sqref="${refOf(sheet.live.selector.r, sheet.live.selector.c)}"><formula1>${esc(sheet.live.selector.list)}</formula1></dataValidation></dataValidations>` : ''}${centred}<pageMargins left="${setup.left}" right="${setup.right}" top="${setup.top}" bottom="${setup.bottom}" header="0.2" footer="0.2"/><pageSetup paperSize="${kind === 'sf9' ? 1 : 14}" orientation="${setup.width > setup.height ? 'landscape' : 'portrait'}" ${fit}/>${breaks}${hasDrawing ? '<drawing r:id="rId1"/>' : ''}</worksheet>`);
     if (hasDrawing) {
       let n = 0;
       const pics = t.images.map((im, i) => {
