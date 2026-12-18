@@ -35,6 +35,7 @@ function Profile({ row, of }: { row: Row; of: number }) {
         <div><span>General average</span><strong>{row.general ?? '—'}</strong></div>
         <div><span>Remarks</span><strong><span className={`pill ${row.status === 'Passed' ? 'pill-green' : row.status === 'Failed' ? 'pill-red' : 'pill-amber'}`}>{row.status}</span></strong></div>
       </div>
+      <div className="rank-grades-wrap">
       {(['first', 'second'] as const).map((sem) => {
         const list = subjects.filter((x) => x.semester === sem);
         if (!list.length) return null;
@@ -42,18 +43,20 @@ function Profile({ row, of }: { row: Row; of: number }) {
         const labels = sem === 'first' ? ['Q1', 'Q2'] : ['Q3', 'Q4'];
         return (
           <section key={sem}>
-            <h3>{sem === 'first' ? 'First semester' : 'Second semester'}</h3>
+            <h3><span>{sem === 'first' ? 'First semester' : 'Second semester'}</span><em>General average {(sem === 'first' ? row.first : row.second) ?? '—'}</em></h3>
             <table className="rank-grades">
+              <colgroup><col /><col className="gq" /><col className="gq" /><col className="gq" /></colgroup>
               <thead><tr><th scope="col">Subject</th><th scope="col">{labels[0]}</th><th scope="col">{labels[1]}</th><th scope="col">Final</th></tr></thead>
               <tbody>
                 {list.map((sub) => {
                   const g = s.grades[sub.key] ?? {};
                   const final = grade((g as Record<string, unknown>).final);
+                  const low = final !== null && final < PASSING_GRADE;
                   return (
-                    <tr key={sub.key}>
+                    <tr key={sub.key} className={low ? 'fail' : ''}>
                       <th scope="row">{sub.name}</th>
                       <td>{grade((g as Record<string, unknown>)[q1]) ?? '—'}</td><td>{grade((g as Record<string, unknown>)[q2]) ?? '—'}</td>
-                      <td className={final !== null && final < PASSING_GRADE ? 'low' : ''}><strong>{final ?? '—'}</strong></td>
+                      <td className={low ? 'low' : ''}><strong>{final ?? '—'}</strong></td>
                     </tr>
                   );
                 })}
@@ -62,6 +65,7 @@ function Profile({ row, of }: { row: Row; of: number }) {
           </section>
         );
       })}
+      </div>
       {days > 0 && <p className="rank-attendance">Attendance: {days} school days · {present} present · {absent} absent</p>}
     </div>
   );

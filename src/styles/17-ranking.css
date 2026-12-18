@@ -51,19 +51,26 @@ button.rank-stat.on { border-color: var(--blue); background: var(--ice); box-sha
 .rank-link { padding: 0; background: none; border: 0; font: inherit; text-align: left; cursor: pointer; }
 .rank-link:hover, .rank-link:focus-visible { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
 .modal:has(.rank-profile) { width: min(720px, 94vw); max-width: none; }
-.rank-profile { display: grid; gap: 14px; max-height: 66vh; overflow: auto; padding-right: 4px; }
-.rank-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 16px; margin: 0; }
+.rank-profile { display: flex; flex-direction: column; gap: 14px; max-height: 72vh; }
+.rank-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 16px; margin: 0; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
 .rank-facts dt { color: var(--muted-light); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
 .rank-facts dd { margin: 2px 0 0; color: var(--navy); font-size: 13px; font-weight: 600; word-break: break-word; }
 .rank-summary { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 .rank-summary > div { padding: 10px 12px; background: var(--surface-soft); border-radius: 8px; }
 .rank-summary span { display: block; color: var(--muted-light); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
 .rank-summary strong { display: block; margin-top: 3px; color: var(--navy); font-size: 17px; font-variant-numeric: tabular-nums; }
-.rank-profile h3 { margin: 0 0 6px; color: var(--navy); font-size: 13px; }
-.rank-grades { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-.rank-grades th, .rank-grades td { padding: 6px 10px; border-bottom: 1px solid var(--border); text-align: center; font-variant-numeric: tabular-nums; }
-.rank-grades thead th { color: var(--muted); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
-.rank-grades th:first-child, .rank-grades tbody th { text-align: left; font-weight: 400; }
+/* Only the grades scroll: who the learner is and how they rank stay in view. */
+.rank-grades-wrap { display: grid; gap: 16px; min-height: 0; overflow: auto; padding-right: 6px; }
+.rank-profile h3 { display: flex; align-items: baseline; justify-content: space-between; margin: 0; padding: 8px 12px; background: var(--surface-soft); border: 1px solid var(--border); border-bottom: 0; border-radius: 8px 8px 0 0; color: var(--navy); font-size: 13px; }
+.rank-profile h3 em { color: var(--muted); font-size: 12px; font-style: normal; font-variant-numeric: tabular-nums; }
+.rank-grades { width: 100%; table-layout: fixed; border-collapse: collapse; border: 1px solid var(--border); font-size: 12.5px; }
+.rank-grades col.gq { width: 76px; }
+.rank-grades th, .rank-grades td { padding: 7px 12px; border-bottom: 1px solid var(--border); text-align: center; font-variant-numeric: tabular-nums; }
+.rank-grades tbody tr:last-child th, .rank-grades tbody tr:last-child td { border-bottom: 0; }
+.rank-grades thead th { background: transparent; color: var(--muted); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
+.rank-grades th:first-child, .rank-grades tbody th { text-align: left; font-weight: 400; overflow-wrap: anywhere; }
+.rank-grades tbody tr:nth-child(even) { background: rgba(148, 163, 184, 0.06); }
+.rank-grades tr.fail { background: rgba(239, 68, 68, 0.09); }
 .rank-grades td.low { color: var(--error); }
-.rank-attendance { margin: 0; color: var(--muted); font-size: 12.5px; }
+.rank-attendance { margin: 0; padding-top: 10px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12.5px; }
 @media (max-width: 600px) { .rank-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rank-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
