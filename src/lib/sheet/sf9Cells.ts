@@ -1,7 +1,7 @@
 /** What goes into each cell of the school's SF9 Excel form for one learner, and what typing in a cell changes. */
 import { ALL_SUBJECTS, ATTENDANCE_MONTHS, CORE_VALUE_KEYS, semestersFor, strandKey, type SemesterDef } from '@/lib/domain/curriculum';
 import { prettyYear } from '@/lib/domain/format';
-import { isGradeValue, isValidGrade, reportContext, scaleMinimum, semesterAverage, studentContext } from '@/lib/domain/grading';
+import { isValidGrade, reportContext, scaleMinimum, semesterAverage, studentContext } from '@/lib/domain/grading';
 import { SF9_TEMPLATES, type Bindings, type SheetTemplate } from '@/lib/sheet/template';
 import { addFreeCells } from '@/lib/sheet/freeCells';
 import { setState } from '@/lib/state/store';
@@ -60,9 +60,8 @@ export function sf9Cells(student: Student, state: AppState, notify: Notify = () 
   set('F29', '');
 
   // Certificate of Transfer / Cancellation of Eligibility to Transfer
-  const failed = Object.values(student.grades).some((g) => isGradeValue(g?.final) && Number(g.final) < 75);
-  const level = Number(ctx.gradeLevel);
-  const next = Number.isFinite(level) ? (level >= 12 ? (failed ? 'Grade 12' : 'College') : (failed ? `Grade ${level}` : `Grade ${level + 1}`)) : '';
+  // Same as the school's own form: the learner's grade level (Grade 11 or Grade 12), never "College". A teacher can still type another value.
+  const next = ctx.gradeLevel ? `Grade ${ctx.gradeLevel}` : '';
   set('E24', transfer.admittedTo ?? `Grade ${ctx.gradeLevel}`, putTransfer('admittedTo'));
   set('D25', transfer.section || ctx.section, (v) => update((s) => ({ ...s, transfer: { ...s.transfer, section: v } }), true));
   set('G26', transfer.eligibilityForGrade ?? next, putTransfer('eligibilityForGrade'));
