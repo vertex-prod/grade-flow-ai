@@ -252,29 +252,27 @@ export default function Sf10Page() {
 
       <div className="preview-canvas" ref={sheetRef} style={{ scrollMarginTop: 'calc(var(--header-height, 60px) + 12px)' }}>
         <div className="preview-column">
-          {current && visibleIndex !== -1 && (
-            <div className="preview-bar">
-              <div className="preview-who" title={current.name}><strong>{current.name}</strong><span>{current.lrn}</span></div>
-              <button type="button" className={`btn btn-sm ${applyAll ? 'btn-primary' : 'btn-secondary'}`} aria-pressed={applyAll}
-                title="When on, anything you change in the form is applied to all the learners. The learner's own name, birth date, LRN and sex stay as they are."
-                onClick={() => {
-                  const next = !applyAll;
-                  setApplyAll(next);
-                  toast(next ? `Every change now applies to all ${source.length} learners. Name, birth date, LRN and sex stay per learner.` : 'Changes apply to this learner only.', 'info');
-                }}>
-                <Icon name="users" /> Apply to all: {applyAll ? 'On' : 'Off'}
-              </button>
-              <div className="student-pager">
-                <button type="button" className="icon-btn" aria-label="Previous learner" disabled={visibleIndex <= 0} onClick={() => show(filtered[visibleIndex - 1])}><Icon name="chevron-left" /></button>
-                <span>{`${visibleIndex + 1} of ${filtered.length}`}</span>
-                <button type="button" className="icon-btn" aria-label="Next learner" disabled={visibleIndex >= filtered.length - 1} onClick={() => show(filtered[visibleIndex + 1])}><Icon name="chevron-right" /></button>
-              </div>
+          <div className="preview-bar">
+            <div className="preview-who" title={current?.name}>{current && visibleIndex !== -1 ? <><strong>{current.name}</strong><span>{current.lrn}</span></> : null}</div>
+            <button type="button" className={`btn btn-sm ${applyAll ? 'btn-primary' : 'btn-secondary'}`} aria-pressed={applyAll} disabled={!current || visibleIndex === -1}
+              title="When on, anything you change in the form is applied to all the learners. The learner's own name, birth date, LRN and sex stay as they are."
+              onClick={() => {
+                const next = !applyAll;
+                setApplyAll(next);
+                toast(next ? `Every change now applies to all ${source.length} learners. Name, birth date, LRN and sex stay per learner.` : 'Changes apply to this learner only.', 'info');
+              }}>
+              <Icon name="users" /> Apply to all: {applyAll ? 'On' : 'Off'}
+            </button>
+            <div className="student-pager">
+              <button type="button" className="icon-btn" aria-label="Previous learner" disabled={visibleIndex <= 0} onClick={() => show(filtered[visibleIndex - 1])}><Icon name="chevron-left" /></button>
+              <span>{`${visibleIndex + 1} of ${filtered.length}`}</span>
+              <button type="button" className="icon-btn" aria-label="Next learner" disabled={visibleIndex >= filtered.length - 1} onClick={() => show(filtered[visibleIndex + 1])}><Icon name="chevron-right" /></button>
             </div>
-          )}
+          </div>
           {current && visibleIndex !== -1 && <div className="preview-label"><strong>SF10 · Excel form</strong><span>Click a cell and type. Arrow keys, Tab and Enter move around like Excel; you can paste from Excel too.</span><span>Folio portrait, fit to page</span></div>}
           {current && visibleIndex !== -1
             ? (sheet && <SheetEditor label="SF10" template={sheet.template} bindings={sheet.bindings} pages={SF10_PAGES} cols={printArea(sheet.template).cols} imageUrls={['/assets/deped-logo.png', '/assets/deped-seal.png']} />)
-            : <p className="sf10-incomplete">{source.length ? 'No learner to show. Change the search or filters.' : 'Upload an SF10 file first.'}</p>}
+            : <p className="sf10-incomplete" role="status">{source.length ? 'No learner to show. Change the search or filters.' : 'No learners yet. Upload an SF10 file first.'}</p>}
         </div>
       </div>
     </section>
