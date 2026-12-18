@@ -65,6 +65,8 @@ export function SheetEditor({ template, bindings, pages, imageUrls, label, cols 
   const [draft, setDraft] = useState('');
     const [available, setAvailable] = useState(0);
   const skipBlur = useRef(false);
+  /** Set when a "Go to this cell" link picked the cell: it is then brought to the middle of the screen instead of just inside the edge. */
+  const centerNext = useRef(false);
 
   const geo = useMemo(() => pages.map(([from, to]) => pageGeometry(template, bindings, from, to, cols)), [template, bindings, pages, cols]);
   const widest = Math.max(...geo.map((g) => g.width)) * PX + EDGE;
@@ -87,15 +89,21 @@ export function SheetEditor({ template, bindings, pages, imageUrls, label, cols 
 
   // Drop the selection when the learner changes and the cell is gone.
   useEffect(() => { if (sel && !selected) { setSel(null); setEditing(null); } }, [sel, selected]);
-  useEffect(() => { document.querySelector('.xl-selected')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [sel]);
+  useEffect(() => {
+    const spot = root.current?.querySelector('.xl-selected');
+    if (!spot) return;
+    const far = centerNext.current;
+    centerNext.current = false;
+    spot.scrollIntoView(far ? { block: 'center', inline: 'center', behavior: 'smooth' } : { block: 'nearest', inline: 'nearest' });
+  }, [sel]);
 
   // The pages' "Go to the Excel form" buttons: scroll here and select the cell asked for (else the first missing value, else the first cell).
   useEffect(() => {
     const go = (event: Event) => {
       const want = (event as CustomEvent<{ ref?: string }>).detail?.ref;
       const target = editable.find((p) => p.ref === want) ?? editable.find((p) => bindings.get(p.ref)?.missing) ?? editable[0];
-      root.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-      if (target) setSel(target.ref);
+      if (target && target.ref === sel) root.current?.querySelector('.xl-selected')?.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
+      else if (target) { centerNext.current = true; setSel(target.ref); } else root.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
       root.current?.focus({ preventScroll: true });
     };
     window.addEventListener('xl-go', go);

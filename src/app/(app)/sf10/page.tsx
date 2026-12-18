@@ -7,8 +7,8 @@ import { Icon } from '@/components/ui/Icon';
 import { useUi } from '@/components/layout/Providers';
 import { downloadSf10Workbook } from '@/lib/sheet/export';
 import { showActiveRow } from '@/lib/ui/scrollWithin';
-import { SheetEditor } from '@/components/sheet/SheetEditor';
-import { sf10Cells } from '@/lib/sheet/sf10Cells';
+import { goToSheet, SheetEditor } from '@/components/sheet/SheetEditor';
+import { missingDetailCell, sf10Cells } from '@/lib/sheet/sf10Cells';
 import { printArea, SF10_PAGES } from '@/lib/sheet/template';
 import { downloadSf10, printSf10 } from '@/lib/pdf/sf10';
 import { formatFileSize } from '@/lib/domain/format';
@@ -242,7 +242,11 @@ export default function Sf10Page() {
       {current && currentIssues.length > 0 && (
         <div className="sf10-issues" role="status">
           <Icon name="alert-triangle" />
-          <div><strong>Needs checking</strong><ul>{currentIssues.map((i) => <li key={i.text}>{i.text}</li>)}</ul></div>
+          <div><strong>Needs checking</strong><ul>{currentIssues.map((i) => {
+            // The LRN, the school name or year, or else the first grade still missing.
+            const ref = i.kind === 'lrn' ? 'C9' : i.kind === 'details' && sheet ? missingDetailCell(sheet.bindings) : undefined;
+            return <li key={i.text}><button type="button" className="sf10-issue-link" title="Go to this part of the form" onClick={() => goToSheet(ref)}>{i.text}</button></li>;
+          })}</ul></div>
         </div>
       )}
 

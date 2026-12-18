@@ -16,6 +16,15 @@ const BLOCKS = [
   { remarksCol: 'F', school: 153, track: 155, quarters: 159, first: 161, average: 173, remarks: 175, sign: 179, remedial: 182, remedialFirst: 188, teacher: 193 }
 ];
 const SUBJECT_ROWS = 12, REMEDIAL_ROWS = 4;
+/** The school name or school year cell still empty on a semester that has subjects: where "Missing school name / school year" is fixed. */
+export function missingDetailCell(bindings: Map<string, { text: string }>): string | undefined {
+  for (const b of BLOCKS) {
+    if (!bindings.get(`I${b.first}`)?.text) continue; // no semester in this block
+    const ref = [`E${b.school}`, `BA${b.school}`].find((r) => !bindings.get(r)?.text);
+    if (ref) return ref;
+  }
+  return undefined;
+}
 /** PHINMA University of Iloilo's DepEd school ID, printed on every semester block of the Excel form. */
 const DEFAULT_SCHOOL_ID = '442568';
 /** A short strand name (ABM) prints as the full track the form uses. */
