@@ -29,6 +29,7 @@ export default function Sf10Page() {
   const [level, setLevel] = useState('');
   const [picked, setPicked] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
+  const [zip, setZip] = useState<{ done: number; total: number } | null>(null);
   const [quality, setQuality] = useState<'all' | 'check' | 'complete'>('all');
   const [passing, setPassing] = useState<'all' | 'failed' | 'clean'>('all');
   const selectAll = useRef<HTMLInputElement>(null);
@@ -110,14 +111,17 @@ export default function Sf10Page() {
   async function download(students: Student[]) {
     if (!students.length) { toast('Choose at least one learner first.', 'error'); return; }
     setBusy(true);
-    // e.g. SF10_UI-FA-ABM12-1_Princess-Cullo.pdf for one learner, SF10_Selected_12-Records.pdf for several
+    // e.g. SF10_UI-FA-ABM12-1_Princess-Cullo.pdf for one learner, or a ZIP by strand & section for several
     const one = students.length === 1;
     const filename = one
       ? `SF10_${slug(metas.get(students[0].id)?.section || state.section)}_${slug(students[0].name)}.pdf`
-      : `SF10_${selectedStudents.length ? 'Selected' : 'Class'}_${students.length}-Records.pdf`;
-    try { const out = await downloadSf10(students, state, filename); toast(`Downloaded ${out.filename} (${formatFileSize(out.size)}).`); }
+      : `SF10_${selectedStudents.length ? 'Selected' : 'Class'}_${students.length}-Records.zip`;
+    try {
+      const out = await downloadSf10(students, state, { filename, single: one, onProgress: (done, total) => setZip({ done, total }) });
+      toast(one ? `Downloaded ${out.filename} (${formatFileSize(out.size)}).` : `Downloaded ${out.filename} (${formatFileSize(out.size)}): ${students.length} SF10 records, one folder per strand and one PDF per section.`);
+    }
     catch { toast('PDF support did not load. Reload the page and try again.', 'error'); }
-    finally { setBusy(false); }
+    finally { setBusy(false); setZip(null); }
   }
 
   // One learner by default; when learners are checked in the list (or Select all is ticked), the buttons apply to all of them.
@@ -221,7 +225,7 @@ export default function Sf10Page() {
           <span className="sf10-target">{target.length > 1 ? `${target.length} learners checked` : target.length === 1 ? (selectedStudents.length ? '1 learner checked' : current?.name) : ''}</span>
           <button type="button" className="btn btn-secondary btn-sm" disabled={!target.length || busy}
             onClick={() => void download(target)}>
-            <Icon name="download" /> {target.length > 1 ? `PDF (${target.length})` : 'PDF'}
+            <Icon name="download" /> {zip && zip.total > 0 ? `Preparing section ${Math.min(zip.done + 1, zip.total)} of ${zip.total}…` : target.length > 1 ? `Download ZIP by strand (${target.length})` : 'PDF'}
           </button>
           <button type="button" className="btn btn-secondary btn-sm" disabled={!filtered.length || busy} title="Downloads one Excel workbook like the school's own: a sheet per strand with a green learner-number cell that changes the learner inside Excel" onClick={async () => {
             setBusy(true);
