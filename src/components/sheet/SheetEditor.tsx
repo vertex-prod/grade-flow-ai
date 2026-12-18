@@ -70,7 +70,7 @@ export function SheetEditor({ template, bindings, pages, imageUrls, label, cols 
 
   const geo = useMemo(() => pages.map(([from, to]) => pageGeometry(template, bindings, from, to, cols)), [template, bindings, pages, cols]);
   const widest = Math.max(...geo.map((g) => g.width)) * PX + EDGE;
-  const zoom = Math.min(1.6, Math.max(0.3, (available - 28) / widest));
+  const zoom = Math.min(1.6, Math.max(0.3, (available - 18) / widest));
 
   useLayoutEffect(() => {
     const el = scroller.current;

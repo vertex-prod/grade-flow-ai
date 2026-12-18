@@ -7,7 +7,7 @@
 .xl-formula:disabled { background: #f6f6f6; }
 .xl-zoom { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted, #666); }
 .xl-zoom select { padding: 3px 6px; border-radius: 4px; border: 1px solid var(--border, #d8d8d8); }
-.xl-scroll { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 12px; overflow: auto; scrollbar-gutter: stable both-edges; background: #d9dde3; border-radius: 8px; max-height: 78vh; }
+.xl-scroll { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 8px; overflow: auto; scrollbar-gutter: stable; background: #d9dde3; border-radius: 8px; max-height: 78vh; }
 .xl-slot { flex: none; box-shadow: 0 2px 14px rgba(0, 0, 0, 0.3); }
 .xl-paper { position: relative; background: #fff; color: #000; transform-origin: top left; user-select: none; cursor: cell; overflow: hidden; }
 .xl-paper > * { position: absolute; }
