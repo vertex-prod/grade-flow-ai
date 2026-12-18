@@ -11,7 +11,7 @@ export function winAnsi(value: unknown): string {
 }
 
 // Calibri and Arial Narrow are narrower than Helvetica, so their size is trimmed a little to wrap and fit like the Excel form.
-const FONT_FACTOR: Record<string, number> = { 'Arial Narrow': 0.86, Calibri: 0.88, Cambria: 0.95, 'Times New Roman': 1, Arial: 1 };
+const FONT_FACTOR: Record<string, number> = { 'Arial Narrow': 0.92, Calibri: 0.88, Cambria: 0.95, 'Times New Roman': 1, Arial: 1 };
 const hex = (h: string) => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)] as const;
 
 export type PdfKind = 'sf9' | 'sf10';
@@ -103,6 +103,8 @@ function drawText(doc: jsPDF, text: string, s: SheetStyle, x: number, y: number,
     const room = w - Math.max(0.6, 2 * scale) * 2 - (s.ind ?? 0) * 8 * scale, width = doc.getTextWidth(text);
     if (width > room && room > 0) { size *= (room / width) * 0.98; doc.setFontSize(size); }
   }
+  // Arial Narrow (the SF10's font) is drawn in Helvetica, which is wider: a little less space between the letters keeps the width, so the letters can be as tall as in the school's form.
+  const narrow = s.fn === 'Arial Narrow';
   const c = s.col ? hex(s.col) : ([0, 0, 0] as const);
   doc.setTextColor(...c);
   const pad = Math.max(0.6, 2 * scale);
@@ -115,7 +117,7 @@ function drawText(doc: jsPDF, text: string, s: SheetStyle, x: number, y: number,
   const ax = ha === 'center' ? x + w / 2 : ha === 'right' ? x + w - pad : x + pad + indent;
   lines.forEach((line, i) => {
     const baseline = top + i * lh + size * 0.86;
-    doc.text(line, ax, baseline, { align: ha });
+    doc.text(line, ax, baseline, narrow ? { align: ha, charSpace: -0.033 * size } : { align: ha });
     if (s.u && line.trim()) {
       const tw = doc.getTextWidth(line), x0 = ha === 'center' ? ax - tw / 2 : ha === 'right' ? ax - tw : ax;
       doc.setLineWidth(Math.max(0.3, size * 0.05)); doc.setDrawColor(...c); doc.line(x0, baseline + size * 0.12, x0 + tw, baseline + size * 0.12);
