@@ -43,6 +43,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [code, setCode] = useState(''); // the sign-up code the owner of the app gave out
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -84,6 +85,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
     if (mode === 'signin' && !password) next.password = 'Enter your password.';
     if ((mode === 'signup' || mode === 'reset') && !strength.acceptable) next.password = 'Choose a stronger password: please follow the checklist below the box.';
     if ((mode === 'signup' || mode === 'reset') && confirm !== password) next.confirm = 'The passwords do not match.';
+    if (mode === 'signup' && !code.trim()) next.code = 'Enter the sign-up code you were given.';
     return !problem(next);
   }
 
@@ -115,9 +117,12 @@ export function AuthScreen({ mode }: { mode: Mode }) {
         toast('Signed in.', 'success');
         router.push(pathFor('upload'));
       } else if (mode === 'signup') {
-        const { data, error } = await supabase.auth.signUp({ email: address, password, options: { data: { full_name: name.trim() }, emailRedirectTo: back('/login') } });
+        const { data, error } = await supabase.auth.signUp({ email: address, password, options: { data: { full_name: name.trim(), signup_code: code.trim() }, emailRedirectTo: back('/login') } });
         const taken = (error as { code?: string } | null)?.code === 'user_already_exists' || /already (been )?registered|already exists/i.test(error?.message ?? '') || (!error && data.user && (data.user.identities?.length ?? 1) === 0);
         if (taken) { setFields({ email: 'This email is already taken. Please use another email.' }); return; }
+        // The database refuses a new account whose code is wrong (it answers "Database error saving new user").
+        if (error && /database error saving new user/i.test(error.message)) { setFields({ code: 'That sign-up code is not right. Ask the owner of this app for it.' }); return; }
+        if ((error as { code?: string } | null)?.code === 'signup_disabled') { setFields({ email: 'New accounts are closed. Ask the owner of this app to add you.' }); return; } // says nothing about any one email, so nothing leaks
         if (error) { setFields({ email: /rate|limit/i.test(error.message) ? 'Too many tries. Please try again a little later.' : 'We could not create this account. Please check the details and try again.' }); return; }
         if (data.session) { toast('Account created.', 'success'); router.push(pathFor('upload')); return; }
         setStep('sent'); setWait(COOLDOWN); setFields({});
@@ -242,6 +247,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
           <input id={`${id}-confirm`} type={showConfirm ? 'text' : 'password'} value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" placeholder="Repeat your password" aria-invalid={Boolean(fields.confirm)} />
           {eye(showConfirm, () => setShowConfirm((v) => !v))}
         </>)}
+        {mode === 'signup' && field('code', 'Sign-up code', 'lock', <input id={`${id}-code`} value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" spellCheck={false} placeholder="The code from the owner of this app" aria-invalid={Boolean(fields.code)} />)}
         {mode === 'signin' && (
           <div className="auth-row" style={{ justifyContent: 'flex-end' }}>
             <Link className="text-link" href="/forgot-password">Forgot password?</Link>
