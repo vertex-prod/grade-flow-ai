@@ -3,17 +3,18 @@
 /** Step 2. SF9 report card: pick a learner, edit values on the page, fill in missing details, download (PDF/ZIP) or print. */
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { useUi } from '@/components/layout/Providers';
 import { downloadSf9Workbook } from '@/lib/sheet/export';
-import { SheetEditor } from '@/components/sheet/SheetEditor';
+import { goToSheet, SheetEditor } from '@/components/sheet/SheetEditor';
 import { sf9Cells, sf9TemplateFor } from '@/lib/sheet/sf9Cells';
 import { showActiveRow } from '@/lib/ui/scrollWithin';
 import { printArea } from '@/lib/sheet/template';
 import { downloadReportCards, printReportCards } from '@/lib/pdf/sf9';
 import { approvedCount, reportContext } from '@/lib/domain/grading';
-import { failedSubjects, sf9Issues } from '@/lib/sf9/quality';
+import { failedSubjects, sf9Issues, type Issue } from '@/lib/sf9/quality';
 import { applyAttendance, applyObservedValues, askObservedValues } from '@/lib/sf9/observed';
 import { learnerMeta } from '@/lib/sf10/record';
 import { formatFileSize } from '@/lib/domain/format';
@@ -21,8 +22,23 @@ import { pathFor } from '@/lib/domain/routes';
 import { getState, setState, useAppState } from '@/lib/state/store';
 import type { Student } from '@/lib/domain/types';
 
+/** Where a "needs checking" line leads: the cell of the form to fill in, or the page where that is done. */
+function issueTarget(issue: Issue): { ref?: string; page?: 'verification' | 'settings' } {
+  const t = issue.text;
+  if (issue.kind === 'grade') return { page: 'verification' };
+  if (issue.kind === 'lrn') return { ref: 'K12' };
+  if (issue.kind === 'learner') return { ref: /age/.test(t) ? 'D10' : 'K10' };
+  if (issue.kind === 'attendance') return { ref: 'D36' };
+  if (issue.kind === 'values') return { ref: 'M51' };
+  if (/adviser/.test(t)) return { ref: 'C18' };
+  if (/principal/.test(t)) return { ref: 'J18' };
+  if (/school year/.test(t)) return { ref: 'E12' };
+  return { page: 'settings' };
+}
+
 export default function ReportCardPage() {
   const { toast } = useUi();
+  const router = useRouter();
   const state = useAppState();
   const students = state.students;
   const total = students.length;
@@ -312,7 +328,10 @@ export default function ReportCardPage() {
       {student && (issuesBy.get(student.id) ?? []).length > 0 && (
         <div className="sf10-issues" role="status">
           <Icon name="alert-triangle" />
-          <div><strong>Needs checking</strong><ul>{(issuesBy.get(student.id) ?? []).map((i) => <li key={i.text}>{i.text}</li>)}</ul></div>
+          <div><strong>Needs checking</strong><ul>{(issuesBy.get(student.id) ?? []).map((i) => {
+            const target = issueTarget(i);
+            return <li key={i.text}><button type="button" className="sf10-issue-link" title={target.ref ? 'Go to this part of the form' : 'Open the page where this is fixed'} onClick={() => (target.page ? router.push(pathFor(target.page)) : goToSheet(target.ref))}>{i.text}</button></li>;
+          })}</ul></div>
           {(issuesBy.get(student.id) ?? []).some((i) => i.kind === 'grade') && <Link className="btn btn-secondary btn-sm" href={pathFor('verification')}>Fix grades</Link>}
         </div>
       )}
