@@ -10,6 +10,7 @@
 .docs-upload .upload-inline { margin: 0; padding: 0; background: none; border: 0; border-radius: 8px; }
 .docs-upload .upload-inline.dragover { outline: 2px dashed var(--blue); outline-offset: 8px; background: none; }
 .docs-item > .sf10-file-list, .docs-item > .uploaded-file, .docs-item > .form-error { margin-top: 12px; }
+.docs-item > .sf10-file-list > .uploaded-file { margin-top: 0; }
 .docs-item .uploaded-file { flex-wrap: wrap; }
 .docs-item .uploaded-file-text { flex: 1 1 140px; }
 @container (max-width: 640px) {
