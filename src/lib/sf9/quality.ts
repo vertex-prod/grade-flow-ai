@@ -1,20 +1,20 @@
 /** What is missing or doubtful on each SF9, and applying "fill in missing details" to many learners. */
-import { ATTENDANCE_MONTHS, CORE_VALUE_KEYS, PASSING_GRADE, subjectsFor } from '@/lib/domain/curriculum';
-import { missingGradeCells } from '@/lib/domain/grading';
+import { ATTENDANCE_MONTHS, CORE_VALUE_KEYS, PASSING_GRADE } from '@/lib/domain/curriculum';
+import { missingGradeCells, semesterAverage } from '@/lib/domain/grading';
 import type { AppState, Student } from '@/lib/domain/types';
 
 export interface Issue { kind: 'grade' | 'lrn' | 'learner' | 'attendance' | 'values' | 'class'; text: string }
 
 const blank = (v: unknown) => v === null || v === undefined || String(v).trim() === '';
 
-/** How many subjects a learner has failed (a semester final grade below 75), and whether they have any final grade at all. */
+/** How many semesters a learner's general average is below 75 (the average, not each subject: a learner with 75 in both semesters passes), and whether any semester has an average at all. */
 export function failedSubjects(student: Student): { failed: number; graded: boolean } {
   let failed = 0, graded = false;
-  for (const s of subjectsFor(student.strand)) {
-    const v = student.grades[s.key]?.final;
-    if (v === null || v === undefined || String(v).trim() === '' || !Number.isFinite(Number(v))) continue;
+  for (const key of ['first', 'second']) {
+    const average = semesterAverage(student, key);
+    if (average === null) continue;
     graded = true;
-    if (Number(v) < PASSING_GRADE) failed += 1;
+    if (average < PASSING_GRADE) failed += 1;
   }
   return { failed, graded };
 }

@@ -26,16 +26,16 @@ export function learnerIssues(student: Student, state: AppState, expectedSemeste
   return issues;
 }
 
-/** How many subject rows of the whole SF10 (every semester) have a final grade below 75, and whether any row has a final grade at all. */
+/** How many semesters of the whole SF10 have a general average below 75 (the semester's average, not each subject), and whether any semester has one. */
 export function failedSubjects(student: Student, state: AppState): { failed: number; graded: boolean } {
   let failed = 0, graded = false;
   for (const sem of recordFor(student, state).semesters) {
-    for (const row of sem.rows) {
-      const text = String(row.final ?? '').trim();
-      if (!text || !Number.isFinite(Number(text))) continue;
-      graded = true;
-      if (Number(text) < PASSING_GRADE) failed += 1;
-    }
+    const finals = sem.rows.map((row) => String(row.final ?? '').trim()).filter((t) => t && Number.isFinite(Number(t))).map(Number);
+    const printed = Number(String(sem.average ?? '').trim());
+    const average = String(sem.average ?? '').trim() && Number.isFinite(printed) ? printed : finals.length ? Math.round(finals.reduce((a, b) => a + b, 0) / finals.length) : null;
+    if (average === null) continue;
+    graded = true;
+    if (average < PASSING_GRADE) failed += 1;
   }
   return { failed, graded };
 }
