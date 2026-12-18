@@ -13,7 +13,7 @@ import { showActiveRow } from '@/lib/ui/scrollWithin';
 import { printArea } from '@/lib/sheet/template';
 import { downloadReportCards, printReportCards } from '@/lib/pdf/sf9';
 import { approvedCount, reportContext } from '@/lib/domain/grading';
-import { sf9Issues } from '@/lib/sf9/quality';
+import { failedSubjects, sf9Issues } from '@/lib/sf9/quality';
 import { applyAttendance, applyObservedValues, askObservedValues } from '@/lib/sf9/observed';
 import { learnerMeta } from '@/lib/sf10/record';
 import { formatFileSize } from '@/lib/domain/format';
@@ -40,6 +40,7 @@ export default function ReportCardPage() {
   const [section, setSection] = useState('');
   const [level, setLevel] = useState('');
   const [quality, setQuality] = useState<'all' | 'check' | 'complete'>('all');
+  const [passing, setPassing] = useState<'all' | 'failed' | 'clean'>('all');
   const listRef = useRef<HTMLDivElement>(null);
   const selectAll = useRef<HTMLInputElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
@@ -54,6 +55,9 @@ export default function ReportCardPage() {
     const all = [...metas.values()];
     return { strands: uniq(all.map((m) => m.strand)), sections: uniq(all.filter((m) => !strand || m.strand === strand).map((m) => m.section)), levels: uniq(all.flatMap((m) => m.levels)) };
   }, [metas, strand]);
+  const failsBy = useMemo(() => new Map(students.map((s) => [s.id, failedSubjects(s)])), [students]);
+  const failedCount = students.filter((s) => (failsBy.get(s.id)?.failed ?? 0) > 0).length;
+  const cleanCount = students.filter((s) => { const f = failsBy.get(s.id); return !!f && f.graded && f.failed === 0; }).length;
   const needCheck = students.filter((s) => (issuesBy.get(s.id) ?? []).length > 0).length;
   const q = query.trim().toLowerCase();
   const filtered = useMemo(() => students.filter((s) => {
@@ -64,9 +68,12 @@ export default function ReportCardPage() {
     const count = (issuesBy.get(s.id) ?? []).length;
     if (quality === 'check' && !count) return false;
     if (quality === 'complete' && count) return false;
+    const f = failsBy.get(s.id);
+    if (passing === 'failed' && !(f && f.failed > 0)) return false;
+    if (passing === 'clean' && !(f && f.graded && f.failed === 0)) return false;
     return !q || s.name.toLowerCase().includes(q) || String(s.lrn || '').toLowerCase().includes(q) || String(s.roll).toLowerCase().includes(q);
-  }), [students, metas, strand, section, level, q, quality, issuesBy]);
-  const filtersOn = Boolean(q || strand || section || level || quality !== 'all');
+  }), [students, metas, strand, section, level, q, quality, issuesBy, passing, failsBy]);
+  const filtersOn = Boolean(q || strand || section || level || quality !== 'all' || passing !== 'all');
   const visibleIndex = student ? filtered.findIndex((s) => s.id === student.id) : -1;
   const show = (st: Student | undefined) => { if (st) setState({ previewIndex: students.findIndex((x) => x.id === st.id) }); };
   // Tapping a learner in the list shows that report card and scrolls down to it.
@@ -197,7 +204,15 @@ export default function ReportCardPage() {
             </select>
             <Icon name="chevron-down" className="select-chevron" />
           </div>
-          {filtersOn && <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setQuery(''); setStrand(''); setSection(''); setLevel(''); setQuality('all'); }}>Clear</button>}
+          <div className="select-wrap select-wrap-sm">
+            <select aria-label="Filter by failed grades" value={passing} onChange={(e) => setPassing(e.target.value as 'all' | 'failed' | 'clean')}>
+              <option value="all">All learners</option>
+              <option value="failed">With failed grades ({failedCount})</option>
+              <option value="clean">Clean, no failed grades ({cleanCount})</option>
+            </select>
+            <Icon name="chevron-down" className="select-chevron" />
+          </div>
+          {filtersOn && <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setQuery(''); setStrand(''); setSection(''); setLevel(''); setQuality('all'); setPassing('all'); }}>Clear</button>}
         </div>
 
         <div className="sf10-list-head">
@@ -229,6 +244,7 @@ export default function ReportCardPage() {
                     <span>{s.name}</span>
                     <em>{[m.strand, m.section].filter(Boolean).join(' · ')}</em>
                   </button>
+                  {(failsBy.get(s.id)?.failed ?? 0) > 0 && <span className="sf10-quality failed" title={`Failed ${failsBy.get(s.id)!.failed} subject${failsBy.get(s.id)!.failed === 1 ? '' : 's'} (final grade below 75)`}><i aria-hidden="true" />{failsBy.get(s.id)!.failed} failed</span>}
                   <span className={`sf10-quality ${count ? 'check' : 'ok'}`} title={count ? list.map((i) => i.text).join('\n') : 'Complete'}>
                     <i aria-hidden="true" />{count ? `${count} to check` : 'Complete'}
                   </span>

@@ -1,4 +1,5 @@
 /** What is missing or doubtful on each SF10, and applying "fill in missing details" to many learners. */
+import { PASSING_GRADE } from '@/lib/domain/curriculum';
 import { recordFor } from '@/lib/sf10/record';
 import type { AppState, Sf10Semester, Student } from '@/lib/domain/types';
 
@@ -23,6 +24,20 @@ export function learnerIssues(student: Student, state: AppState, expectedSemeste
     if (noSchool || noYear) issues.push({ kind: 'details', text: `Missing ${[noSchool && 'school name', noYear && 'school year'].filter(Boolean).join(' and ')}` });
   }
   return issues;
+}
+
+/** How many subject rows of the whole SF10 (every semester) have a final grade below 75, and whether any row has a final grade at all. */
+export function failedSubjects(student: Student, state: AppState): { failed: number; graded: boolean } {
+  let failed = 0, graded = false;
+  for (const sem of recordFor(student, state).semesters) {
+    for (const row of sem.rows) {
+      const text = String(row.final ?? '').trim();
+      if (!text || !Number.isFinite(Number(text))) continue;
+      graded = true;
+      if (Number(text) < PASSING_GRADE) failed += 1;
+    }
+  }
+  return { failed, graded };
 }
 
 export const expectedSemesters = (students: Student[]) => students.reduce((m, s) => Math.max(m, s.sf10?.semesters.length ?? 0), 0);

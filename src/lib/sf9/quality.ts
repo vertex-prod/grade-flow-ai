@@ -1,11 +1,23 @@
 /** What is missing or doubtful on each SF9, and applying "fill in missing details" to many learners. */
-import { ATTENDANCE_MONTHS, CORE_VALUE_KEYS } from '@/lib/domain/curriculum';
+import { ATTENDANCE_MONTHS, CORE_VALUE_KEYS, PASSING_GRADE, subjectsFor } from '@/lib/domain/curriculum';
 import { missingGradeCells } from '@/lib/domain/grading';
 import type { AppState, Student } from '@/lib/domain/types';
 
 export interface Issue { kind: 'grade' | 'lrn' | 'learner' | 'attendance' | 'values' | 'class'; text: string }
 
 const blank = (v: unknown) => v === null || v === undefined || String(v).trim() === '';
+
+/** How many subjects a learner has failed (a semester final grade below 75), and whether they have any final grade at all. */
+export function failedSubjects(student: Student): { failed: number; graded: boolean } {
+  let failed = 0, graded = false;
+  for (const s of subjectsFor(student.strand)) {
+    const v = student.grades[s.key]?.final;
+    if (v === null || v === undefined || String(v).trim() === '' || !Number.isFinite(Number(v))) continue;
+    graded = true;
+    if (Number(v) < PASSING_GRADE) failed += 1;
+  }
+  return { failed, graded };
+}
 
 /** What is missing or doubtful on one learner's SF9, so the teacher can see at a glance who needs checking. */
 export function sf9Issues(student: Student, state: AppState): Issue[] {

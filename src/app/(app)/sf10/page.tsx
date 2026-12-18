@@ -13,7 +13,7 @@ import { printArea, SF10_PAGES } from '@/lib/sheet/template';
 import { downloadSf10, printSf10 } from '@/lib/pdf/sf10';
 import { formatFileSize } from '@/lib/domain/format';
 import { learnerMeta, sf10Source } from '@/lib/sf10/record';
-import { expectedSemesters, learnerIssues } from '@/lib/sf10/quality';
+import { expectedSemesters, failedSubjects, learnerIssues } from '@/lib/sf10/quality';
 import { setState, useAppState } from '@/lib/state/store';
 import type { Student } from '@/lib/domain/types';
 
@@ -30,6 +30,7 @@ export default function Sf10Page() {
   const [picked, setPicked] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
   const [quality, setQuality] = useState<'all' | 'check' | 'complete'>('all');
+  const [passing, setPassing] = useState<'all' | 'failed' | 'clean'>('all');
   const selectAll = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -43,6 +44,9 @@ export default function Sf10Page() {
 
   const expected = useMemo(() => expectedSemesters(source), [source]);
   const issues = useMemo(() => new Map(source.map((s) => [s.id, learnerIssues(s, state, expected)])), [source, state, expected]);
+  const failsBy = useMemo(() => new Map(source.map((s) => [s.id, failedSubjects(s, state)])), [source, state]);
+  const failedCount = source.filter((s) => (failsBy.get(s.id)?.failed ?? 0) > 0).length;
+  const cleanCount = source.filter((s) => { const f = failsBy.get(s.id); return !!f && f.graded && f.failed === 0; }).length;
   const needCheck = source.filter((s) => (issues.get(s.id) ?? []).length > 0).length;
   const q = query.trim().toLowerCase();
   const filtered = useMemo(() => source.filter((s) => {
@@ -53,8 +57,11 @@ export default function Sf10Page() {
     const count = (issues.get(s.id) ?? []).length;
     if (quality === 'check' && !count) return false;
     if (quality === 'complete' && count) return false;
+    const f = failsBy.get(s.id);
+    if (passing === 'failed' && !(f && f.failed > 0)) return false;
+    if (passing === 'clean' && !(f && f.graded && f.failed === 0)) return false;
     return !q || s.name.toLowerCase().includes(q) || s.lrn.toLowerCase().includes(q);
-  }), [source, metas, strand, section, level, q, quality, issues]);
+  }), [source, metas, strand, section, level, q, quality, issues, passing, failsBy]);
 
   const current = source[Math.min(Math.max(0, state.sf10Index), Math.max(0, source.length - 1))] ?? null;
   // When on, every change typed in the form is made for all the learners of the list, not just the one on screen.
@@ -96,7 +103,7 @@ export default function Sf10Page() {
     showActiveRow(listRef.current);
   }, [current?.id]);
 
-  const filtersOn = Boolean(q || strand || section || level || quality !== 'all');
+  const filtersOn = Boolean(q || strand || section || level || quality !== 'all' || passing !== 'all');
   const currentIssues = current ? issues.get(current.id) ?? [] : [];
   const toggle = (id: number, on: boolean) => setPicked((p) => (on ? [...new Set([...p, id])] : p.filter((x) => x !== id)));
 
@@ -160,7 +167,15 @@ export default function Sf10Page() {
             </select>
             <Icon name="chevron-down" className="select-chevron" />
           </div>
-          {filtersOn && <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setQuery(''); setStrand(''); setSection(''); setLevel(''); setQuality('all'); }}>Clear</button>}
+          <div className="select-wrap select-wrap-sm">
+            <select aria-label="Filter by failed grades" value={passing} onChange={(e) => setPassing(e.target.value as 'all' | 'failed' | 'clean')}>
+              <option value="all">All learners</option>
+              <option value="failed">With failed grades ({failedCount})</option>
+              <option value="clean">Clean, no failed grades ({cleanCount})</option>
+            </select>
+            <Icon name="chevron-down" className="select-chevron" />
+          </div>
+          {filtersOn && <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setQuery(''); setStrand(''); setSection(''); setLevel(''); setQuality('all'); setPassing('all'); }}>Clear</button>}
         </div>
 
         <div className="sf10-list-head">
@@ -191,6 +206,7 @@ export default function Sf10Page() {
                     <span>{s.name}</span>
                     <em>{[m.strand, m.section].filter(Boolean).join(' · ')}</em>
                   </button>
+                  {(failsBy.get(s.id)?.failed ?? 0) > 0 && <span className="sf10-quality failed" title={`Failed ${failsBy.get(s.id)!.failed} subject${failsBy.get(s.id)!.failed === 1 ? '' : 's'} (final grade below 75)`}><i aria-hidden="true" />{failsBy.get(s.id)!.failed} failed</span>}
                   <span className={`sf10-quality ${list.length ? 'check' : 'ok'}`} title={list.length ? list.map((i) => i.text).join('\n') : 'Complete'}>
                     <i aria-hidden="true" />{list.length ? `${list.length} to check` : 'Complete'}
                   </span>
