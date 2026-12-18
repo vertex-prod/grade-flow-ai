@@ -13,7 +13,7 @@ import { sf9Cells, sf9TemplateFor } from '@/lib/sheet/sf9Cells';
 import { showActiveRow } from '@/lib/ui/scrollWithin';
 import { printArea } from '@/lib/sheet/template';
 import { downloadReportCards, printReportCards } from '@/lib/pdf/sf9';
-import { approvedCount, reportContext } from '@/lib/domain/grading';
+import { reportContext } from '@/lib/domain/grading';
 import { failedSubjects, sf9Issues, type Issue } from '@/lib/sf9/quality';
 import { applyAttendance, applyObservedValues, askObservedValues } from '@/lib/sf9/observed';
 import { learnerMeta } from '@/lib/sf10/record';
@@ -116,7 +116,6 @@ export default function ReportCardPage() {
     return () => document.removeEventListener('keydown', onKey);
   });
 
-  const approved = approvedCount(students);
 
   const [busy, setBusy] = useState(false);
   const [zip, setZip] = useState<{ done: number; total: number } | null>(null);
@@ -188,7 +187,7 @@ export default function ReportCardPage() {
     <section className="page active" aria-labelledby="report-preview-title">
       <div className="page-heading">
         <div><h1 id="report-preview-title">SF9 report card</h1></div>
-        <span className={`pill ${approved === total ? 'pill-green' : 'pill-blue'}`}><Icon name="check-circle" /> <span>{approved} of {total} approved</span></span>
+        <span className="pill pill-blue">{total} learner{total === 1 ? '' : 's'}{needCheck ? ` · ${needCheck} to check` : ' · all complete'}</span>
       </div>
 
       <div className="card sf10-browser">
