@@ -335,7 +335,6 @@ export default function ReportCardPage() {
               <button type="button" className="icon-btn" aria-label="Next learner" disabled={visibleIndex < 0 || visibleIndex >= filtered.length - 1} onClick={() => move(1)}><Icon name="chevron-right" /></button>
             </div>
           </div>
-          <div className="preview-label"><strong>SF9 · Excel form</strong><span>Click a cell and type. Arrow keys, Tab and Enter move around like Excel; you can paste from Excel too.</span><span>Letter landscape, fit to width</span></div>
           {student && sheet
             ? <SheetEditor label="SF9" template={sheet.template} bindings={sheet.bindings} pages={sf9Pages} cols={sf9Area.cols} imageUrls={[state.school.logo || '/assets/sf9-seal.png']} />
             : <p className="sf10-incomplete" role="status">No learners yet. Upload an SF9 file first.</p>}
