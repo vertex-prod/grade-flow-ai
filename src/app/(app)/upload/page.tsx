@@ -126,7 +126,7 @@ export default function UploadPage() {
                       <span className="file-type-icon"><Icon name="file-sheet" /></span>
                       <div className="uploaded-file-text">
                         <strong id="selected-filename">{upload.name}</strong>
-                        <span id="file-details">{upload.rows} learner{upload.rows === 1 ? '' : 's'} · {upload.files.length} grade file{upload.files.length === 1 ? '' : 's'}</span>
+                        <span id="file-details">{upload.rows} learner{upload.rows === 1 ? '' : 's'}</span>
                       </div>
                       <span className="pill pill-green"><Icon name="check" /> Ready</span>
                       <button type="button" className="icon-btn" aria-label="Remove the uploaded class files" onClick={() => removeFile('sf9')}>
