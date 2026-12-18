@@ -63,7 +63,6 @@ export default function ReportCardPage() {
 
   const metas = useMemo(() => new Map(students.map((s) => [s.id, learnerMeta(s, state)])), [students, state]);
   const issuesBy = useMemo(() => new Map(students.map((s) => [s.id, sf9Issues(s, state)])), [students, state]);
-  const [scope, setScope] = useState<'one' | 'shown' | 'all'>('shown');
   const [deciding, setDeciding] = useState<{ done: number; total: number } | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const options = useMemo(() => {
@@ -138,10 +137,10 @@ export default function ReportCardPage() {
     return () => window.clearInterval(timer);
   }, [deciding?.done, deciding === null]); // eslint-disable-line react-hooks/exhaustive-deps
   const percent = deciding ? Math.min(99, Math.round((Math.min(deciding.total, deciding.done + creep) / deciding.total) * 100)) : 0;
-  const decideCount = (scope === 'one' ? (student ? 1 : 0) : scope === 'shown' ? filtered.length : total);
+  const decideCount = filtered.length; // the AI works on the learners shown in the list
   /** The one request to the AI returns the observed values and the attendance together, so both are decided at the same time. */
   async function decideValues() {
-    const ids = new Set((scope === 'one' ? (student ? [student] : []) : scope === 'shown' ? filtered : students).map((x) => x.id));
+    const ids = new Set(filtered.map((x) => x.id));
     const list = state.students.filter((s) => ids.has(s.id));
     if (!list.length) return;
     setDeciding({ done: 0, total: list.length });
@@ -295,18 +294,8 @@ export default function ReportCardPage() {
         <summary><strong>AI helper</strong> <span>Draft the observed values and attendance, for one learner or many at once</span></summary>
         {!total ? <p className="muted">This is available after you upload an SF9 file.</p> : (
           <div className="sf10-edit-body">
-            <div className="sf10-edit-actions">
-              <div className="select-wrap select-wrap-sm">
-                <select aria-label="Apply to" value={scope} onChange={(e) => setScope(e.target.value as 'one' | 'shown' | 'all')}>
-                  <option value="one">This learner</option>
-                  <option value="shown">All shown ({filtered.length})</option>
-                  <option value="all">Everyone ({total})</option>
-                </select>
-                <Icon name="chevron-down" className="select-chevron" />
-              </div>
-            </div>
             <div className="sf9-ai-block">
-              <div className="sf9-ai-head"><Icon name="sparkles" /><div><strong>Let the AI draft the rest</strong><span>Uses the learners chosen above and only fills what is still empty. Draft only: review it before printing.</span></div></div>
+              <div className="sf9-ai-head"><Icon name="sparkles" /><div><strong>Let the AI draft the rest</strong><span>Uses the learners shown in the list and only fills what is still empty. Draft only: review it before printing.</span></div></div>
               <div className="sf9-ai-grid">
               <div className="sf9-ai-item"><button type="button" className={`btn btn-secondary btn-sm btn-ai${deciding ? ' working' : ''}`} disabled={Boolean(deciding) || !decideCount} aria-busy={Boolean(deciding)} style={deciding ? ({ '--ai-progress': `${percent}%` } as React.CSSProperties) : undefined} onClick={() => void decideValues()}
                 title="The AI drafts the observed values (AO, SO, RO, NO) from each learner's grades. Attendance is not changed.">
