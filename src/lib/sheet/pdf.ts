@@ -38,13 +38,25 @@ function drawPage(doc: jsPDF, kind: PdfKind, job: SheetJob, from: number, to: nu
   const setup = PAGE_SETUP[kind];
   const g = pageGeometry(job.template, job.bindings, from, to, job.cols);
   const availW = (setup.width - setup.left - setup.right) * 72, availH = (setup.height - setup.top - setup.bottom) * 72;
-  // "Fit to width" like Excel, but never let the page run off the bottom.
-  const scale = Math.min(availW / g.width, availH / g.height);
-  // Place what is drawn (borders, fills, pictures), not the blank margin columns of the sheet: centred, or pushed to the right so the spare space is all on the left (the punched side).
+  // What is drawn (borders, fills, pictures), not the blank margin columns of the sheet.
   const xsDrawn = [...g.lines.flatMap((l) => [l.x1, l.x2]), ...g.images.flatMap((im) => [im.x, im.x + im.w]), ...g.cells.flatMap((p) => (job.template.styles[p.cell.s].bg ? [p.x, p.x + p.w] : []))];
   const minX = xsDrawn.length ? Math.min(...xsDrawn) : 0, maxX = xsDrawn.length ? Math.max(...xsDrawn) : g.width;
-  const spare = availW - (maxX - minX) * scale;
-  const ox = setup.left * 72 + (setup.gutter === 'left' ? spare : spare / 2) - minX * scale, oy = setup.top * 72;
+  let scale: number, ox: number;
+  if (kind === 'sf9' && job.template.cols.length > 19) {
+    // The SF9 is folded in two: the two halves of the form sit either side of the empty column between them, and that gap is put exactly on the middle of the page, so the fold never cuts through the writing.
+    const colX = (i: number) => job.template.cols.slice(0, i).reduce((sum, w) => sum + w, 0);
+    const fold = (colX(17) + colX(19)) / 2;
+    const half = Math.max(fold - minX, maxX - fold);
+    scale = Math.min(availW / (2 * half), availH / g.height);
+    ox = setup.left * 72 + availW / 2 - fold * scale;
+  } else {
+    // "Fit to width" like Excel, but never let the page run off the bottom.
+    scale = Math.min(availW / g.width, availH / g.height);
+    // Placed centred, or pushed to the right so the spare space is all on the left (the punched side).
+    const spare = availW - (maxX - minX) * scale;
+    ox = setup.left * 72 + (setup.gutter === 'left' ? spare : spare / 2) - minX * scale;
+  }
+  const oy = setup.top * 72;
 
   g.cells.forEach(({ cell, x, y, w, h }) => {
     const bg = job.template.styles[cell.s].bg;
