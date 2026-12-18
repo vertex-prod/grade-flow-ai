@@ -41,3 +41,24 @@
   .rank-table .c-sem { display: none; }
   .rank-table thead th, .rank-table tbody th, .rank-table tbody td { padding-left: 10px; padding-right: 10px; }
 }
+
+/* The learner's information (opened from the name). */
+.rank-link { padding: 0; background: none; border: 0; font: inherit; text-align: left; cursor: pointer; }
+.rank-link:hover, .rank-link:focus-visible { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+.modal:has(.rank-profile) { width: min(720px, 94vw); max-width: none; }
+.rank-profile { display: grid; gap: 14px; max-height: 66vh; overflow: auto; padding-right: 4px; }
+.rank-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 16px; margin: 0; }
+.rank-facts dt { color: var(--muted-light); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.rank-facts dd { margin: 2px 0 0; color: var(--navy); font-size: 13px; font-weight: 600; word-break: break-word; }
+.rank-summary { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.rank-summary > div { padding: 10px 12px; background: var(--surface-soft); border-radius: 8px; }
+.rank-summary span { display: block; color: var(--muted-light); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.rank-summary strong { display: block; margin-top: 3px; color: var(--navy); font-size: 17px; font-variant-numeric: tabular-nums; }
+.rank-profile h3 { margin: 0 0 6px; color: var(--navy); font-size: 13px; }
+.rank-grades { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.rank-grades th, .rank-grades td { padding: 6px 10px; border-bottom: 1px solid var(--border); text-align: center; font-variant-numeric: tabular-nums; }
+.rank-grades thead th { color: var(--muted); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
+.rank-grades th:first-child, .rank-grades tbody th { text-align: left; font-weight: 400; }
+.rank-grades td.low { color: var(--error); }
+.rank-attendance { margin: 0; color: var(--muted); font-size: 12.5px; }
+@media (max-width: 600px) { .rank-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rank-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

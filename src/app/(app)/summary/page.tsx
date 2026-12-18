@@ -4,12 +4,72 @@
 
 import { useMemo, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
+import { useUi } from '@/components/layout/Providers';
+import { PASSING_GRADE, subjectsFor } from '@/lib/domain/curriculum';
 import { failedSubjects } from '@/lib/sf9/quality';
 import { computeRanks, semesterAverage } from '@/lib/domain/grading';
 import { useAppState } from '@/lib/state/store';
+import type { Student } from '@/lib/domain/types';
+
+interface Row { student: Student; rank: number | null; first: number | null; second: number | null; general: number | null; status: string }
+
+const grade = (v: unknown) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+const total = (map: Record<string, number | null | undefined> | undefined) => Object.values(map ?? {}).reduce<number>((sum, v) => sum + (Number.isInteger(v) ? (v as number) : 0), 0);
+
+/** What the learner's name opens: who they are, how they rank, and every grade of the year. */
+function Profile({ row, of }: { row: Row; of: number }) {
+  const { student: s } = row;
+  const subjects = subjectsFor(s.strand);
+  const a = s.attendance;
+  const days = total(a?.schoolDays), present = total(a?.months), absent = total(a?.absent);
+  const fact = (label: string, value: string | number | null | undefined) => <div key={label}><dt>{label}</dt><dd>{value === null || value === undefined || value === '' ? '—' : value}</dd></div>;
+  return (
+    <div className="rank-profile">
+      <dl className="rank-facts">
+        {fact('LRN', s.lrn)}{fact('Strand', s.strand)}{fact('Section', s.section)}{fact('Age', s.age)}{fact('Sex', s.sex)}{fact('Adviser', s.adviser)}
+      </dl>
+      <div className="rank-summary">
+        <div><span>Rank</span><strong>{row.rank === null ? '—' : `${row.rank} of ${of}`}</strong></div>
+        <div><span>Sem 1</span><strong>{row.first ?? '—'}</strong></div>
+        <div><span>Sem 2</span><strong>{row.second ?? '—'}</strong></div>
+        <div><span>General average</span><strong>{row.general ?? '—'}</strong></div>
+        <div><span>Remarks</span><strong><span className={`pill ${row.status === 'Passed' ? 'pill-green' : row.status === 'Failed' ? 'pill-red' : 'pill-amber'}`}>{row.status}</span></strong></div>
+      </div>
+      {(['first', 'second'] as const).map((sem) => {
+        const list = subjects.filter((x) => x.semester === sem);
+        if (!list.length) return null;
+        const [q1, q2] = list[0].quarters;
+        const labels = sem === 'first' ? ['Q1', 'Q2'] : ['Q3', 'Q4'];
+        return (
+          <section key={sem}>
+            <h3>{sem === 'first' ? 'First semester' : 'Second semester'}</h3>
+            <table className="rank-grades">
+              <thead><tr><th scope="col">Subject</th><th scope="col">{labels[0]}</th><th scope="col">{labels[1]}</th><th scope="col">Final</th></tr></thead>
+              <tbody>
+                {list.map((sub) => {
+                  const g = s.grades[sub.key] ?? {};
+                  const final = grade((g as Record<string, unknown>).final);
+                  return (
+                    <tr key={sub.key}>
+                      <th scope="row">{sub.name}</th>
+                      <td>{grade((g as Record<string, unknown>)[q1]) ?? '—'}</td><td>{grade((g as Record<string, unknown>)[q2]) ?? '—'}</td>
+                      <td className={final !== null && final < PASSING_GRADE ? 'low' : ''}><strong>{final ?? '—'}</strong></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </section>
+        );
+      })}
+      {days > 0 && <p className="rank-attendance">Attendance: {days} school days · {present} present · {absent} absent</p>}
+    </div>
+  );
+}
 
 export default function SummaryPage() {
   const state = useAppState();
+  const { openModal } = useUi();
   const [strand, setStrand] = useState('');
   const [section, setSection] = useState('');
   const [query, setQuery] = useState('');
@@ -98,7 +158,7 @@ export default function SummaryPage() {
                 <tr key={r.student.id}>
                   <td className="c-rank"><span className={`rank-badge${medal(r.rank)}`}>{r.rank === null ? '—' : r.rank}</span></td>
                   <th scope="row" className="c-learner">
-                    <span className="rank-name">{r.student.name}</span>
+                    <button type="button" className="rank-name rank-link" title="See this learner's information" onClick={() => openModal({ title: r.student.name, body: <Profile row={r} of={ranked.length} />, hideCancel: true, confirmLabel: 'Close', tone: 'primary' })}>{r.student.name}</button>
                     <span className="rank-sub">{[r.student.lrn, r.student.strand, r.student.section].filter(Boolean).join(' · ')}</span>
                   </th>
                   <td className="c-num c-sem">{fmt(r.first)}</td>
