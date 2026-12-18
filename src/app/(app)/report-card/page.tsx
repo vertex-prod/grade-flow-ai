@@ -47,7 +47,7 @@ export default function ReportCardPage() {
   const metas = useMemo(() => new Map(students.map((s) => [s.id, learnerMeta(s, state)])), [students, state]);
   const issuesBy = useMemo(() => new Map(students.map((s) => [s.id, sf9Issues(s, state)])), [students, state]);
   const [scope, setScope] = useState<'one' | 'shown' | 'all'>('shown');
-  const [deciding, setDeciding] = useState<{ done: number; total: number; what: 'values' | 'attendance' } | null>(null);
+  const [deciding, setDeciding] = useState<{ done: number; total: number } | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const options = useMemo(() => {
     const uniq = (values: string[]) => [...new Set(values.filter(Boolean))].sort((x, y) => x.localeCompare(y, undefined, { numeric: true }));
@@ -117,24 +117,25 @@ export default function ReportCardPage() {
   }, [deciding?.done, deciding === null]); // eslint-disable-line react-hooks/exhaustive-deps
   const percent = deciding ? Math.min(99, Math.round((Math.min(deciding.total, deciding.done + creep) / deciding.total) * 100)) : 0;
   const decideCount = (scope === 'one' ? (student ? 1 : 0) : scope === 'shown' ? filtered.length : total);
-  async function decideValues(what: 'values' | 'attendance') {
+  /** The one request to the AI returns the observed values and the attendance together, so both are decided at the same time. */
+  async function decideValues() {
     const ids = new Set((scope === 'one' ? (student ? [student] : []) : scope === 'shown' ? filtered : students).map((x) => x.id));
     const list = state.students.filter((s) => ids.has(s.id));
     if (!list.length) return;
-    setDeciding({ done: 0, total: list.length, what });
+    setDeciding({ done: 0, total: list.length });
     try {
-      const { values, absences, error } = await askObservedValues(list, (done, all) => setDeciding({ done, total: all, what }));
+      const { values, absences, error } = await askObservedValues(list, (done, all) => setDeciding({ done, total: all }));
       // Read the state again: the teacher may have kept editing while the AI worked.
-      const first = what === 'values' ? applyObservedValues(getState().students, values, false) : { students: getState().students, changed: 0 };
-      const second = what === 'attendance' ? applyAttendance(first.students, absences, false) : { students: first.students, changed: 0 };
-      const result = { students: second.students, changed: first.changed + second.changed };
-      const label = what === 'values' ? 'observed values' : 'attendance';
+      const first = applyObservedValues(getState().students, values, false);
+      const second = applyAttendance(first.students, absences, false);
+      const result = { students: second.students, changed: Math.max(first.changed, second.changed) };
+      const label = 'observed values and attendance';
       setState({ students: result.students });
       const asked = list.length;
       if (error) toast(`The AI filled the ${label} of ${result.changed} of ${asked} learners, then stopped. ${error.message} Press the button again to finish the rest.`, result.changed ? 'info' : 'error');
       else toast(result.changed ? `The AI filled the ${label} of ${result.changed} learner${result.changed === 1 ? '' : 's'}. Please review them in Edit back.` : `Nothing to change. The ${label} are already filled in.`, result.changed ? 'success' : 'info');
     } catch (error) {
-      toast(`The AI could not decide the ${what === 'values' ? 'observed values' : 'attendance'}. ${(error as Error).message}`, 'error');
+      toast(`The AI could not decide the observed values and attendance. ${(error as Error).message}`, 'error');
     } finally { setDeciding(null); }
   }
 
@@ -274,15 +275,15 @@ export default function ReportCardPage() {
             <div className="sf9-ai-block">
               <div className="sf9-ai-head"><Icon name="sparkles" /><div><strong>Let the AI draft the rest</strong><span>Uses the learners chosen above and only fills what is still empty. Draft only: review it before printing.</span></div></div>
               <div className="sf9-ai-grid">
-              <div className="sf9-ai-item"><button type="button" className={`btn btn-secondary btn-sm btn-ai${deciding?.what === 'values' ? ' working' : ''}`} disabled={Boolean(deciding) || !decideCount} aria-busy={deciding?.what === 'values'} style={deciding?.what === 'values' ? ({ '--ai-progress': `${percent}%` } as React.CSSProperties) : undefined} onClick={() => void decideValues('values')}
+              <div className="sf9-ai-item"><button type="button" className={`btn btn-secondary btn-sm btn-ai${deciding ? ' working' : ''}`} disabled={Boolean(deciding) || !decideCount} aria-busy={Boolean(deciding)} style={deciding ? ({ '--ai-progress': `${percent}%` } as React.CSSProperties) : undefined} onClick={() => void decideValues()}
                 title="The AI drafts the observed values (AO, SO, RO, NO) from each learner's grades. Attendance is not changed.">
                 <Icon name="sparkles" className="ai-sparkle" />
-                {deciding?.what === 'values' ? <span>The AI is deciding · <strong className="ai-percent">{percent}%</strong>{deciding.total > 1 ? ` (${deciding.done} of ${deciding.total})` : ''}</span> : `Decide observed values with AI (${decideCount})`}
+                {deciding ? <span>The AI is deciding · <strong className="ai-percent">{percent}%</strong>{deciding.total > 1 ? ` (${deciding.done} of ${deciding.total})` : ''}</span> : `Decide observed values with AI (${decideCount})`}
               </button><small>Observed values (AO, SO, RO, NO) for every quarter, based on grades.</small></div>
-              <div className="sf9-ai-item"><button type="button" className={`btn btn-secondary btn-sm btn-ai${deciding?.what === 'attendance' ? ' working' : ''}`} disabled={Boolean(deciding) || !decideCount} aria-busy={deciding?.what === 'attendance'} style={deciding?.what === 'attendance' ? ({ '--ai-progress': `${percent}%` } as React.CSSProperties) : undefined} onClick={() => void decideValues('attendance')}
+              <div className="sf9-ai-item"><button type="button" className={`btn btn-secondary btn-sm btn-ai${deciding ? ' working' : ''}`} disabled={Boolean(deciding) || !decideCount} aria-busy={Boolean(deciding)} style={deciding ? ({ '--ai-progress': `${percent}%` } as React.CSSProperties) : undefined} onClick={() => void decideValues()}
                 title="The AI drafts the monthly attendance (school days, days present and absent) from each learner's grades. Observed values are not changed.">
                 <Icon name="sparkles" className="ai-sparkle" />
-                {deciding?.what === 'attendance' ? <span>The AI is deciding · <strong className="ai-percent">{percent}%</strong>{deciding.total > 1 ? ` (${deciding.done} of ${deciding.total})` : ''}</span> : `Decide attendance with AI (${decideCount})`}
+                {deciding ? <span>The AI is deciding · <strong className="ai-percent">{percent}%</strong>{deciding.total > 1 ? ` (${deciding.done} of ${deciding.total})` : ''}</span> : `Decide attendance with AI (${decideCount})`}
               </button><small>School days, days present and days absent for every month, based on grades.</small></div>
               </div>
             </div>
