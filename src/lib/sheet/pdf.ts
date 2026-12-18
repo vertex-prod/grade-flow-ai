@@ -23,6 +23,8 @@ export async function buildSheetPdf(kind: PdfKind, jobs: SheetJob[], images: (st
   const setup = PAGE_SETUP[kind];
   const doc = new PDF({ orientation: setup.width > setup.height ? 'landscape' : 'portrait', unit: 'pt', format: [setup.width * 72, setup.height * 72], compress: true });
   doc.setProperties({ title: winAnsi(title), creator: 'GradeFlow AI' });
+  // Ask the viewer to print at the real size on the paper the PDF is made for (Folio for the SF10, Letter for the SF9), not shrunk to fit a different paper.
+  doc.viewerPreferences({ PrintScaling: 'None', PickTrayByPDFSize: true });
   let first = true;
   for (const job of jobs) {
     for (const [from, to] of job.pages) {
