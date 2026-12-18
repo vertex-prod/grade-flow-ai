@@ -79,7 +79,10 @@ export async function buildXlsx(kind: PdfKind, sheets: XlsxSheet[], images: (Uin
       const key = `${si}|${styleIdx}|${b.join(',')}|${size ?? ''}|${oneLine ? 1 : 0}`; // each sheet has its own list of styles
       const hit = xfCache.get(key); if (hit !== undefined) return hit;
       const s = t.styles[styleIdx];
-      const font = index(fonts, `<font>${s.b ? '<b/>' : ''}${s.i ? '<i/>' : ''}${s.u ? '<u/>' : ''}<sz val="${size ?? s.fs}"/>${s.col ? `<color rgb="FF${s.col}"/>` : ''}<name val="${esc(s.fn)}"/></font>`);
+      // Arial Narrow is not on every computer (LibreOffice then shows a wide Arial and the heading runs into the logos): the form is written in Arial at the size that takes the same width, like the PDF.
+      const narrow = s.fn === 'Arial Narrow';
+      const pt = narrow ? Math.round((size ?? s.fs) * ((size ?? s.fs) >= 20 ? 0.78 : 0.86) * 2) / 2 : size ?? s.fs; // the big title a little smaller still, so it stays clear of the DepEd logo
+      const font = index(fonts, `<font>${s.b ? '<b/>' : ''}${s.i ? '<i/>' : ''}${s.u ? '<u/>' : ''}<sz val="${pt}"/>${s.col ? `<color rgb="FF${s.col}"/>` : ''}<name val="${esc(narrow ? 'Arial' : s.fn)}"/></font>`);
       const fill = s.bg ? index(fills, `<fill><patternFill patternType="solid"><fgColor rgb="FF${s.bg}"/><bgColor indexed="64"/></patternFill></fill>`) : 0;
       const side = (tag: string, w: number) => (w ? `<${tag} style="${borderStyle(w)}"><color rgb="FF000000"/></${tag}>` : `<${tag}/>`);
       const border = index(borders, `<border>${side('left', b[3])}${side('right', b[1])}${side('top', b[0])}${side('bottom', b[2])}<diagonal/></border>`);
