@@ -26,7 +26,7 @@ const SLIDES: { eyebrow: string; title: string; text: string; art: ReactNode }[]
           <span className="ob-badge ob-green"><Icon name="file-sheet" /></span>
           <div><b>Grade 12 · ABM.xlsx</b><small>133 learners found</small><div className="ob-progress"><i /></div></div>
         </div>
-        <div className="ob-card ob-c ob-chip"><Icon name="sparkles" /> AI matched the columns</div>
+        <div className="ob-card ob-c ob-chip"><Icon name="check-circle" /> Columns matched automatically</div>
       </>
     )
   },

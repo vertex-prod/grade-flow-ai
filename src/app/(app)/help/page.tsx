@@ -68,7 +68,7 @@ export default function HelpPage() {
         <Icon name="shield-check" className="info-card-icon" />
         <div>
           <h3>Your student data stays private</h3>
-          <p>The uploaded file is sent to the AI service you configured only to work out its column layout. Missing grades are never invented. Use fictional data with free AI tiers.</p>
+          <p>Uploaded SF9 and SF10 files are read by code only on this server — learner names, LRNs, and grades are never sent to an AI service. Only optional observed-value and attendance drafting sends anonymous class grade summaries when you request it.</p>
         </div>
       </div>
       <div className="page-actions">

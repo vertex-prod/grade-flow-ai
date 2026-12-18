@@ -1,6 +1,6 @@
 'use client';
 
-/** Step 1. Upload the SF9 class grade sheet and/or the SF10 file, watch the AI read it, then continue to the reports. */
+/** Step 1. Upload the SF9 class grade sheet and/or the SF10 file, then continue to the reports. */
 
 import { useRef, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';

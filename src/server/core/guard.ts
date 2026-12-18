@@ -1,6 +1,6 @@
 /**
- * Spend and abuse protection for the AI endpoints.
- * - Optional access code (APP_ACCESS_CODE) so nobody else can use your key through this server.
+ * Spend and abuse protection for server endpoints.
+ * - Optional access code (APP_ACCESS_CODE) so nobody else can use your server/AI key.
  * - Per-visitor rate limit (sliding window) and a global daily cap on AI calls.
  * Everything is in memory and configurable with environment variables.
  */
@@ -16,9 +16,7 @@ const int = (name: string, fallback: number) => {
 export const limits = () => ({
   rateLimit: int('AI_RATE_LIMIT', 0),
   rateWindow: int('AI_RATE_WINDOW', 600),
-  dailyCap: int('AI_DAILY_CAP', 0),
-  maxSheets: int('AI_MAX_SHEETS', 0),
-  maxSheetChars: int('AI_MAX_SHEET_CHARS', 0)
+  dailyCap: int('AI_DAILY_CAP', 0)
 });
 
 export class HttpError extends Error {
@@ -98,11 +96,11 @@ export async function requireUser(request: Request): Promise<void> {
   if (!isAllowed(data.user.email)) throw new HttpError(403, 'This account is not allowed to use this app.');
 }
 
-/** Throws HttpError when the request must not reach the AI (the access code and the rate limits; who is asking is checked by requireUser). */
+/** Throws HttpError when the request is blocked by access code or rate limits (who is asking is checked by requireUser). */
 export function guard(request: Request) {
   const code = process.env.APP_ACCESS_CODE ?? '';
   if (code && !safeEqual(request.headers.get('x-access-code') ?? '', code)) {
-    throw new HttpError(401, 'An access code is required to use the AI import.');
+    throw new HttpError(401, 'An access code is required to use this app.');
   }
   limiter.checkIp(clientIp(request));
 }

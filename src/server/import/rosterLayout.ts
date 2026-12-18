@@ -1,9 +1,7 @@
 /**
  * Reads the layout of a school grading workbook ("roster mode") with plain code, no AI.
  * Learners are rows; each subject is a block of Q1 / Q2 / FINAL columns with the subject name and
- * grade level written above it. Because every column is found from the header text itself, a sheet with
- * hundreds of columns is mapped exactly, and nothing depends on a model counting column letters.
- * Returns null when the headers are not recognised; the caller then falls back to the AI mapping.
+ * grade level written above it. Returns null when the headers are not recognised.
  */
 import { colLetter, type Grid } from '@/server/import/extract';
 
@@ -122,6 +120,6 @@ export function detectRosterLayout(grid: Grid): Raw | null {
   }
   if (first < 0) return null;
 
-  warnings.unshift(`Read ${subjects.length} subject blocks and the learner columns directly from the header rows (no AI needed).`);
+  warnings.unshift(`Read ${subjects.length} subject blocks and the learner columns directly from the header rows.`);
   return { first_data_row: first + 1, learner, subjects, class_details: {}, warnings };
 }

@@ -36,7 +36,7 @@ const APPLIED = new Set(['research_daily_life', 'filipino_larang', 'eapp', 'entr
 const EMPTY_REMEDIAL: Sf10Remedial = { from: '', to: '', school: '', schoolId: '', teacher: '', rows: [] };
 const cell = (v: unknown) => (v !== undefined && v !== null && v !== '' && !Number.isNaN(Number(v)) ? String(v) : '');
 
-/** One normal form for both sources: an AI-read SF10 or grades built from the class roster. */
+/** One normal form for both sources: an uploaded SF10 or grades built from the class roster. */
 export function recordFor(student: Student, state: AppState): Sf10Rec {
   const n = nameParts(student);
   const base = { last: n.last, first: n.first, middle: n.middle, lrn: student.lrn || '', sex: student.sex || '' };

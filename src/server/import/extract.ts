@@ -7,11 +7,24 @@ export const MAX_COLS = 1000; // safety cap only; grade sheets can run past colu
 
 export class ExtractError extends Error {}
 
-export interface Grid { rows: unknown[][]; sheet: string; skippedSheets: string[] }
+export interface Grid {
+  rows: unknown[][];
+  /** 1-based raw spreadsheet row number for each row in `rows`. */
+  rowNumbers?: number[];
+  sheet: string;
+  skippedSheets: string[];
+}
 
 function clean(value: unknown): unknown {
   if (value === null || value === undefined) return '';
-  if (value instanceof Date) return value.toISOString().slice(0, 10);
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) return '';
+    // SheetJS adjusts cellDates to local midnight, so local getters preserve the printed calendar day in every timezone.
+    const y = value.getFullYear();
+    const m = String(value.getMonth() + 1).padStart(2, '0');
+    const d = String(value.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
   if (typeof value === 'number' && Number.isInteger(value)) return value;
   if (typeof value === 'string') return value.trim();
   return value;
@@ -19,14 +32,21 @@ function clean(value: unknown): unknown {
 
 const has = (c: unknown) => String(c).trim() !== '';
 
-function trim(rows: unknown[][]): unknown[][] {
-  const cleaned = rows.slice(0, MAX_ROWS).map((r) => r.slice(0, MAX_COLS).map(clean)).filter((r) => r.some(has));
-  const width = cleaned.reduce((w, r) => {
+function trim(rows: unknown[][], startRow = 1): { rows: unknown[][]; rowNumbers: number[] } {
+  const kept: { row: unknown[]; rowNumber: number }[] = [];
+  rows.slice(0, MAX_ROWS).forEach((r, i) => {
+    const cleaned = r.slice(0, MAX_COLS).map(clean);
+    if (cleaned.some(has)) kept.push({ row: cleaned, rowNumber: startRow + i });
+  });
+  const width = kept.reduce((w, { row }) => {
     let last = -1;
-    r.forEach((c, i) => { if (has(c)) last = i; });
+    row.forEach((c, i) => { if (has(c)) last = i; });
     return Math.max(w, last + 1);
   }, 0);
-  return cleaned.map((r) => (r.length < width ? [...r, ...Array(width - r.length).fill('')] : r.slice(0, width)));
+  return {
+    rows: kept.map(({ row }) => (row.length < width ? [...row, ...Array(width - row.length).fill('')] : row.slice(0, width))),
+    rowNumbers: kept.map((k) => k.rowNumber)
+  };
 }
 
 const nonEmpty = (rows: unknown[][]) => rows.reduce((n, r) => n + r.filter(has).length, 0);
@@ -61,17 +81,21 @@ function workbookSheets(buffer: Buffer): Grid[] {
   } catch (error) {
     throw new ExtractError(`Could not open the Excel file: ${(error as Error).message}`);
   }
-  return wb.SheetNames.map((name: string) => ({
-    rows: trim(XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: '' }) as unknown[][]),
-    sheet: name, skippedSheets: []
-  }));
+  return wb.SheetNames.map((name: string) => {
+    const ws = wb.Sheets[name];
+    const ref = (ws as { '!ref'?: string })?.['!ref'];
+    const startRow = ref ? XLSX.utils.decode_range(ref).s.r + 1 : 1;
+    const { rows, rowNumbers } = trim(XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' }) as unknown[][], startRow);
+    return { rows, rowNumbers, sheet: name, skippedSheets: [] };
+  });
 }
 
 export function readSheets(filename: string, data: Buffer, limit = 1000): Grid[] {
   const ext = extOf(filename);
   let grids: Grid[];
   if (ext === 'csv') {
-    grids = [{ rows: trim(parseCsv(data.toString('utf-8').replace(/^﻿/, ''))), sheet: 'csv', skippedSheets: [] }];
+    const { rows, rowNumbers } = trim(parseCsv(data.toString('utf-8').replace(/^\uFEFF/, '')), 1);
+    grids = [{ rows, rowNumbers, sheet: 'csv', skippedSheets: [] }];
   } else if (ext === 'xlsx' || ext === 'xls') {
     grids = workbookSheets(data);
   } else {
@@ -102,36 +126,6 @@ export function colLetter(index: number): string {
   let out = '', n = index + 1;
   while (n) { const rem = (n - 1) % 26; out = String.fromCharCode(65 + rem) + out; n = Math.floor((n - 1) / 26); }
   return out;
-}
-
-/** Top rows as a tab-separated table with row/column indexes the model can cite. */
-export function previewText(grid: Grid, limit = 15): string {
-  const width = grid.rows.length ? grid.rows[0].length : 0;
-  const lines = ['row\\col\t' + Array.from({ length: width }, (_, i) => `${i}(${colLetter(i)})`).join('\t')];
-  grid.rows.slice(0, limit).forEach((row, r) => {
-    lines.push(`${r}\t` + row.map((c) => String(c).replace(/[\t\n]/g, ' ').slice(0, 60)).join('\t'));
-  });
-  return lines.join('\n');
-}
-
-/** The first rows with each cell's full text (no column indexes): where school, section, adviser and school year are written. */
-export function titleText(grid: Grid, rows = 12): string {
-  const lines: string[] = [];
-  grid.rows.slice(0, rows).forEach((row, r) => {
-    const cells = row.map((c) => String(c ?? '').replace(/\s+/g, ' ').trim().slice(0, 200)).filter(Boolean);
-    if (cells.length && cells.length <= 8) lines.push(`${r}: ${cells.join(' | ')}`); // wide rows are the grade header, not a title
-  });
-  return lines.join('\n') || '(none)';
-}
-
-/** Whole sheet as compact text: one line per row with 'colLetter=value' for non-empty cells. */
-export function fullText(grid: Grid): string {
-  const lines: string[] = [];
-  grid.rows.forEach((row, r) => {
-    const cells = row.map((c, i) => (has(c) ? `${colLetter(i)}=${String(c).replace(/\n/g, ' ').trim().slice(0, 160)}` : '')).filter(Boolean);
-    if (cells.length) lines.push(`${r + 1}: ${cells.join(' | ')}`);
-  });
-  return lines.join('\n');
 }
 
 /** First picture embedded in an .xlsx (usually the school logo) as a data URL, or ''. */

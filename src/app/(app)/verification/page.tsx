@@ -207,7 +207,7 @@ export default function VerificationPage() {
 
       {ai && (
         <details className="card ai-notes" open={ai.warnings.length > 0}>
-          <summary><strong>How AI read your file</strong> <span>· {ai.mapping.length} columns mapped{ai.warnings.length ? ` · ${ai.warnings.length} to check` : ''}</span></summary>
+          <summary><strong>How your file was read</strong> <span>· {ai.mapping.length} columns mapped{ai.warnings.length ? ` · ${ai.warnings.length} to check` : ''}</span></summary>
           <div className="ai-notes-body">
             <p className="muted">Check that each source column landed in the right field. Grades are copied from your file, never generated.</p>
             <ul className="ai-warnings">{ai.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>
@@ -223,7 +223,7 @@ export default function VerificationPage() {
         <article className="card stat-card compact"><div className="stat-label"><span>Students found</span><Icon name="users" /></div><strong>{total}</strong></article>
         <article className="card stat-card compact"><div className="stat-label"><span>Students approved</span><Icon name="check" /></div><strong>{approvedCount(students)}<span className="stat-total"> / {total}</span></strong></article>
         <article className="card stat-card compact"><div className="stat-label"><span>Missing grades</span><Icon name="pencil" /></div><strong>{missing}</strong></article>
-        <article className="card stat-card compact"><div className="stat-label"><span>AI comments included</span><Icon name="message" /></div><strong>{reviewedCommentCount(students)}<span className="stat-total"> / {total}</span></strong></article>
+        <article className="card stat-card compact"><div className="stat-label"><span>Comments included</span><Icon name="message" /></div><strong>{reviewedCommentCount(students)}<span className="stat-total"> / {total}</span></strong></article>
       </div>
 
       <div className="card verify-progress">

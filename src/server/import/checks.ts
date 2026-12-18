@@ -1,7 +1,6 @@
 /**
- * Code-side checks run after the AI has mapped the columns. The model only points at columns; these
- * checks look at the real cells under each mapped column, so a wrong mapping is reported instead of
- * silently producing wrong report cards.
+ * Code-side accuracy checks run on mapped spreadsheet columns.
+ * Inspects the cells under each mapped column so unexpected values are reported as warnings.
  */
 import type { Grid } from '@/server/import/extract';
 

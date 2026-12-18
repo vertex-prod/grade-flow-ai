@@ -28,7 +28,7 @@ export function Reading({ fileName, kind }: { fileName: string; kind: 'sf9' | 's
         if (t >= 100) return Math.min(100, d + Math.max(2, Math.ceil((100 - d) / 4)));
         if (d < t) return Math.min(t, d + Math.max(1, Math.ceil((t - d) / 6)));
         slow += 40;
-        if (d < Math.min(99, t + 12) && slow >= 600) { slow = 0; return d + 1; } // waiting on the AI: keep moving, slowly
+        if (d < Math.min(99, t + 12) && slow >= 600) { slow = 0; return d + 1; } // still reading: keep moving, slowly
         return d;
       });
     }, 40);

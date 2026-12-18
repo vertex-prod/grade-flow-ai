@@ -11,7 +11,7 @@ Grade_flow_AI/
       api/                BACKEND entry points (thin): import, import-sf10, observed-values, health
     components/           FRONTEND UI: layout/, report/ (SF9, SF10 sheets), ui/
     lib/                  FRONTEND logic: domain/, state/, sf9/, sf10/, pdf/
-    server/               BACKEND logic (never imported by the browser): core/ (llm, guard, http, stream), import/, observed/
+    server/               BACKEND logic (never imported by the browser): core/ (llm, guard, http, stream), import/ (code-only SF9/SF10 readers), observed/ (AI observed-value & attendance drafting)
     styles/               CSS, one file per area (globals.css only imports them, in order)
     vendor/               bundled third-party code
   public/assets/          images and logos

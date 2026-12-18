@@ -14,7 +14,7 @@
 | Grade rules (pass mark, averages, ranks) | `src/lib/domain/grading.ts` |
 | Subjects per strand, months, core values | `src/lib/domain/curriculum.ts` |
 | What is flagged as "needs checking" | `src/lib/sf9/quality.ts` / `src/lib/sf10/quality.ts` |
-| How the AI reads a file | `src/server/import/` (see `docs/AI_IMPORT.md`) |
+| How uploaded files are read (code only) | `src/server/import/` (see `docs/AI_IMPORT.md`) |
 | Which AI provider and key is used | `src/server/core/llm.ts` (see `docs/ENV.md`) |
 | Access code, rate limits | `src/server/core/guard.ts` |
 | Colours, spacing, one area's look | `src/styles/` (one file per area, see below) |

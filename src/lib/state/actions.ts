@@ -56,12 +56,12 @@ function send(url: string, body: FormData, timeoutMs: number, token: string | nu
   });
 }
 
-/** POST to an AI endpoint. If the server asks for an access code (401), ask once and retry. */
+/** POST to a protected endpoint. If the server asks for an access code (401), ask once and retry. */
 async function post(url: string, make: () => FormData, timeoutMs: number) {
   const token = await getAccessToken();
   let res = await send(url, make(), timeoutMs, token);
   if (res.status === 401 && /access code/i.test(res.text)) {
-    const entered = window.prompt('Enter the access code to use the AI import:');
+    const entered = window.prompt('Enter the access code to continue:');
     if (entered) {
       window.sessionStorage.setItem('gf-access-code', entered);
       res = await send(url, make(), timeoutMs, token);
@@ -80,7 +80,7 @@ export function explainError(raw: string): string {
   const say = (advice: string) => `${advice}\nDetails: ${text}`;
   if (/quota|rate limit|too many requests|daily limit/i.test(text)) return say('The AI is busy right now (its free limit was reached). Wait about a minute, then press Try again.');
   if (/rejected the key|api key|AI_API_KEY|No AI key/i.test(text)) return say('The AI is not set up correctly on this server. Ask the person who installed GradeFlow to check the AI key.');
-  if (/took too long|timed out|timeout/i.test(text)) return say('The AI took too long to answer. Press Try again, or upload a smaller file (one class at a time).');
+  if (/took too long|timed out|timeout/i.test(text)) return say('Reading the file took too long. Press Try again, or upload a smaller file (one class at a time).');
   if (/not reachable|could not reach/i.test(text)) return say('GradeFlow could not reach the server. Check your internet connection, then press Try again.');
   if (/cut off|too long for this model/i.test(text)) return say('This file is too big for the AI to read in one go. Split it into smaller files and upload them one at a time.');
   if (/access code/i.test(text)) return say('The access code was missing or wrong. Press Try again and enter the code you were given.');
@@ -97,7 +97,7 @@ async function callApi<T>(url: string, file: File, extra: Record<string, string>
   };
   const res = await post(url, make, timeoutMs);
   if (res.cancelled) return { cancelled: true };
-  if (res.aborted) return { error: explainError('The AI import took too long.') };
+  if (res.aborted) return { error: explainError('Reading the file took too long.') };
   if (!res.status) return { error: explainError('The server is not reachable.') };
   if (res.status !== 200) {
     let detail = `HTTP ${res.status}`;
@@ -134,9 +134,6 @@ interface Sf9Response {
   sheet: string;
   schoolLogo?: string;
   template?: boolean;
-  aiError?: string;
-  /** The file was read by code only (the AI import is off). */
-  codeOnly?: boolean;
   roster?: boolean;
 }
 
@@ -164,7 +161,7 @@ function checkFile(file: File, allowed: string[]): string | null {
   return null;
 }
 
-/** Upload the SF9 class grade sheet: the server reads it with AI (or the built-in template reader). */
+/** Upload the SF9 class grade sheet: the server reads it by code only. */
 export async function importSf9(file: File): Promise<ImportOutcome> {
   const problem = checkFile(file, ['.csv', '.xlsx', '.xls']);
   if (problem) return { ok: false, error: problem, message: 'No class grade files were added.', type: 'error' };
@@ -186,10 +183,10 @@ export async function importSf9(file: File): Promise<ImportOutcome> {
   });
   const details: Record<string, string> = { ...data.classDetails, ...(data.schoolLogo ? { schoolLogo: data.schoolLogo } : {}) };
   const missing = missingGradeCells(students).length;
-  const ai = data.template || data.roster ? null : { mapping: data.mapping, warnings: data.warnings, sheet: data.sheet };
+  const ai = data.mapping?.length || data.warnings?.length ? { mapping: data.mapping ?? [], warnings: data.warnings ?? [], sheet: data.sheet } : null;
   const upload: UploadInfo = {
     name: file.name, size: file.size, rows: students.length, type: 'class', parsedAt: new Date(),
-    mode: data.template || data.roster ? 'class-workbook' : 'ai-import', files: [file.name], classDetails: details, ai
+    mode: 'class-workbook', files: [file.name], classDetails: details, ai
   };
 
   setState((s) => {
@@ -215,14 +212,14 @@ export async function importSf9(file: File): Promise<ImportOutcome> {
     };
   });
 
-  const aiNote = data.roster
+  const readNote = data.roster
     ? ` From ${new Set(students.map((x) => x.section)).size} sections.`
-    : data.template
-    ? (data.codeOnly ? '' : ` AI import unavailable${data.aiError ? ` (${data.aiError})` : ''}; used the standard template reader.`)
-    : ` AI mapped ${data.mapping.length} columns${data.warnings.length ? ` (${data.warnings.length} note${data.warnings.length === 1 ? '' : 's'} to check).` : '.'}`;
+    : data.mapping?.length
+    ? ` Mapped ${data.mapping.length} columns${data.warnings?.length ? ` (${data.warnings.length} note${data.warnings.length === 1 ? '' : 's'} to check).` : '.'}`
+    : '';
   return {
     ok: true, type: missing || data.counts?.skipped ? 'info' : 'success',
-    message: `SF9 ready: ${students.length} learner${students.length === 1 ? '' : 's'} read.${aiNote} ` +
+    message: `SF9 ready: ${students.length} learner${students.length === 1 ? '' : 's'} read.${readNote} ` +
       (missing ? `${missing} grade${missing === 1 ? '' : 's'} need review.` : 'All grades are complete.')
   };
 }

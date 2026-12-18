@@ -54,12 +54,6 @@ export function slots(): Slot[] {
   return out;
 }
 
-/**
- * Reading the teacher's files is done by code only: no learner data goes to an AI company. The AI reader for other layouts
- * is available only when AI_IMPORT is set to "on" (names, LRNs and birth dates are still hidden from it, see redact.ts).
- */
-export const aiImportEnabled = (): boolean => /^(on|1|true|yes)$/i.test((process.env.AI_IMPORT ?? '').trim());
-
 export function isConfigured(): boolean {
   try {
     return slots().length > 0;
