@@ -4,6 +4,7 @@ import { extractLogo, readSheets } from '@/server/import/extract';
 import { requireUser, guard, HttpError, limiter, limits } from '@/server/core/guard';
 import { readUpload, toResponse } from '@/server/core/http';
 import { streamJob } from '@/server/core/stream';
+import { aiImportEnabled } from '@/server/core/llm';
 import { runImportSf10 } from '@/server/import/sf10';
 import { looksLikeForm, runRosterImport } from '@/server/import/sf10Roster';
 
@@ -46,6 +47,9 @@ export async function POST(request: Request) {
         }
       }
       if (!forms.length) throw new HttpError(422, 'No SF10 forms or learner list with grades were found in this file.');
+      if (!aiImportEnabled()) {
+        throw new HttpError(422, 'This file is made of SF10 forms (one learner per sheet). Files are read by code only, with no AI, so upload the school grading workbook (learners in rows, Q1 / Q2 / FINAL for each subject) instead.');
+      }
       if (cfg.maxSheets && forms.length > cfg.maxSheets) {
         throw new HttpError(422, `This workbook has ${forms.length} SF10 sheets; the AI reads one learner per sheet and the limit is ${cfg.maxSheets}.`);
       }

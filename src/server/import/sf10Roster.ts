@@ -9,6 +9,7 @@ import { gradeColumnWarnings, learnerColumnWarnings, listRows } from '@/server/i
 import { verifyClassDetails } from '@/server/import/details';
 import { detectRosterLayout } from '@/server/import/rosterLayout';
 import { colLetter, type Grid } from '@/server/import/extract';
+import { aiImportEnabled } from '@/server/core/llm';
 import { redactGrid } from '@/server/import/redact';
 import { lrnText, MappingError, type ImportCounts } from '@/server/import/mapper';
 import type { Sf10Semester, Student } from '@/lib/domain/types';
@@ -274,7 +275,9 @@ export async function runRosterImport(grid: Grid, caller?: Caller, spend?: () =>
   // Code first: a header row with Q1 / Q2 / FINAL blocks is read exactly. The AI is only the fallback (or an injected test caller).
   let raw: Record<string, unknown> | null = caller ? null : detectRosterLayout(grid);
   if (raw) emit?.(40, 'Reading the column headers');
-  else {
+  else if (!caller && !aiImportEnabled()) {
+    throw new MappingError(`Sheet "${grid.sheet}": the column headers were not recognised. Files are read by code only (no AI): each subject needs Q1, Q2 and FINAL columns under its name.`, 'file');
+  } else {
     try {
       spend?.();
       emit?.(10, 'Mapping the columns');

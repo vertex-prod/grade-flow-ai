@@ -24,6 +24,11 @@ AI_BASE_URL=
 GROQ_MODEL=
 OPENROUTER_MODEL=
 
+# Reading the teacher's files is done by code only (no AI), so no learner data goes to an AI company. Set to "on" to let the AI also read
+# other layouts (names, LRNs, dates of birth and staff names are still hidden from it). The AI still drafts observed values and attendance
+# from anonymous grade summaries whatever this is set to.
+AI_IMPORT=
+
 # ---- Limits (all OFF by default; 0 = no limit) ----
 # Require this code to use the AI import (set it when others can reach the server)
 APP_ACCESS_CODE=

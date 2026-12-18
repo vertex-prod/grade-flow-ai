@@ -6,6 +6,7 @@ import { readUpload, toResponse } from '@/server/core/http';
 import { streamJob } from '@/server/core/stream';
 import { ALL_SUBJECTS } from '@/lib/domain/curriculum';
 import { cardDefaults, readMasterList } from '@/server/import/masterList';
+import { aiImportEnabled } from '@/server/core/llm';
 import { MappingError, parseSchema, runImport } from '@/server/import/mapper';
 import { readTemplate, TemplateError } from '@/server/import/template';
 
@@ -32,6 +33,18 @@ export async function POST(request: Request) {
         emit(40, section === ALL ? 'Reading every section' : `Reading section ${section}`);
         // The only picture in a school-wide list workbook is a tiny low-resolution seal, so it is not used as the logo.
         return { ...readMasterList(grid, { ...schema, subjects: ALL_SUBJECTS.map((x) => ({ key: x.key, name: x.name, semester: x.semester })) }, section === ALL ? null : section, cardDefaults(readSheets(name, data).filter((g) => g.sheet !== grid.sheet))), roster: true };
+      }
+      // Code only (the default): the school's own list is read above; any other sheet is read by the standard template reader. No AI, no learner data leaves the server.
+      if (!aiImportEnabled()) {
+        emit(30, 'Finding the learners and subjects');
+        try {
+          return { ...readTemplate(grid, schema), template: true, codeOnly: true, schoolLogo: extractLogo(name, data) };
+        } catch (templateError) {
+          if (templateError instanceof TemplateError) {
+            throw new MappingError(`${name}: ${templateError.message} This file is read by code only (no AI), so it must use the school's list or the standard template layout.`, 'file');
+          }
+          throw templateError;
+        }
       }
       limiter.takeCall();
       try {

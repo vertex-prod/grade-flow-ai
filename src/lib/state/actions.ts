@@ -135,6 +135,8 @@ interface Sf9Response {
   schoolLogo?: string;
   template?: boolean;
   aiError?: string;
+  /** The file was read by code only (the AI import is off). */
+  codeOnly?: boolean;
   roster?: boolean;
 }
 
@@ -216,7 +218,7 @@ export async function importSf9(file: File): Promise<ImportOutcome> {
   const aiNote = data.roster
     ? ` From ${new Set(students.map((x) => x.section)).size} sections.`
     : data.template
-    ? ` AI import unavailable${data.aiError ? ` (${data.aiError})` : ''}; used the standard template reader.`
+    ? (data.codeOnly ? '' : ` AI import unavailable${data.aiError ? ` (${data.aiError})` : ''}; used the standard template reader.`)
     : ` AI mapped ${data.mapping.length} columns${data.warnings.length ? ` (${data.warnings.length} note${data.warnings.length === 1 ? '' : 's'} to check).` : '.'}`;
   return {
     ok: true, type: missing || data.counts?.skipped ? 'info' : 'success',

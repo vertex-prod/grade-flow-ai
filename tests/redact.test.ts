@@ -106,3 +106,25 @@ describe('the AI never sees personal data', () => {
     expect(safe.restore({ a: [{ b: `see ${token}` }], c: 3 })).toEqual({ a: [{ b: 'see DELA CRUZ' }], c: 3 });
   });
 });
+
+describe('files are read by code only unless AI_IMPORT is on', () => {
+  it('reads the switch', async () => {
+    const { aiImportEnabled } = await import('@/server/core/llm');
+    const old = process.env.AI_IMPORT;
+    try {
+      delete process.env.AI_IMPORT; expect(aiImportEnabled()).toBe(false);
+      process.env.AI_IMPORT = 'off'; expect(aiImportEnabled()).toBe(false);
+      process.env.AI_IMPORT = 'on'; expect(aiImportEnabled()).toBe(true);
+      process.env.AI_IMPORT = '1'; expect(aiImportEnabled()).toBe(true);
+    } finally { if (old === undefined) delete process.env.AI_IMPORT; else process.env.AI_IMPORT = old; }
+  });
+
+  it('a grading workbook whose headers are not recognised is refused with a clear message, without asking an AI', async () => {
+    const { runRosterImport } = await import('@/server/import/sf10Roster');
+    const { MappingError } = await import('@/server/import/mapper');
+    delete process.env.AI_IMPORT;
+    const grid = readGrid('a.xlsx', workbook([['Name', 'Something'], ['DELA CRUZ, JUAN', 90], ['SANTOS, MARIA', 88]]));
+    await expect(runRosterImport(grid)).rejects.toThrow(MappingError);
+    await expect(runRosterImport(grid)).rejects.toThrow(/read by code only|by code only/);
+  });
+});
