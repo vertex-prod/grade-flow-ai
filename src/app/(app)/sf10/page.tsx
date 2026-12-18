@@ -170,8 +170,8 @@ export default function Sf10Page() {
           <div className="select-wrap select-wrap-sm">
             <select aria-label="Filter by failed grades" value={passing} onChange={(e) => setPassing(e.target.value as 'all' | 'failed' | 'clean')}>
               <option value="all">All learners</option>
-              <option value="failed">With failed grades ({failedCount})</option>
-              <option value="clean">Clean, no failed grades ({cleanCount})</option>
+              <option value="failed">Failed ({failedCount})</option>
+              <option value="clean">Passed ({cleanCount})</option>
             </select>
             <Icon name="chevron-down" className="select-chevron" />
           </div>
@@ -206,7 +206,7 @@ export default function Sf10Page() {
                     <span>{s.name}</span>
                     <em>{[m.strand, m.section].filter(Boolean).join(' · ')}</em>
                   </button>
-                  {(failsBy.get(s.id)?.failed ?? 0) > 0 && <span className="sf10-quality failed" title={`Failed ${failsBy.get(s.id)!.failed} subject${failsBy.get(s.id)!.failed === 1 ? '' : 's'} (final grade below 75)`}><i aria-hidden="true" />{failsBy.get(s.id)!.failed} failed</span>}
+                  {(failsBy.get(s.id)?.failed ?? 0) > 0 && <span className="sf10-quality failed" title={`Failed ${failsBy.get(s.id)!.failed} subject${failsBy.get(s.id)!.failed === 1 ? '' : 's'} (final grade below 75)`}><i aria-hidden="true" />Failed</span>}
                   <span className={`sf10-quality ${list.length ? 'check' : 'ok'}`} title={list.length ? list.map((i) => i.text).join('\n') : 'Complete'}>
                     <i aria-hidden="true" />{list.length ? `${list.length} to check` : 'Complete'}
                   </span>

@@ -207,8 +207,8 @@ export default function ReportCardPage() {
           <div className="select-wrap select-wrap-sm">
             <select aria-label="Filter by failed grades" value={passing} onChange={(e) => setPassing(e.target.value as 'all' | 'failed' | 'clean')}>
               <option value="all">All learners</option>
-              <option value="failed">With failed grades ({failedCount})</option>
-              <option value="clean">Clean, no failed grades ({cleanCount})</option>
+              <option value="failed">Failed ({failedCount})</option>
+              <option value="clean">Passed ({cleanCount})</option>
             </select>
             <Icon name="chevron-down" className="select-chevron" />
           </div>
@@ -244,7 +244,7 @@ export default function ReportCardPage() {
                     <span>{s.name}</span>
                     <em>{[m.strand, m.section].filter(Boolean).join(' · ')}</em>
                   </button>
-                  {(failsBy.get(s.id)?.failed ?? 0) > 0 && <span className="sf10-quality failed" title={`Failed ${failsBy.get(s.id)!.failed} subject${failsBy.get(s.id)!.failed === 1 ? '' : 's'} (final grade below 75)`}><i aria-hidden="true" />{failsBy.get(s.id)!.failed} failed</span>}
+                  {(failsBy.get(s.id)?.failed ?? 0) > 0 && <span className="sf10-quality failed" title={`Failed ${failsBy.get(s.id)!.failed} subject${failsBy.get(s.id)!.failed === 1 ? '' : 's'} (final grade below 75)`}><i aria-hidden="true" />Failed</span>}
                   <span className={`sf10-quality ${count ? 'check' : 'ok'}`} title={count ? list.map((i) => i.text).join('\n') : 'Complete'}>
                     <i aria-hidden="true" />{count ? `${count} to check` : 'Complete'}
                   </span>
