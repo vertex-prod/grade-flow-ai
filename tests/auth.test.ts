@@ -32,6 +32,33 @@ describe('the server only serves signed-in people', () => {
   });
 });
 
+describe('only the allowed teacher may use the server', () => {
+  afterEach(() => { vi.unstubAllEnvs(); getUser.mockReset(); });
+
+  it('lets in only the emails in ALLOWED_EMAILS (any case), and everyone when it is not set', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://x.supabase.co'); vi.stubEnv('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_x');
+    const { requireUser } = await import('@/server/core/guard');
+    getUser.mockResolvedValue({ data: { user: { id: 'u1', email: 'Teacher@School.edu' } }, error: null });
+    vi.stubEnv('ALLOWED_EMAILS', 'teacher@school.edu');
+    await expect(requireUser(req({ authorization: 'Bearer good' }))).resolves.toBeUndefined();
+    vi.stubEnv('ALLOWED_EMAILS', ' someone@else.com , other@x.com ');
+    await expect(requireUser(req({ authorization: 'Bearer good' }))).rejects.toMatchObject({ status: 403 });
+    vi.stubEnv('ALLOWED_EMAILS', '');
+    await expect(requireUser(req({ authorization: 'Bearer good' }))).resolves.toBeUndefined();
+  });
+
+  it('accepts a long list with new lines and a whole school domain', async () => {
+    const { isAllowed } = await import('@/server/core/guard');
+    const list = 'ana@x.com\nben@x.com, cara@x.com;  @school.edu';
+    expect(isAllowed('BEN@x.com', list)).toBe(true);
+    expect(isAllowed('anyone@school.edu', list)).toBe(true);
+    expect(isAllowed('anyone@notschool.edu', list)).toBe(false);
+    expect(isAllowed('dan@x.com', list)).toBe(false);
+    expect(isAllowed(undefined, list)).toBe(false);
+    expect(isAllowed('whoever@x.com', '')).toBe(true);
+  });
+});
+
 describe("each account's data stays its own", () => {
   it('clears everything in memory when the person changes or signs out', async () => {
     const { setState, getState, switchUser } = await import('@/lib/state/store');

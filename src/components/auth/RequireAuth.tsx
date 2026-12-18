@@ -14,6 +14,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     if (status === 'signedOut') router.replace(introSeen() ? '/login' : '/welcome'); // first time on this device: the welcome slides come first
     if (status === 'recovery') router.replace('/reset-password'); // a reset link does not open the app: the new password comes first
   }, [status, router]);
-  if (status !== 'signedIn') return <div className="auth-page" role="status" aria-busy="true"><p className="auth-foot">Checking your sign-in…</p></div>;
+  // While it is checked who is signed in, only the empty background shows (no text): the app's data is still never shown to anyone who is not signed in.
+  if (status !== 'signedIn') return <div className="auth-page" role="status" aria-busy="true" aria-label="Checking your sign-in" />;
   return <>{children}</>;
 }

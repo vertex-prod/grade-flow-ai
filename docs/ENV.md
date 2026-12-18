@@ -27,6 +27,8 @@ OPENROUTER_MODEL=
 # ---- Limits (all OFF by default; 0 = no limit) ----
 # Require this code to use the AI import (set it when others can reach the server)
 APP_ACCESS_CODE=
+# Only these accounts may use the AI and the imports, even if someone else made an account. Emails separated by commas, spaces or new lines; "@school.edu" lets in a whole school domain. Empty = every signed-in account.
+ALLOWED_EMAILS=
 # AI requests per visitor per window (seconds)
 AI_RATE_LIMIT=0
 AI_RATE_WINDOW=600

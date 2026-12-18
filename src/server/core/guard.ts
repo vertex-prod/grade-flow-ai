@@ -75,6 +75,17 @@ const safeEqual = (a: string, b: string) => {
   return ab.length === bb.length && timingSafeEqual(ab, bb);
 };
 
+/**
+ * ALLOWED_EMAILS: when it is set, only those accounts may use the AI and the imports, even if someone else made an account.
+ * Separate the entries with commas, spaces or new lines. "teacher@school.edu" lets in one person; "@school.edu" lets in everyone with an email of that school.
+ */
+export function isAllowed(email: string | undefined | null, list = process.env.ALLOWED_EMAILS ?? ''): boolean {
+  const entries = list.split(/[\s,;]+/).map((x) => x.trim().toLowerCase()).filter(Boolean);
+  if (!entries.length) return true;
+  const mail = (email ?? '').trim().toLowerCase();
+  return entries.some((e) => (e.startsWith('@') ? mail.endsWith(e) : mail === e));
+}
+
 /** Only a signed-in person may use these endpoints: the token sent with the request is checked with the sign-in service every time. */
 export async function requireUser(request: Request): Promise<void> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -84,6 +95,7 @@ export async function requireUser(request: Request): Promise<void> {
   if (!token) throw new HttpError(401, 'Please sign in to use this.');
   const { data, error } = await createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }).auth.getUser(token);
   if (error || !data.user) throw new HttpError(401, 'Your sign-in expired. Please sign in again.');
+  if (!isAllowed(data.user.email)) throw new HttpError(403, 'This account is not allowed to use this app.');
 }
 
 /** Throws HttpError when the request must not reach the AI (the access code and the rate limits; who is asking is checked by requireUser). */
