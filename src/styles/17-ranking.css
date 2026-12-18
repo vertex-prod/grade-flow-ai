@@ -3,6 +3,11 @@
 .rank-stat { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 14px 16px; border-left: 3px solid var(--border-strong); }
 .rank-stat span { color: var(--muted-light); font-size: 11.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
 .rank-stat strong { color: var(--navy); font-size: 24px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+button.rank-stat { font: inherit; text-align: left; cursor: pointer; }
+button.rank-stat.clickable { transition: transform 0.15s var(--ease-soft, ease), box-shadow 0.15s, border-color 0.15s; }
+button.rank-stat.clickable:hover { transform: translateY(-1px); border-color: var(--blue); box-shadow: 0 4px 14px rgba(37, 99, 235, 0.14); }
+button.rank-stat.clickable:focus-visible { outline: 0; box-shadow: var(--focus-ring); }
+button.rank-stat.on { border-color: var(--blue); background: var(--ice); box-shadow: 0 0 0 1px var(--blue); }
 .rank-stat.good { border-left-color: var(--success); }
 .rank-stat.good strong { color: var(--success); }
 .rank-stat.bad { border-left-color: var(--error); }

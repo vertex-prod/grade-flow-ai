@@ -73,6 +73,7 @@ export default function SummaryPage() {
   const [strand, setStrand] = useState('');
   const [section, setSection] = useState('');
   const [query, setQuery] = useState('');
+  const [status, setStatus] = useState<'' | 'Passed' | 'Failed' | 'Incomplete'>(''); // set by clicking a summary card
   const uniq = (values: (string | undefined)[]) => [...new Set(values.filter((v): v is string => Boolean(v)))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   const strands = useMemo(() => uniq(state.students.map((s) => s.strand)), [state.students]);
   const sections = useMemo(() => uniq(state.students.filter((s) => !strand || s.strand === strand).map((s) => s.section)), [state.students, strand]);
@@ -93,13 +94,13 @@ export default function SummaryPage() {
       return a.rank - b.rank || a.student.name.localeCompare(b.student.name);
     });
   }, [group]);
-  const shown = q ? rows.filter((r) => r.student.name.toLowerCase().includes(q) || String(r.student.lrn || '').toLowerCase().includes(q)) : rows;
+  const shown = rows.filter((r) => (!status || r.status === status) && (!q || r.student.name.toLowerCase().includes(q) || String(r.student.lrn || '').toLowerCase().includes(q)));
   const ranked = rows.filter((r) => r.general !== null);
   const mean = ranked.length ? (ranked.reduce((sum, r) => sum + (r.general as number), 0) / ranked.length).toFixed(1) : '—';
   const fmt = (v: number | null) => (v === null ? '—' : String(v));
   const count = (status: string) => rows.filter((r) => r.status === status).length;
 
-  const scope = [strand, section].filter(Boolean).join(' · ') || 'All learners';
+  const scope = [strand, section, status].filter(Boolean).join(' · ') || 'All learners';
   const medal = (rank: number | null) => (rank !== null && rank <= 3 ? ` rank-${rank}` : '');
 
   return (
@@ -109,11 +110,11 @@ export default function SummaryPage() {
       </div>
 
       <div className="rank-stats">
-        <article className="card rank-stat"><span>Learners</span><strong>{rows.length}</strong></article>
+        <button type="button" className={`card rank-stat clickable${status === '' ? ' on' : ''}`} aria-pressed={status === ''} title="Show every learner" onClick={() => setStatus('')}><span>Learners</span><strong>{rows.length}</strong></button>
         <article className="card rank-stat"><span>Class average</span><strong>{mean}</strong></article>
-        <article className="card rank-stat good"><span>Passed</span><strong>{count('Passed')}</strong></article>
-        <article className="card rank-stat bad"><span>Failed</span><strong>{count('Failed')}</strong></article>
-        <article className="card rank-stat warn"><span>Incomplete</span><strong>{count('Incomplete')}</strong></article>
+        <button type="button" className={`card rank-stat good clickable${status === 'Passed' ? ' on' : ''}`} aria-pressed={status === 'Passed'} title="Show only the learners who passed" onClick={() => setStatus(status === 'Passed' ? '' : 'Passed')}><span>Passed</span><strong>{count('Passed')}</strong></button>
+        <button type="button" className={`card rank-stat bad clickable${status === 'Failed' ? ' on' : ''}`} aria-pressed={status === 'Failed'} title="Show only the learners who failed" onClick={() => setStatus(status === 'Failed' ? '' : 'Failed')}><span>Failed</span><strong>{count('Failed')}</strong></button>
+        <button type="button" className={`card rank-stat warn clickable${status === 'Incomplete' ? ' on' : ''}`} aria-pressed={status === 'Incomplete'} title="Show only the learners with a missing grade" onClick={() => setStatus(status === 'Incomplete' ? '' : 'Incomplete')}><span>Incomplete</span><strong>{count('Incomplete')}</strong></button>
       </div>
 
       <article className="card rank-card">
@@ -136,7 +137,7 @@ export default function SummaryPage() {
             </select>
             <Icon name="chevron-down" className="select-chevron" />
           </div>
-          {(strand || section || query) && <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setStrand(''); setSection(''); setQuery(''); }}>Clear</button>}
+          {(strand || section || query || status) && <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setStrand(''); setSection(''); setQuery(''); setStatus(''); }}>Clear</button>}
         </div>
 
         <div className="rank-scroll">
