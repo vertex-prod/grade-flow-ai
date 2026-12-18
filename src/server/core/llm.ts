@@ -135,29 +135,3 @@ export const callAi: Caller = async (prompt, tool, maxTokens = 4096) => {
   }
   throw errors.find((e) => e.kind !== 'config') ?? errors[0];
 };
-
-export interface SlotCheck { provider: string; model: string; key: string; ok: boolean; ms: number; message: string }
-
-/** Sends one tiny question to every provider + key the server has, so the teacher can see which ones answer. The key itself is never shown (only "key 1", "key 2"). */
-export async function checkSlots(): Promise<SlotCheck[]> {
-  const all = slots();
-  const seen = new Map<string, number>();
-  return Promise.all(all.map(async ({ name, base, model, key, needsKey }) => {
-    const n = (seen.set(name, (seen.get(name) ?? 0) + 1), seen.get(name)!);
-    const label = needsKey ? `key ${n}` : 'no key';
-    const started = Date.now();
-    const done = (ok: boolean, message: string): SlotCheck => ({ provider: name, model, key: label, ok, ms: Date.now() - started, message });
-    try {
-      const body: Record<string, unknown> = { model, max_tokens: 16, temperature: 0, messages: [{ role: 'user', content: 'Reply with the single word OK.' }] };
-      if (name === 'gemini') body.reasoning_effort = /gemini-(?:[3-9]|\d{2,})/.test(model) ? 'minimal' : 'none';
-      const res = await fetch(`${base}/chat/completions`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: `Bearer ${key}` } : {}) }, body: JSON.stringify(body), signal: AbortSignal.timeout(25_000) });
-      if (res.ok) return done(true, 'Working');
-      if (res.status === 429) return done(false, 'Reached its free quota for now (HTTP 429). It works again after a wait.');
-      if (res.status === 401 || res.status === 403) return done(false, `The key was rejected (HTTP ${res.status}). Check or replace the key.`);
-      if (res.status === 404) return done(false, 'The model was not found (HTTP 404). Check the model name.');
-      return done(false, `HTTP ${res.status}: ${(await res.text()).slice(0, 120)}`);
-    } catch (error) {
-      return done(false, `Could not reach it (${(error as Error).name}).`);
-    }
-  }));
-}
