@@ -56,3 +56,16 @@ export async function save(state: AppState, userId: string): Promise<boolean> {
     });
   } catch { return false; } // storage full or blocked
 }
+
+/** Removes everything saved for one account from this browser (Settings -> Delete all data). */
+export async function clearSaved(userId: string): Promise<boolean> {
+  try {
+    const db = await open();
+    return await new Promise<boolean>((resolve) => {
+      const tx = db.transaction(STORE, 'readwrite');
+      tx.objectStore(STORE).delete(keyFor(userId));
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    });
+  } catch { return false; }
+}

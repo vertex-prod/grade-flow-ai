@@ -12,7 +12,7 @@ node_modules/
 next-env.d.ts
 *.tsbuildinfo
 
-# python (samples script)
+# python scripts
 __pycache__/
 *.pyc
 .pytest_cache/

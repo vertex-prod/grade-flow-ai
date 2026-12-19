@@ -345,7 +345,7 @@ export default function ReportCardPage() {
             </div>
           </div>
           {student && sheet
-            ? <SheetEditor label="SF9" template={sheet.template} bindings={sheet.bindings} pages={sf9Pages} cols={sf9Area.cols} imageUrls={[state.school.logo || '/assets/sf9-seal.png']} />
+            ? <SheetEditor label="SF9" template={sheet.template} bindings={sheet.bindings} pages={sf9Pages} cols={sf9Area.cols} imageUrls={[state.school.logo || '/assets/sf9-seal.png']} imageAlts={['School logo or seal']} />
             : <p className="sf10-incomplete" role="status">No learners yet. Upload an SF9 file first.</p>}
         </div>
       </div>

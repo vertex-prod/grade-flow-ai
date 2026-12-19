@@ -1,6 +1,6 @@
 # GradeFlow AI: `.env` variables
 
-Create a `.env` file in the project root (git-ignored). On Railway, set the same names in the service's **Variables** tab. Never commit real values.
+Create a `.env.local` file in the project root (git-ignored). On Vercel, set the same names under **Project Settings → Environment Variables**. Never commit real values.
 
 ```
 # ---- AI (used only for optional observed-value & attendance drafting) ----
@@ -36,4 +36,16 @@ AI_RATE_WINDOW=600
 AI_DAILY_CAP=0
 # 1 only behind a trusted reverse proxy (to read the real visitor IP)
 TRUST_PROXY=0
+
+# ---- Contact form (Resend, https://resend.com) ----
+# Server-only API key from the Resend dashboard. Without it /api/contact answers 503 and the page shows the email address instead.
+RESEND_API_KEY=
+# Optional sender; default "GradeFlow AI <onboarding@resend.dev>" (that test sender delivers only to the Resend account owner's inbox)
+CONTACT_FROM_EMAIL=
+# Optional recipient; default mjrvertex@gmail.com
+CONTACT_TO_EMAIL=
+
+# ---- Public site (optional) ----
+# Address used in the sitemap, robots.txt and share links; default https://grade-flow-ai-silk.vercel.app
+NEXT_PUBLIC_SITE_URL=
 ```

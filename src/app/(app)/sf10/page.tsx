@@ -275,7 +275,7 @@ export default function Sf10Page() {
           </div>
           {current && visibleIndex !== -1 && <div className="preview-label"><strong>SF10 · Excel form</strong><span>Click a cell and type. Arrow keys, Tab and Enter move around like Excel; you can paste from Excel too.</span><span>Folio portrait, fit to page</span></div>}
           {current && visibleIndex !== -1
-            ? (sheet && <SheetEditor label="SF10" template={sheet.template} bindings={sheet.bindings} pages={SF10_PAGES} cols={printArea(sheet.template).cols} imageUrls={['/assets/deped-logo.png', '/assets/deped-seal.png']} />)
+            ? (sheet && <SheetEditor label="SF10" template={sheet.template} bindings={sheet.bindings} pages={SF10_PAGES} cols={printArea(sheet.template).cols} imageUrls={['/assets/deped-logo.png', '/assets/deped-seal.png']} imageAlts={['Department of Education logo', 'Department of Education seal']} />)
             : <p className="sf10-incomplete" role="status">{source.length ? 'No learner to show. Change the search or filters.' : 'No learners yet. Upload an SF10 file first.'}</p>}
         </div>
       </div>

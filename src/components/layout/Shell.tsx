@@ -108,7 +108,7 @@ export function Shell({ children }: { children: ReactNode }) {
             event.preventDefault();
             openModal({
               title: 'Sign out?',
-              body: <p>You are signed in as <strong>{state.profile.email || state.profile.name || state.teacher}</strong>. Your uploaded files stay in this browser. You can sign in again any time.</p>,
+              body: <p>You are signed in as <strong>{state.profile.email || state.profile.name || state.teacher}</strong>. Your uploaded files stay in this browser. You can sign in again any time. To remove them from a shared computer, sign in and use Settings → Delete all data from this browser.</p>,
               confirmLabel: 'Sign out', cancelLabel: 'Stay signed in', tone: 'danger',
               onConfirm: () => { void signOutEverywhere().then(() => router.push('/login')); }
             });

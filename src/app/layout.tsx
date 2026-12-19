@@ -3,13 +3,31 @@ import type { Metadata, Viewport } from 'next';
 import { IconSprite } from '@/components/ui/Icon';
 import { Providers } from '@/components/layout/Providers';
 import { PwaSetup } from '@/components/layout/PwaSetup';
+import { OG_IMAGE, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/domain/site';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'GradeFlow AI',
-  description: 'Build SF9 report cards and SF10 permanent records from your grade sheets.',
+  metadataBase: new URL(SITE_URL),
+  title: SITE_NAME,
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
   icons: { icon: '/assets/favicon.svg', apple: '/assets/apple-touch-icon.png' },
-  appleWebApp: { capable: true, title: 'GradeFlow', statusBarStyle: 'default' }
+  appleWebApp: { capable: true, title: 'GradeFlow', statusBarStyle: 'default' },
+  openGraph: {
+    type: 'website',
+    locale: 'en_PH',
+    url: '/',
+    siteName: SITE_NAME,
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
+    images: [{ url: OG_IMAGE, width: 1200, height: 630, alt: 'GradeFlow AI — SF9 report cards and SF10 permanent records ready to print' }]
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
+    images: [OG_IMAGE]
+  }
 };
 
 export const viewport: Viewport = { themeColor: '#14213d', width: 'device-width', initialScale: 1 };

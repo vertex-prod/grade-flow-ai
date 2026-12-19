@@ -21,8 +21,8 @@ Free AI keys for optional observed-value drafting (one provider is enough; to se
 
 - [docs/CODE_MAP.md](docs/CODE_MAP.md): "where do I change X?" table
 - [docs/STRUCTURE.md](docs/STRUCTURE.md): folder layout (frontend, backend, docs, secrets)
-- [docs/AI_IMPORT.md](docs/AI_IMPORT.md): how code-only file reading and AI observed-value drafting work
-- [docs/ENV.md](docs/ENV.md): every `.env` variable (AI keys, limits)
+- [docs/IMPORTING.md](docs/IMPORTING.md): how code-only file reading and AI observed-value drafting work
+- [docs/ENV.md](docs/ENV.md): every `.env.local` variable (AI keys, limits, contact email, site URL)
 - [docs/SECURITY.md](docs/SECURITY.md): API keys, limits and what is git-ignored
 
 ## Tests

@@ -30,6 +30,19 @@ const COPY: Record<Mode, { title: string; subtitle: string; submit: string }> = 
   reset: { title: 'Choose a new password', subtitle: 'Type the new password for your account.', submit: 'Change password' }
 };
 
+/** Public legal and contact links shown below the sign-in form. */
+function AuthLegal() {
+  return (
+    <p className="auth-legal">
+      <Link href="/privacy">Privacy Policy</Link>
+      <span aria-hidden="true">·</span>
+      <Link href="/terms">Terms of Use</Link>
+      <span aria-hidden="true">·</span>
+      <Link href="/contact">Contact</Link>
+    </p>
+  );
+}
+
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const COOLDOWN = 60; // seconds before another email can be asked for
 
@@ -182,6 +195,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
         <div className="auth-head"><h1>This link is not valid</h1><p>The link has expired or was already used. Ask for a new one.</p></div>
         <Link className="btn btn-primary btn-full auth-submit" href="/forgot-password">Send a new link</Link>
         <p className="auth-switch"><Link className="text-link" href="/login"><Icon name="arrow-left" /> Back to sign in</Link></p>
+        <AuthLegal />
       </div>
     );
   }
@@ -199,6 +213,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
           <button type="button" className="btn btn-secondary btn-full" disabled={wait > 0} onClick={() => void resend()}>{wait > 0 ? `Send again in ${wait}s` : 'Send the email again'}</button>
           <Link className="btn btn-primary btn-full auth-submit" href="/login">Back to sign in</Link>
         </div>
+        <AuthLegal />
       </div>
     );
   }
@@ -270,6 +285,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
           <Link className="text-link" href="/login" onClick={() => { if (mode === 'reset') void getSupabase()?.auth.signOut(); }}><Icon name="arrow-left" /> Back to sign in</Link>
         </p>
       )}
+      <AuthLegal />
     </div>
   );
 }

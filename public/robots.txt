@@ -1,4 +1,0 @@
-# GradeFlow AI: the sign-in and welcome pages may be found; the server routes are not for crawlers.
-User-agent: *
-Allow: /welcome
-Disallow: /api/

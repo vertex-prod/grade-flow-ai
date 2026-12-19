@@ -51,13 +51,15 @@ export interface SheetEditorProps {
   pages: [number, number][];
   /** One picture per template image, in the template's order. */
   imageUrls: string[];
+  /** Accessible names for the pictures, in the template's order. */
+  imageAlts?: string[];
   /** Shown beside the zoom control (the sheet's name, like an Excel tab). */
   label: string;
   /** Columns drawn (all when left out): the SF9 stops where the school's print area does. */
   cols?: number;
 }
 
-export function SheetEditor({ template, bindings, pages, imageUrls, label, cols }: SheetEditorProps) {
+export function SheetEditor({ template, bindings, pages, imageUrls, imageAlts, label, cols }: SheetEditorProps) {
   const root = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const [sel, setSel] = useState<string | null>(null);
@@ -218,7 +220,7 @@ export function SheetEditor({ template, bindings, pages, imageUrls, label, cols 
               ))}
               {g.images.map((im) => imageUrls[im.index] && (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img key={im.index} className="xl-image" src={imageUrls[im.index]} alt="" style={{ left: im.x * PX, top: im.y * PX, width: im.w * PX, height: im.h * PX }} />
+                <img key={im.index} className="xl-image" src={imageUrls[im.index]} alt={imageAlts?.[im.index] ?? ''} style={{ left: im.x * PX, top: im.y * PX, width: im.w * PX, height: im.h * PX }} />
               ))}
               {g.boxes.map((b, i) => (
                 <div key={`box${i}`} className="xl-box" style={{ left: b.x * PX, top: b.y * PX, width: b.w * PX, height: b.h * PX }}>

@@ -14,9 +14,13 @@
 | Grade rules (pass mark, averages, ranks) | `src/lib/domain/grading.ts` |
 | Subjects per strand, months, core values | `src/lib/domain/curriculum.ts` |
 | What is flagged as "needs checking" | `src/lib/sf9/quality.ts` / `src/lib/sf10/quality.ts` |
-| How uploaded files are read (code only) | `src/server/import/` (see `docs/AI_IMPORT.md`) |
+| How uploaded files are read (code only) | `src/server/import/` (see `docs/IMPORTING.md`) |
 | Which AI provider and key is used | `src/server/core/llm.ts` (see `docs/ENV.md`) |
 | Access code, rate limits | `src/server/core/guard.ts` |
+| Privacy policy, terms, contact page, 404 | `src/app/privacy/page.tsx`, `src/app/terms/page.tsx`, `src/app/contact/page.tsx`, `src/app/not-found.tsx` |
+| Contact form and Resend email | `src/components/contact/ContactForm.tsx`, `src/app/api/contact/route.ts`, `src/server/contact.ts` |
+| Share metadata, sitemap, robots | `src/app/layout.tsx`, `src/app/sitemap.ts`, `src/app/robots.ts`, `src/lib/domain/site.ts` |
+| Delete all browser data | `src/app/(app)/settings/page.tsx`, `src/lib/state/persist.ts` (`clearSaved`), `src/lib/state/store.ts` (`deleteAllData`) |
 | Colours, spacing, one area's look | `src/styles/` (one file per area, see below) |
 
 ## Styles
@@ -36,6 +40,11 @@
 11. `11-motion-and-reading`
 12. `12-sf10-browser-and-editing`
 13. `13-ux-additions`
+14. `14-auth`: sign-in, sign-up and password screens
+15. `15-excel-sheet`: the SF9 / SF10 Excel grid on screen
+16. `16-onboarding`: welcome slides for first-time visitors
+17. `17-ranking`: Ranking page figures, toolbar and table
+18. `18-legal`: privacy, terms, contact form, sitemap/robots-related public pages and the 404
 
 ## How data flows
 

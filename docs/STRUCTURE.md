@@ -3,22 +3,24 @@
 One Next.js app: the pages (frontend) and the API routes (backend) must live in the same project, so they are separated by folder instead of by two projects.
 
 ```
-Grade_flow_AI/
+grade-flow-ai/
   src/
     app/                  FRONTEND pages + routing
-      (app)/              upload, verification, report-card, generated-reports, sf10, summary, history, settings, help
-      (auth)/             temporary design-only screens: login, signup, forgot-password
-      api/                BACKEND entry points (thin): import, import-sf10, observed-values, health
-    components/           FRONTEND UI: layout/, report/ (SF9, SF10 sheets), ui/
-    lib/                  FRONTEND logic: domain/, state/, sf9/, sf10/, pdf/
-    server/               BACKEND logic (never imported by the browser): core/ (llm, guard, http, stream), import/ (code-only SF9/SF10 readers), observed/ (AI observed-value & attendance drafting)
+      (app)/              upload, verification, report-card, generated-reports, sf10, summary (ranking), history, settings, help
+      (auth)/             sign-in, sign-up, forgot-password, reset-password
+      api/                BACKEND entry points (thin): import, import-sf10, observed-values, contact, health
+      privacy, terms, contact, welcome, not-found, sitemap.ts, robots.ts
+    components/           FRONTEND UI: auth/, contact/, layout/, onboarding/, sheet/ (SF9/SF10 grid), ui/
+    lib/                  FRONTEND logic: auth/, domain/, pdf/, sf9/, sf10/, sheet/, state/, ui/
+    server/               BACKEND logic (never imported by the browser): core/ (llm, guard, http, stream), contact.ts, import/ (code-only SF9/SF10 readers), observed/ (AI observed-value & attendance drafting)
     styles/               CSS, one file per area (globals.css only imports them, in order)
     vendor/               bundled third-party code
   public/assets/          images and logos
+  public/samples/         fictional sample workbook used by the tests
+  scripts/                developer scripts: template extractor and sample workbook generator
   tests/                  vitest tests for the backend code
-  samples/                the script that builds the fictional sample workbook (public/samples/messy_class.xlsx)
   docs/                   documentation (this folder)
-  .env                    SECRETS, git-ignored (create it yourself, see docs/ENV.md)
+  .env / .env.local       SECRETS, git-ignored (create one yourself, see docs/ENV.md)
 ```
 
 Rule: code in `src/server/` is backend only; `src/components/` and `src/lib/` are frontend. Frontend code must not import from `src/server/`.

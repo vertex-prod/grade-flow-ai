@@ -4,7 +4,7 @@
 
 import { useSyncExternalStore } from 'react';
 import type { AppState } from '@/lib/domain/types';
-import { loadSaved, save } from '@/lib/state/persist';
+import { clearSaved, loadSaved, save } from '@/lib/state/persist';
 
 export const initialState: AppState = {
   school: {
@@ -128,6 +128,21 @@ export async function switchUser(userId: string | null, profile: { name: string;
   state = { ...initialState, profile };
   listeners.forEach((l) => l());
   if (userId) await hydrate(userId);
+}
+
+/** Deletes everything saved in this browser for the signed-in account and resets the workspace to a fresh start. */
+export async function deleteAllData(): Promise<boolean> {
+  if (typeof window === 'undefined') return false;
+  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+  const user = currentUser;
+  const profile = state.profile;
+  hydrated = false; // block any pending save while the delete runs
+  state = { ...initialState, profile };
+  listeners.forEach((l) => l());
+  setSaveStatus('idle');
+  const ok = user ? await clearSaved(user) : true;
+  hydrated = Boolean(user);
+  return ok;
 }
 
 const subscribe = (listener: () => void) => {

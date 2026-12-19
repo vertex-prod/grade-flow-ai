@@ -1,4 +1,4 @@
-/* ---------- Temporary authentication screens ---------- */
+/* ---------- Sign-in, sign-up and password screens ---------- */
 .auth-page {
   position: relative;
   display: grid;
@@ -94,6 +94,8 @@
 .auth-switch .text-link { font-size: 11px; }
 
 .auth-foot { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); color: var(--muted-light); font-size: 9.5px; line-height: 1.55; text-align: center; }
+.auth-legal { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); color: var(--muted-light); font-size: 10px; }
+.auth-legal a:hover { color: var(--blue); text-decoration: underline; text-underline-offset: 2px; }
 
 .auth-success { display: grid; justify-items: center; gap: 10px; text-align: center; }
 .auth-success-icon { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 2px; color: var(--success); background: var(--success-soft); border-radius: 50%; }

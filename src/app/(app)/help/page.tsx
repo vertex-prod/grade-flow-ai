@@ -69,6 +69,7 @@ export default function HelpPage() {
         <div>
           <h3>Your student data stays private</h3>
           <p>Uploaded SF9 and SF10 files are read by code only on this server — learner names, LRNs, and grades are never sent to an AI service. Only optional observed-value and attendance drafting sends anonymous class grade summaries when you request it.</p>
+          <p className="help-privacy-links"><Link className="text-link" href="/privacy">Privacy Policy</Link> · <Link className="text-link" href="/terms">Terms of Use</Link> · <Link className="text-link" href="/contact">Contact</Link></p>
         </div>
       </div>
       <div className="page-actions">
