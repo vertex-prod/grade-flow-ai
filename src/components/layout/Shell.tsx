@@ -96,7 +96,6 @@ export function Shell({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <div className="sidebar-bottom">
-          {canInstall && <button type="button" className="nav-link" onClick={install}><Icon name="download" /><span>Install app</span></button>}
           <Link className="profile-card" href={pathFor('settings')} aria-label="Your account and settings">
             <span className="profile-avatar" aria-hidden="true">{initials(state.profile.name || state.teacher)}</span>
             <span className="profile-text">
@@ -113,6 +112,7 @@ export function Shell({ children }: { children: ReactNode }) {
               onConfirm: () => { void signOutEverywhere().then(() => router.push('/login')); }
             });
           }}><Icon name="log-out" /><span>Sign out</span></Link>
+          {canInstall && <button type="button" className="nav-link" onClick={install}><Icon name="download" /><span>Install app</span></button>}
         </div>
       </aside>
       {menuOpen && <div className="sidebar-backdrop" onClick={() => setMenuOpen(false)} />}
