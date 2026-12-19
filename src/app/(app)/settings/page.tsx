@@ -52,10 +52,6 @@ export default function SettingsPage() {
       </div>
       <div className="workspace-settings-grid">
         <article className="card workspace-card">
-          <div className="card-heading"><h2>School and teacher</h2><p>Details shown on your report cards.</p></div>
-          <Details rows={[['School', state.school.name], ['Address', state.school.address], ['Principal', state.school.principal], ['Teacher', state.teacher]]} />
-        </article>
-        <article className="card workspace-card">
           <div className="card-heading"><h2>Class and term</h2><p>Used to identify this report set.</p></div>
           <Details rows={[['Class', state.className], ['Term', state.term], ['Academic year', prettyYear(state.year)],
             ['Grading scale', state.gradingScale === 'deped' ? 'DepEd · 60–100' : 'Percentage · 0–100']]} />
