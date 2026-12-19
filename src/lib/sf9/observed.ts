@@ -47,8 +47,8 @@ export function applyObservedValues(students: Student[], decided: Record<string,
   return { students: out, changed };
 }
 
-type Decided = Record<string, Record<string, Record<string, string>>>;
-type Absences = Record<string, Record<string, number>>;
+export type Decided = Record<string, Record<string, Record<string, string>>>;
+export type Absences = Record<string, Record<string, number>>;
 
 /** Puts the AI's days absent into the learners: school days (typical ones if blank), days absent, and days present = school days - absent. Only blank months are filled unless `overwrite` is set. */
 export function applyAttendance(students: Student[], absences: Absences, overwrite: boolean): { students: Student[]; changed: number } {
@@ -104,20 +104,27 @@ async function postChunk(students: Student[]): Promise<{ values: Decided; absenc
 
 /**
  * Asks the server (and so the AI) for a draft of the observed values of any number of learners, 50 per request,
- * so a whole school fits. `onProgress` reports how many learners are done. If a request fails part-way, the
+ * so a whole school fits. `onProgress` reports how many learners are done; `onChunk` receives each batch as soon
+ * as it arrives so the caller can save it before the whole run finishes. If a request fails part-way, the
  * learners already done are kept and returned together with the error.
  */
-export async function askObservedValues(students: Student[], onProgress: (done: number, total: number) => void = () => {}) {
+export async function askObservedValues(
+  students: Student[],
+  onProgress: (done: number, total: number) => void = () => {},
+  onChunk: (values: Decided, absences: Absences) => void = () => {}
+) {
   const values: Decided = {};
   const absences: Absences = {};
   let error: Error | null = null;
   onProgress(0, students.length);
   for (let i = 0; i < students.length; i += CHUNK) {
+    let chunk: { values: Decided; absences: Absences };
     try {
-      const chunk = await postChunk(students.slice(i, i + CHUNK));
-      Object.assign(values, chunk.values);
-      Object.assign(absences, chunk.absences);
+      chunk = await postChunk(students.slice(i, i + CHUNK));
     } catch (e) { error = e as Error; break; }
+    Object.assign(values, chunk.values);
+    Object.assign(absences, chunk.absences);
+    onChunk(chunk.values, chunk.absences);
     onProgress(Math.min(i + CHUNK, students.length), students.length);
   }
   return { values, absences, error };

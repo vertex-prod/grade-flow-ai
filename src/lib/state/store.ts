@@ -54,6 +54,9 @@ let saveTimer: ReturnType<typeof setTimeout> | null = null;
 
 export const getState = () => state;
 
+/** The account whose data is in memory right now, or null when nobody is signed in. */
+export function currentAccount(): string | null { return currentUser; }
+
 /** Whether the learners and grades are safely stored in this browser (shown as a small badge in the top bar). */
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
 let saveStatus: SaveStatus = 'idle';

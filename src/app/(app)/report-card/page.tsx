@@ -19,7 +19,8 @@ import { applyAttendance, applyObservedValues, askObservedValues } from '@/lib/s
 import { learnerMeta } from '@/lib/sf10/record';
 import { formatFileSize } from '@/lib/domain/format';
 import { pathFor } from '@/lib/domain/routes';
-import { getState, setState, useAppState } from '@/lib/state/store';
+import { currentAccount, getState, setState, useAppState } from '@/lib/state/store';
+import { getAiJob, setAiJob, useAiJob } from '@/lib/state/aiJob';
 import type { Student } from '@/lib/domain/types';
 
 /** Where a "needs checking" line leads: the cell of the form to fill in, or the page where that is done. */
@@ -63,7 +64,7 @@ export default function ReportCardPage() {
 
   const metas = useMemo(() => new Map(students.map((s) => [s.id, learnerMeta(s, state)])), [students, state]);
   const issuesBy = useMemo(() => new Map(students.map((s) => [s.id, sf9Issues(s, state)])), [students, state]);
-  const [deciding, setDeciding] = useState<{ done: number; total: number } | null>(null);
+  const deciding = useAiJob();
   const [editOpen, setEditOpen] = useState(false);
   const options = useMemo(() => {
     const uniq = (values: string[]) => [...new Set(values.filter(Boolean))].sort((x, y) => x.localeCompare(y, undefined, { numeric: true }));
@@ -140,24 +141,33 @@ export default function ReportCardPage() {
   const decideCount = filtered.length; // the AI works on the learners shown in the list
   /** The one request to the AI returns the observed values and the attendance together, so both are decided at the same time. */
   async function decideValues() {
+    if (getAiJob()) return; // one AI run at a time, even if the teacher comes back to this page while it works
     const ids = new Set(filtered.map((x) => x.id));
     const list = state.students.filter((s) => ids.has(s.id));
     if (!list.length) return;
-    setDeciding({ done: 0, total: list.length });
+    const account = currentAccount();
+    let changed = 0;
+    setAiJob({ done: 0, total: list.length });
     try {
-      const { values, absences, error } = await askObservedValues(list, (done, all) => setDeciding({ done, total: all }));
-      // Read the state again: the teacher may have kept editing while the AI worked.
-      const first = applyObservedValues(getState().students, values, false);
-      const second = applyAttendance(first.students, absences, false);
-      const result = { students: second.students, changed: Math.max(first.changed, second.changed) };
+      // Each batch is applied as soon as it arrives, so leaving this page (or reloading) keeps the work already done.
+      const { error } = await askObservedValues(list,
+        (done, all) => setAiJob({ done, total: all }),
+        (values, absences) => {
+          if (currentAccount() !== account) return; // signed out or another person signed in while the AI worked
+          // Read the state again: the teacher may have kept editing while the AI worked.
+          const first = applyObservedValues(getState().students, values, false);
+          const second = applyAttendance(first.students, absences, false);
+          changed += Math.max(first.changed, second.changed);
+          if (first.changed || second.changed) setState({ students: second.students });
+        });
+      if (currentAccount() !== account) return;
       const label = 'observed values and attendance';
-      setState({ students: result.students });
       const asked = list.length;
-      if (error) toast(`The AI filled the ${label} of ${result.changed} of ${asked} learners, then stopped. ${error.message} Press the button again to finish the rest.`, result.changed ? 'info' : 'error');
-      else toast(result.changed ? `The AI filled the ${label} of ${result.changed} learner${result.changed === 1 ? '' : 's'}. Please review them in Edit back.` : `Nothing to change. The ${label} are already filled in.`, result.changed ? 'success' : 'info');
+      if (error) toast(`The AI filled the ${label} of ${changed} of ${asked} learners, then stopped. ${error.message} Press the button again to finish the rest.`, changed ? 'info' : 'error');
+      else toast(changed ? `The AI filled the ${label} of ${changed} learner${changed === 1 ? '' : 's'}. Please review them in Edit back.` : `Nothing to change. The ${label} are already filled in.`, changed ? 'success' : 'info');
     } catch (error) {
-      toast(`The AI could not decide the observed values and attendance. ${(error as Error).message}`, 'error');
-    } finally { setDeciding(null); }
+      if (currentAccount() === account) toast(`The AI could not decide the observed values and attendance. ${(error as Error).message}`, 'error');
+    } finally { setAiJob(null); }
   }
 
   async function download(list: Student[], single = false) {
