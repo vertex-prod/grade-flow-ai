@@ -113,6 +113,8 @@ export default function UploadPage() {
                       </button>
                       <input ref={sf9Input} type="file" className="input-file" id="file-upload" accept=".csv,.xlsx,.xls" onChange={(e) => onSf9(e.target.files)} />
                     </div>
+                  </div>
+                  <div className="sf10-file-list" aria-live="polite">
                     {sf9Busy && <Reading fileName={sf9Busy} kind="sf9" />}
                   </div>
                   {error && (
