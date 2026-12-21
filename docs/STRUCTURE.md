@@ -8,7 +8,7 @@ grade-flow-ai/
     app/                  FRONTEND pages + routing
       (app)/              upload, verification, report-card, generated-reports, sf10, summary (ranking), history, settings, help
       (auth)/             sign-in, sign-up, forgot-password, reset-password
-      api/                BACKEND entry points (thin): import, import-sf10, observed-values, contact, health
+      api/                BACKEND entry points (thin): import, import-sf10, contact, health
       privacy, terms, contact, welcome, not-found, sitemap.ts, robots.ts
     components/           FRONTEND UI: auth/, contact/, layout/, onboarding/, sheet/ (SF9/SF10 grid), ui/
     lib/                  FRONTEND logic: auth/, domain/, pdf/, sf9/, sf10/, sheet/, state/, ui/

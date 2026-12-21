@@ -1,6 +1,5 @@
-/** Builds the grade summary sent to the AI for observed values, and applies the AI's answer. */
+/** Decides the observed values and attendance of learners by code alone: the same grades always give the same answer. Nothing leaves the browser. */
 import { ATTENDANCE_MONTHS, CORE_VALUE_KEYS, PASSING_GRADE, subjectsFor } from '@/lib/domain/curriculum';
-import { getAccessToken } from '@/lib/auth/supabase';
 import type { Student } from '@/lib/domain/types';
 
 type Quarter = 'q1' | 'q2' | 'q3' | 'q4';
@@ -14,7 +13,7 @@ const schoolDaysOf = (student: Student) => Object.fromEntries(ATTENDANCE_MONTHS.
   return [m.key, v !== null && Number.isInteger(v) && v >= 0 ? v : DEFAULT_SCHOOL_DAYS[m.key]];
 }));
 
-/** The grade picture the AI is given: quarter averages and the number of failed subjects. No name or LRN leaves the browser. */
+/** The grade picture the rules work from: quarter averages, the number of failed subjects and the school days of each month. */
 export function gradeSummary(student: Student) {
   const subjects = subjectsFor(student.strand);
   const quarterAverage = Object.fromEntries(QUARTERS.map((q) => {
@@ -25,7 +24,36 @@ export function gradeSummary(student: Student) {
   return { id: student.id, quarterAverage, failing, schoolDays: schoolDaysOf(student) };
 }
 
-/** Puts the AI's ratings into the learners. Only blank ratings are filled unless `overwrite` is set. */
+export type GradeSummary = ReturnType<typeof gradeSummary>;
+export const RATINGS = ['AO', 'SO', 'RO', 'NO'] as const;
+
+/**
+ * Rating of one quarter from its average: 85 and above AO, 75 to 84 SO, below 75 RO, and NO only when the quarter has no grades.
+ * Three or more failing subjects lower the rating one step (never to NO).
+ */
+export function ratingFor(average: number | null, failing: number): (typeof RATINGS)[number] {
+  if (average === null) return 'NO';
+  let step = average >= 85 ? 0 : average >= 75 ? 1 : 2;
+  if (failing >= 3) step += 1;
+  return RATINGS[Math.min(step, 2)];
+}
+
+/** Observed values of one learner: the same rating for every core value in a quarter, so the four values always agree. */
+export function decideValuesFor(summary: GradeSummary): Record<string, Record<string, string>> {
+  const values: Record<string, Record<string, string>> = {};
+  for (const key of CORE_VALUE_KEYS) {
+    values[key] = {};
+    for (const q of QUARTERS) values[key][q] = ratingFor(summary.quarterAverage[q] ?? null, summary.failing);
+  }
+  return values;
+}
+
+/** Days absent of one learner. Absences cannot be worked out from grades, so every month is 0 (days present = school days); real absences from an uploaded list are kept and the teacher edits the rest. */
+export function decideAbsencesFor(summary: GradeSummary): Record<string, number> {
+  return Object.fromEntries(ATTENDANCE_MONTHS.map((m) => [m.key, 0]));
+}
+
+/** Puts the decided ratings into the learners. Only blank ratings are filled unless `overwrite` is set. */
 export function applyObservedValues(students: Student[], decided: Record<string, Record<string, Record<string, string>>>, overwrite: boolean): { students: Student[]; changed: number } {
   let changed = 0;
   const out = students.map((student) => {
@@ -50,7 +78,7 @@ export function applyObservedValues(students: Student[], decided: Record<string,
 export type Decided = Record<string, Record<string, Record<string, string>>>;
 export type Absences = Record<string, Record<string, number>>;
 
-/** Puts the AI's days absent into the learners: school days (typical ones if blank), days absent, and days present = school days - absent. Only blank months are filled unless `overwrite` is set. */
+/** Puts the decided days absent into the learners: school days (typical ones if blank), days absent, and days present = school days - absent. Only blank months are filled unless `overwrite` is set. */
 export function applyAttendance(students: Student[], absences: Absences, overwrite: boolean): { students: Student[]; changed: number } {
   let changed = 0;
   const out = students.map((student) => {
@@ -76,37 +104,12 @@ export function applyAttendance(students: Student[], absences: Absences, overwri
 }
 
 const CHUNK = 50;
-
-async function postChunk(students: Student[]): Promise<{ values: Decided; absences: Absences }> {
-  const body = JSON.stringify({ learners: students.map(gradeSummary) });
-  const token = await getAccessToken();
-  const send = () => fetch('/api/observed-values', {
-    method: 'POST', body,
-    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(window.sessionStorage.getItem('gf-access-code') ? { 'X-Access-Code': window.sessionStorage.getItem('gf-access-code')! } : {}) }
-  });
-  let res = await send();
-  if (res.status === 401 && /access code/i.test(await res.clone().text())) {
-    const entered = window.prompt('Enter the access code to use the AI:');
-    if (entered) {
-      window.sessionStorage.setItem('gf-access-code', entered);
-      res = await send();
-      if (res.status === 401) window.sessionStorage.removeItem('gf-access-code');
-    }
-  }
-  if (!res.ok) {
-    let detail = `HTTP ${res.status}`;
-    try { detail = ((await res.json()) as { detail?: string }).detail || detail; } catch { /* not JSON */ }
-    throw new Error(detail);
-  }
-  const data = (await res.json()) as { values: Decided; absences?: Absences };
-  return { values: data.values, absences: data.absences ?? {} };
-}
+const pause = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 /**
- * Asks the server (and so the AI) for a draft of the observed values of any number of learners, 50 per request,
- * so a whole school fits. `onProgress` reports how many learners are done; `onChunk` receives each batch as soon
- * as it arrives so the caller can save it before the whole run finishes. If a request fails part-way, the
- * learners already done are kept and returned together with the error.
+ * Decides the observed values and attendance of any number of learners, 50 at a time, so a long list never freezes the page.
+ * `onProgress` reports how many learners are done; `onChunk` receives each batch as soon as it is ready so the caller can save it
+ * before the whole run finishes. Works the same way the AI helper did, but runs here in the browser with no network.
  */
 export async function askObservedValues(
   students: Student[],
@@ -118,14 +121,20 @@ export async function askObservedValues(
   let error: Error | null = null;
   onProgress(0, students.length);
   for (let i = 0; i < students.length; i += CHUNK) {
-    let chunk: { values: Decided; absences: Absences };
+    const chunkValues: Decided = {};
+    const chunkAbsences: Absences = {};
     try {
-      chunk = await postChunk(students.slice(i, i + CHUNK));
+      for (const student of students.slice(i, i + CHUNK)) {
+        const summary = gradeSummary(student);
+        chunkValues[String(student.id)] = decideValuesFor(summary);
+        chunkAbsences[String(student.id)] = decideAbsencesFor(summary);
+      }
     } catch (e) { error = e as Error; break; }
-    Object.assign(values, chunk.values);
-    Object.assign(absences, chunk.absences);
-    onChunk(chunk.values, chunk.absences);
+    Object.assign(values, chunkValues);
+    Object.assign(absences, chunkAbsences);
+    onChunk(chunkValues, chunkAbsences);
     onProgress(Math.min(i + CHUNK, students.length), students.length);
+    await pause();
   }
   return { values, absences, error };
 }

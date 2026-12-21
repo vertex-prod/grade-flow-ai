@@ -7,7 +7,7 @@ GradeFlow signs people in with Supabase Auth (project `Grade-flow-ai`). This is 
 - **Every account has its own data.** The learners and grades stay in the browser, saved under the account's own key (`app:<user id>`). Nothing of a teacher's data is sent to or stored on the server, so there is nothing that could leak from it. Two people on one computer never see each other's data: when someone signs out or a different person signs in, everything in memory is cleared first.
 - **A new account starts empty.** Data saved before accounts existed (key `app`) is never read by any account. It stays unused in the browser.
 - **Pages need a sign-in.** Anyone who is not signed in is sent to the sign-in page.
-- **The server checks every request.** `/api/import`, `/api/import-sf10` and `/api/observed-values` ask Supabase who the token belongs to, on every call. No token, an expired token or a missing Supabase setting means no access (the server fails closed).
+- **The server checks every request.** `/api/import` and `/api/import-sf10` ask Supabase who the token belongs to, on every call. No token, an expired token or a missing Supabase setting means no access (the server fails closed).
 - **Passwords** are handled only by Supabase (hashed there). The app never stores or logs them. A password needs 8+ characters with a letter and a number.
 - **Forgot password** sends an email with a link (Supabase's own email). The link opens `/reset-password`, where the new password is typed; afterwards the person signs in again. The answer is the same whether or not the email has an account, so nobody can find out who is registered. A new email can be asked for once a minute.
 - **Creating an account** can confirm the email with a link too, when *Confirm email* is on (see below).

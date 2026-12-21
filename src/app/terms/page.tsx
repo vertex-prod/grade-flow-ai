@@ -45,7 +45,7 @@ export default function TermsPage() {
 
         <section>
           <h2>5. Third-party services</h2>
-          <p>The app relies on services such as Vercel for hosting, Supabase for sign-in, Resend for contact-form email, Google Fonts for the font, and optionally an AI provider for observed-value and attendance drafts. Your use of those services may also be subject to their own terms.</p>
+          <p>The app relies on services such as Vercel for hosting, Supabase for sign-in, Resend for contact-form email, Google Fonts for the font. Your use of those services may also be subject to their own terms.</p>
         </section>
 
         <section>

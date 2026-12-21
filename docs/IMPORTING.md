@@ -12,4 +12,4 @@ All uploaded SF9 and SF10 spreadsheets are read **by code only** (`src/server/im
 
 ## AI usage (observed values & attendance only)
 
-AI (`POST /api/observed-values`, `src/server/observed/values.ts`) is used **only** when the teacher clicks **Let the AI draft the rest** on the Report Card page to draft blank observed-value ratings (`AO`/`SO`/`RO`/`NO`) and monthly days absent from anonymous numeric grade summaries (no learner names, LRNs, or personal details are sent).
+Observed values and attendance drafts are worked out by code in the browser (`src/lib/sf9/observed.ts`) when the teacher clicks the auto-fill buttons on the Report Card page: no AI and no network. Each quarter is rated from its average (85+ AO, 75-84 SO, below 75 RO, no grades NO; 3 or more failing subjects lower it one step), and absences default to 0.
