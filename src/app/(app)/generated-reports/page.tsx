@@ -66,10 +66,10 @@ export default function GeneratedReportsPage() {
     return (
       <section className="page active" aria-labelledby="generated-title">
         <div className="page-heading">
-          <div><h1 id="generated-title">Generated reports</h1><p>Generate the report cards first. They will appear here, ready to download or print.</p></div>
+          <div><h1 id="generated-title">Generated reports</h1><p>Reports you download or print from the SF9 preview appear here, ready to download or print again.</p></div>
           <span className="pill pill-blue">Final step · Print</span>
         </div>
-        <div className="info-strip"><Icon name="info" /><div><strong>No reports generated yet</strong><p>Upload a class, check the SF9 preview, then choose Generate.</p></div></div>
+        <div className="info-strip"><Icon name="info" /><div><strong>No reports generated yet</strong><p>Upload a class, check the SF9 preview, then download or print the report cards.</p></div></div>
         <div className="page-actions"><Link className="btn btn-primary" href={pathFor(state.students.length ? 'report-card' : 'upload')}>{state.students.length ? 'Go to preview' : 'Go to upload'}</Link></div>
       </section>
     );

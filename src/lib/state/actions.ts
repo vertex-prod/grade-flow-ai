@@ -2,7 +2,7 @@
 
 /** What the buttons do: upload and read files (SF9/SF10), plain-language errors, remove with Undo, checks before preparing. */
 
-import { SUBJECTS, subjectsFor, ATTENDANCE_MONTHS, CORE_VALUE_KEYS, TRANSFER_FIELDS } from '@/lib/domain/curriculum';
+import { ALL_SUBJECTS, SUBJECTS, subjectsFor, ATTENDANCE_MONTHS, CORE_VALUE_KEYS, TRANSFER_FIELDS } from '@/lib/domain/curriculum';
 import { getAccessToken } from '@/lib/auth/supabase';
 import { ageFromBirthdate } from '@/lib/domain/format';
 import { buildComment, isValidGrade, makeNextSteps, makeTraits, missingGradeCells, scaleMinimum } from '@/lib/domain/grading';
@@ -158,6 +158,17 @@ function checkFile(file: File, allowed: string[]): string | null {
   return null;
 }
 
+/** Names of subjects that have grades in the file but are not on this strand's report card, so they would not be printed. */
+export function subjectsOutsideStrand(students: Student[], strand: string): string[] {
+  const printed = new Set(subjectsFor(strand).map((s) => s.key));
+  const found = new Set<string>();
+  students.forEach((student) => Object.entries(student.grades ?? {}).forEach(([key, g]) => {
+    if (printed.has(key)) return;
+    if (Object.values((g ?? {}) as Record<string, unknown>).some((v) => v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)))) found.add(key);
+  }));
+  return [...found].map((key) => ALL_SUBJECTS.find((s) => s.key === key)?.name ?? key);
+}
+
 /** Upload the SF9 class grade sheet: the server reads it by code only. */
 export async function importSf9(file: File): Promise<ImportOutcome> {
   const problem = checkFile(file, ['.csv', '.xlsx', '.xls']);
@@ -170,17 +181,21 @@ export async function importSf9(file: File): Promise<ImportOutcome> {
     return { ok: false, error: `${file.name}: the class limit of ${MAX_LEARNERS} learners would be exceeded.`, message: 'No class grade files were added.', type: 'error' };
   }
 
+  const details: Record<string, string> = { ...data.classDetails, ...(data.schoolLogo ? { schoolLogo: data.schoolLogo } : {}) };
+  const classStrand = details.strand || getState().strand;
   const students = data.students.map((student, index) => {
     const s = { ...student };
+    s.strand = s.strand || classStrand; // the grades are checked against the same subjects the report card prints
     s.id = index + 1;
     s.roll = s.roll || String(index + 1).padStart(2, '0');
     if (s.birthdate && !s.age) s.age = ageFromBirthdate(s.birthdate);
     if (!s.comment) { s.comment = buildComment(s); s.traits = makeTraits(s); s.nextSteps = makeNextSteps(s); }
     return s;
   });
-  const details: Record<string, string> = { ...data.classDetails, ...(data.schoolLogo ? { schoolLogo: data.schoolLogo } : {}) };
   const missing = missingGradeCells(students).length;
-  const ai = data.mapping?.length || data.warnings?.length ? { mapping: data.mapping ?? [], warnings: data.warnings ?? [], sheet: data.sheet } : null;
+  const outside = subjectsOutsideStrand(students, classStrand);
+  const warnings = [...(data.warnings ?? []), ...(outside.length ? [`${outside.length} subject${outside.length === 1 ? '' : 's'} in your file ${outside.length === 1 ? 'is' : 'are'} not on the ${classStrand} report card, so ${outside.length === 1 ? 'it' : 'they'} will not be printed: ${outside.join(', ')}. Check that the strand is right.`] : [])];
+  const ai = data.mapping?.length || warnings.length ? { mapping: data.mapping ?? [], warnings, sheet: data.sheet } : null;
   const upload: UploadInfo = {
     name: file.name, size: file.size, rows: students.length, type: 'class', parsedAt: new Date(),
     mode: 'class-workbook', files: [file.name], classDetails: details, ai
@@ -212,7 +227,7 @@ export async function importSf9(file: File): Promise<ImportOutcome> {
   const readNote = data.roster
     ? ` From ${new Set(students.map((x) => x.section)).size} sections.`
     : data.mapping?.length
-    ? ` Mapped ${data.mapping.length} columns${data.warnings?.length ? ` (${data.warnings.length} note${data.warnings.length === 1 ? '' : 's'} to check).` : '.'}`
+    ? ` Mapped ${data.mapping.length} columns${warnings.length ? ` (${warnings.length} note${warnings.length === 1 ? '' : 's'} to check).` : '.'}`
     : '';
   return {
     ok: true, type: missing || data.counts?.skipped ? 'info' : 'success',

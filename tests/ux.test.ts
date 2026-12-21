@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { explainError, removeSf10Undoable, removeSf9Undoable } from '@/lib/state/actions';
+import { explainError, removeSf10Undoable, removeSf9Undoable, subjectsOutsideStrand } from '@/lib/state/actions';
 import { getState, setState } from '@/lib/state/store';
 import type { Student } from '@/lib/domain/types';
 
@@ -33,5 +33,13 @@ describe('undo', () => {
     expect(getState().sf10Students).toHaveLength(0);
     undo();
     expect(getState().sf10Students).toEqual([learner]);
+  });
+});
+
+describe('subjects that would not print', () => {
+  it('names graded subjects that are not on the strand report card', () => {
+    const s = { id: 1, grades: { creative_writing: { q1: 90, q2: 88, final: 89 }, business_finance: { q1: 90, q2: null, final: null }, philosophy: { q1: null } } } as unknown as Student;
+    expect(subjectsOutsideStrand([s], 'ABM')).toEqual(['Creative Writing/Malikhaing Pagsulat']);
+    expect(subjectsOutsideStrand([s], 'HUMSS')).toEqual(['Business Finance']);
   });
 });

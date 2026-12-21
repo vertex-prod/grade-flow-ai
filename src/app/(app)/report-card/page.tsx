@@ -169,11 +169,15 @@ export default function ReportCardPage() {
     }
   }
 
+  /** A report that was downloaded or printed counts as generated, so Generated reports and History show it. */
+  const markGenerated = () => { if (!getState().generated) setState({ generated: true, generatedAt: new Date() }); };
+
   async function download(list: Student[], single = false) {
     if (!list.length) { toast('Choose at least one learner first.', 'error'); return; }
     setBusy(true);
     try {
       const out = await downloadReportCards(list, context, state, { single, onProgress: (done, total) => setZip({ done, total }) });
+      markGenerated();
       toast(single ? `Downloaded ${out.filename} (${formatFileSize(out.size)}).` : `Downloaded ${out.filename} (${formatFileSize(out.size)}): ${list.length} report cards, one folder per strand and one PDF per section.`);
     } catch (error) {
       toast(`The PDF could not be prepared. ${(error as Error).message}`, 'error');
@@ -185,6 +189,7 @@ export default function ReportCardPage() {
     setBusy(true);
     try {
       await printReportCards(list, context, state);
+      markGenerated();
       toast(`Opening the print dialog for ${list.length} report card${list.length === 1 ? '' : 's'} (Letter, landscape).`, 'info');
     } catch (error) {
       toast(`Printing could not start. ${(error as Error).message}`, 'error');
@@ -288,6 +293,7 @@ export default function ReportCardPage() {
             try {
               const list = target.length > 1 ? target : filtered;
               const out = await downloadSf9Workbook(list, state, `SF9_Excel_${list.length}-Learners.xlsx`);
+              markGenerated();
               toast(`Downloaded ${out.filename} (${formatFileSize(out.size)}). Open it in Excel and type a learner number in the green cell to change learner.`);
             } catch { toast('The Excel file could not be made. Reload the page and try again.', 'error'); } finally { setBusy(false); }
           }}>
