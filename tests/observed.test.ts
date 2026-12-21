@@ -61,6 +61,13 @@ describe('deciding observed values and attendance in batches', () => {
     expect(out.absences['1'].jun).toBe(0);
     expect(out.error).toBeNull();
   });
+
+  it('stops after the batch it is on when cancelled, keeping what is done', async () => {
+    let batches = 0;
+    const out = await askObservedValues(learners(120), () => {}, () => { batches += 1; }, () => batches >= 1);
+    expect(out.cancelled).toBe(true);
+    expect(Object.keys(out.values)).toHaveLength(50);
+  });
 });
 
 describe('attendance by code', () => {

@@ -114,13 +114,16 @@ const pause = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 export async function askObservedValues(
   students: Student[],
   onProgress: (done: number, total: number) => void = () => {},
-  onChunk: (values: Decided, absences: Absences) => void = () => {}
+  onChunk: (values: Decided, absences: Absences) => void = () => {},
+  shouldStop: () => boolean = () => false
 ) {
   const values: Decided = {};
   const absences: Absences = {};
   let error: Error | null = null;
+  let cancelled = false;
   onProgress(0, students.length);
   for (let i = 0; i < students.length; i += CHUNK) {
+    if (shouldStop()) { cancelled = true; break; }
     const chunkValues: Decided = {};
     const chunkAbsences: Absences = {};
     try {
@@ -136,5 +139,5 @@ export async function askObservedValues(
     onProgress(Math.min(i + CHUNK, students.length), students.length);
     await pause();
   }
-  return { values, absences, error };
+  return { values, absences, error, cancelled };
 }

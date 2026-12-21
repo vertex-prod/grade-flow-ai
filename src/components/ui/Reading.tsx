@@ -12,11 +12,11 @@ const STEPS: Record<'sf9' | 'sf10' | 'sheet', string[]> = {
 };
 const STARTS = [0, 25, 40, 90]; // percent at which each step begins; the percent itself is real (see lib/progress.ts)
 
-/** Shows a file being read: spinner, the real percent, the current stage, a step checklist and the file name. */
-export function Reading({ fileName, kind }: { fileName: string; kind: 'sf9' | 'sf10' | 'sheet' }) {
-  const { percent: real, label } = useReadProgress();
-  // The number glides 1 -> 100 instead of jumping between the server's stages. It never passes the real
-  // progress by more than a small margin, and it only reaches 100 once the real result has arrived.
+/**
+ * The number glides 1 -> 100 instead of jumping between stages. It never passes the real progress by more than a
+ * small margin, and it only reaches 100 once the real result has arrived.
+ */
+export function useGlide(real: number): number {
   const [percent, setPercent] = useState(0);
   const target = useRef(real);
   target.current = real;
@@ -34,6 +34,13 @@ export function Reading({ fileName, kind }: { fileName: string; kind: 'sf9' | 's
     }, 40);
     return () => window.clearInterval(id);
   }, []);
+  return percent;
+}
+
+/** Shows a file being read: spinner, the real percent, the current stage, a step checklist and the file name. */
+export function Reading({ fileName, kind }: { fileName: string; kind: 'sf9' | 'sf10' | 'sheet' }) {
+  const { percent: real, label } = useReadProgress();
+  const percent = useGlide(real);
   const steps = STEPS[kind];
   const stage = percent >= 100 ? steps.length : STARTS.filter((s) => percent >= s).length - 1;
   return (

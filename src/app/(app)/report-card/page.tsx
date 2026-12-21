@@ -20,7 +20,8 @@ import { learnerMeta } from '@/lib/sf10/record';
 import { formatFileSize } from '@/lib/domain/format';
 import { pathFor } from '@/lib/domain/routes';
 import { currentAccount, getState, setState, useAppState } from '@/lib/state/store';
-import { getAiJob, setAiJob, useAiJob } from '@/lib/state/aiJob';
+import { aiJobCancelled, getAiJob, setAiJob, useAiJob } from '@/lib/state/aiJob';
+import { Deciding } from '@/components/ui/Deciding';
 import type { Student } from '@/lib/domain/types';
 
 /** Where a "needs checking" line leads: the cell of the form to fill in, or the page where that is done. */
@@ -129,15 +130,6 @@ export default function ReportCardPage() {
   useEffect(() => { if (selectAll.current) selectAll.current.indeterminate = pickedShown > 0 && pickedShown < filtered.length; });
   const toggle = (id: number, on: boolean) => setPickedIds((ids) => (on ? [...new Set([...ids, id])] : ids.filter((x) => x !== id)));
 
-  // The real count only moves after each group of 50, so the bar creeps forward in between to keep it moving.
-  const [creep, setCreep] = useState(0);
-  useEffect(() => {
-    setCreep(0);
-    if (!deciding) return;
-    const timer = window.setInterval(() => setCreep((c) => Math.min(c + 2, 45)), 500);
-    return () => window.clearInterval(timer);
-  }, [deciding?.done, deciding === null]); // eslint-disable-line react-hooks/exhaustive-deps
-  const percent = deciding ? Math.min(99, Math.round((Math.min(deciding.total, deciding.done + creep) / deciding.total) * 100)) : 0;
   const decideCount = filtered.length; // the rules work on the learners shown in the list
   /** One run returns the observed values and the attendance together, so both are decided at the same time. */
   async function decideValues() {
@@ -150,7 +142,7 @@ export default function ReportCardPage() {
     setAiJob({ done: 0, total: list.length });
     try {
       // Each batch is applied as soon as it arrives, so leaving this page (or reloading) keeps the work already done.
-      const { error } = await askObservedValues(list,
+      const { error, cancelled } = await askObservedValues(list,
         (done, all) => setAiJob({ done, total: all }),
         (values, absences) => {
           if (currentAccount() !== account) return; // signed out or another person signed in while it worked
@@ -159,11 +151,13 @@ export default function ReportCardPage() {
           const second = applyAttendance(first.students, absences, false);
           changed += Math.max(first.changed, second.changed);
           if (first.changed || second.changed) setState({ students: second.students });
-        });
+        },
+        aiJobCancelled);
       if (currentAccount() !== account) return;
       const label = 'observed values and attendance';
       const asked = list.length;
-      if (error) toast(`Filled the ${label} of ${changed} of ${asked} learners, then stopped. ${error.message} Press the button again to finish the rest.`, changed ? 'info' : 'error');
+      if (cancelled) toast(changed ? `Stopped. Filled the ${label} of ${changed} of ${asked} learners before you cancelled. Press the button again to finish the rest.` : 'Stopped. Nothing was changed.', 'info');
+      else if (error) toast(`Filled the ${label} of ${changed} of ${asked} learners, then stopped. ${error.message} Press the button again to finish the rest.`, changed ? 'info' : 'error');
       else toast(changed ? `Filled the ${label} of ${changed} learner${changed === 1 ? '' : 's'}. Please review them in Edit back.` : `Nothing to change. The ${label} are already filled in.`, changed ? 'success' : 'info');
     } catch (error) {
       if (currentAccount() === account) toast(`Could not decide the observed values and attendance. ${(error as Error).message}`, 'error');
@@ -305,17 +299,16 @@ export default function ReportCardPage() {
         {!total ? <p className="muted">This is available after you upload an SF9 file.</p> : (
           <div className="sf10-edit-body">
             <div className="sf9-ai-block">
-              <div className="sf9-ai-head"><Icon name="sparkles" /><div><strong>Let the app draft the rest</strong><span>Uses the learners shown in the list and only fills what is still empty. Draft only: review it before printing.</span></div></div>
+              <div className="sf9-ai-head"><div><strong>Let the app draft the rest</strong><span>Uses the learners shown in the list and only fills what is still empty. Draft only: review it before printing.</span></div></div>
+              {deciding && <Deciding done={deciding.done} total={deciding.total} what="observed values and attendance" />}
               <div className="sf9-ai-grid">
-              <div className="sf9-ai-item"><button type="button" className={`btn btn-secondary btn-sm btn-ai${deciding ? ' working' : ''}`} disabled={Boolean(deciding) || !decideCount} aria-busy={Boolean(deciding)} style={deciding ? ({ '--ai-progress': `${percent}%` } as React.CSSProperties) : undefined} onClick={() => void decideValues()}
+              <div className="sf9-ai-item"><button type="button" className={"btn btn-secondary btn-sm"} disabled={Boolean(deciding) || !decideCount} aria-busy={Boolean(deciding)} onClick={() => void decideValues()}
                 title="The app drafts the observed values (AO, SO, RO, NO) from each learner's grades by fixed rules. Attendance is not changed.">
-                <Icon name="sparkles" className="ai-sparkle" />
-                {deciding ? <span>Deciding · <strong className="ai-percent">{percent}%</strong>{deciding.total > 1 ? ` (${deciding.done} of ${deciding.total})` : ''}</span> : `Decide observed values (${decideCount})`}
+                `Decide observed values (${decideCount})`
               </button><small>Observed values (AO, SO, RO, NO) for every quarter, based on grades.</small></div>
-              <div className="sf9-ai-item"><button type="button" className={`btn btn-secondary btn-sm btn-ai${deciding ? ' working' : ''}`} disabled={Boolean(deciding) || !decideCount} aria-busy={Boolean(deciding)} style={deciding ? ({ '--ai-progress': `${percent}%` } as React.CSSProperties) : undefined} onClick={() => void decideValues()}
+              <div className="sf9-ai-item"><button type="button" className={"btn btn-secondary btn-sm"} disabled={Boolean(deciding) || !decideCount} aria-busy={Boolean(deciding)} onClick={() => void decideValues()}
                 title="The app fills the monthly attendance (school days, days present and absent): no absences unless your list has them. Observed values are not changed.">
-                <Icon name="sparkles" className="ai-sparkle" />
-                {deciding ? <span>Deciding · <strong className="ai-percent">{percent}%</strong>{deciding.total > 1 ? ` (${deciding.done} of ${deciding.total})` : ''}</span> : `Decide attendance (${decideCount})`}
+                `Decide attendance (${decideCount})`
               </button><small>School days, days present and days absent for every month, based on grades.</small></div>
               </div>
             </div>
