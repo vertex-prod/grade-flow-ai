@@ -130,6 +130,26 @@ describe('classLayout', () => {
     expect(result!.warnings.some((w) => w.includes('1 total/signature row'))).toBe(true);
   });
 
+  it('matches a subject written with its full official name, even when the name contains a slash', () => {
+    const file = 'public/samples/messy_class.xlsx';
+    const grid = readGrid(file, fs.readFileSync(file));
+    const header = grid.rows.findIndex((row) => row.some((cell) => String(cell ?? '').trim() === 'Creative Writing'));
+    expect(header).toBeGreaterThan(-1);
+    const rows = grid.rows.map((row, i) => (i === header ? row.map((cell) => {
+      const text = String(cell ?? '').trim();
+      return text === 'Creative Writing' ? 'Creative Writing/Malikhaing Pagsulat' : text === 'DIASS' ? 'Research/Capstone Projects' : cell;
+    }) : row));
+    const result = readClassLayout({ ...grid, rows }, schema);
+    expect(result).not.toBeNull();
+    expect(result!.warnings.filter((w) => /unrecognized subject/.test(w))).toEqual([]);
+    const original = readClassLayout(grid, schema)!.students[0].grades; // the same columns under their short names
+    const first = result!.students[0].grades;
+    expect(first.creative_writing).toEqual(original.creative_writing);
+    // Capstone is a second-semester subject, so its two quarters are read as Q3 and Q4.
+    expect(first.capstone_research).toEqual({ q3: original.applied_social_sciences?.q1, q4: original.applied_social_sciences?.q2, final: original.applied_social_sciences?.final });
+    expect(first.capstone_research?.final).toBeTypeOf('number');
+  });
+
   it('returns null when the sheet does not match two-row headers', () => {
     const grid = readGrid('a.xlsx', workbook([['Name', 'Something'], ['Santos, Maria', 90]]));
     expect(readClassLayout(grid, schema)).toBeNull();

@@ -138,7 +138,7 @@ function matchSubject(header: string, semHint: 'first' | 'second' | null, usedKe
       subject.name,
       ...(subject.alt ?? []),
       subject.key.replace(/_/g, ' ')
-    ].flatMap((v) => v.split('/').map((p) => p.trim()).filter(Boolean));
+    ].flatMap((v) => [v, ...v.split('/').map((p) => p.trim()).filter(Boolean)]); // the full name too: "Research/Capstone Projects" written out in full is not matched by either half alone
 
     let sScore = 0;
     for (const variant of variants) {
