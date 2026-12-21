@@ -159,7 +159,7 @@ export default function ReportCardPage() {
       const asked = list.length;
       if (cancelled) toast(changed ? `Stopped. Filled the ${label} of ${changed} of ${asked} learners before you cancelled. Press the button again to finish the rest.` : 'Stopped. Nothing was changed.', 'info');
       else if (error) toast(`Filled the ${label} of ${changed} of ${asked} learners, then stopped. ${error.message} Press the button again to finish the rest.`, changed ? 'info' : 'error');
-      else toast(changed ? `Filled the ${label} of ${changed} learner${changed === 1 ? '' : 's'}. Please review them in Edit back.` : `Nothing to change. The ${label} are already filled in.`, changed ? 'success' : 'info');
+      else toast(changed ? `Filled the ${label} of ${changed} learner${changed === 1 ? '' : 's'}. Please review them in the preview below.` : `Nothing to change. The ${label} are already filled in.`, changed ? 'success' : 'info');
     } catch (error) {
       if (currentAccount() === account) toast(`Could not decide the observed values and attendance. ${(error as Error).message}`, 'error');
     } finally {

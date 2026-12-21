@@ -364,7 +364,7 @@ describe('sf10 roster layout read by code (no AI)', () => {
     const grid = readGrid('a.xlsx', workbook([['Name', 'Something'], ['DELA CRUZ, JUAN', 90], ['SANTOS, MARIA', 88]]));
     expect(detectRosterLayout(grid)).toBeNull();
     await expect(runRosterImport(grid)).rejects.toThrow(MappingError);
-    await expect(runRosterImport(grid)).rejects.toThrow(/read by code only|by code only/);
+    await expect(runRosterImport(grid)).rejects.toThrow(/column headers were not recognised/);
   });
 });
 

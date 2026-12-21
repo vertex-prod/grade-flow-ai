@@ -189,7 +189,7 @@ export async function runRosterImport(grid: Grid, emit?: (percent: number, label
   const raw = detectRosterLayout(grid);
   if (!raw) {
     throw new MappingError(
-      `Sheet "${grid.sheet}": the column headers were not recognised. Files are read by code only (no AI): each subject needs Q1, Q2 and FINAL columns under its name.`,
+      `Sheet "${grid.sheet}": the column headers were not recognised. Each subject needs Q1, Q2 and FINAL columns under its name.`,
       'file'
     );
   }

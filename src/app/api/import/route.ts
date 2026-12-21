@@ -55,7 +55,7 @@ export async function POST(request: Request) {
       } catch (templateError) {
         if (templateError instanceof TemplateError) {
           throw new MappingError(
-            `${name}: ${templateError.message} This file is read by code only (no AI), so it must use the school's list, a recognized class gradebook, or the standard template layout.`,
+            `${name}: ${templateError.message} The file must use the school's list, a recognized class gradebook, or the standard template layout.`,
             'file'
           );
         }

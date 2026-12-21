@@ -9,6 +9,9 @@ import { useUi } from '@/components/layout/Providers';
 import { importSf10, importSf9, removeSf10Undoable, removeSf9Undoable } from '@/lib/state/actions';
 import { useAppState } from '@/lib/state/store';
 
+/** Trying the same file again only helps when the problem was the connection or the session, not when the file itself cannot be read. */
+const canRetry = (message: string) => /took too long|not reachable|could not reach|sign in|access code/i.test(message);
+
 export default function UploadPage() {
   const { toast, openModal } = useUi();
   const state = useAppState();
@@ -33,7 +36,7 @@ export default function UploadPage() {
     setSf9Busy('');
     if (sf9Input.current) sf9Input.current.value = '';
     if (result.cancelled) { toast(result.message ?? '', 'info'); return; }
-    if (!result.ok) { setError(result.error ?? ''); toast((result.error ?? result.message ?? '').split('\n')[0], result.type); return; }
+    if (!result.ok) { setError(result.error ?? ''); toast('SF9 file could not be read. See the message below.', result.type); return; }
     setLastSf9(null);
     toast(result.message ?? '', result.type);
   }
@@ -61,7 +64,7 @@ export default function UploadPage() {
     setSf10Busy(null);
     if (sf10Input.current) sf10Input.current.value = '';
     if (result.cancelled) { toast(result.message ?? '', 'info'); return; }
-    if (!result.ok) { setSf10Error(result.error ?? result.message ?? ''); toast(result.message ?? '', result.type); return; }
+    if (!result.ok) { setSf10Error(result.error ?? result.message ?? ''); toast('SF10 file could not be read. See the message below.', result.type); return; }
     setLastSf10(null);
     toast(result.message ?? '', result.type);
   }
@@ -120,7 +123,7 @@ export default function UploadPage() {
                   {error && (
                     <div className="form-error" role="alert" style={{ whiteSpace: 'pre-line' }}>
                       {error}
-                      {lastSf9 && !sf9Busy && <div><button type="button" className="btn btn-secondary btn-sm" style={{ marginTop: 8 }} onClick={() => void runSf9(lastSf9)}><Icon name="refresh" /> Try again</button></div>}
+                      {lastSf9 && !sf9Busy && canRetry(error) && <div><button type="button" className="btn btn-secondary btn-sm" style={{ marginTop: 8 }} onClick={() => void runSf9(lastSf9)}><Icon name="refresh" /> Try again</button></div>}
                     </div>
                   )}
                   {upload && (
@@ -157,7 +160,7 @@ export default function UploadPage() {
                   {sf10Error && !sf10Busy && (
                     <div className="form-error" role="alert" style={{ whiteSpace: 'pre-line' }}>
                       {sf10Error}
-                      {lastSf10 && <div><button type="button" className="btn btn-secondary btn-sm" style={{ marginTop: 8 }} onClick={() => void runSf10(lastSf10)}><Icon name="refresh" /> Try again</button></div>}
+                      {lastSf10 && canRetry(sf10Error) && <div><button type="button" className="btn btn-secondary btn-sm" style={{ marginTop: 8 }} onClick={() => void runSf10(lastSf10)}><Icon name="refresh" /> Try again</button></div>}
                     </div>
                   )}
                   <div className="sf10-file-list" aria-live="polite">

@@ -156,11 +156,14 @@
 
 .dropzone.is-busy { opacity: 0.7; pointer-events: none; cursor: progress; }
 
-.ai-notes { margin-bottom: 1rem; }
-.ai-notes summary { cursor: pointer; }
-.ai-notes-body { margin-top: 0.75rem; }
+.ai-notes { margin-bottom: 1rem; padding: 12px 16px; }
+.ai-notes summary { cursor: pointer; color: var(--navy); font-size: 13px; }
+.ai-notes summary span { color: var(--muted); font-size: 12px; }
+.ai-notes-body { margin-top: 0.75rem; font-size: 12.5px; }
 .ai-warnings { margin: 0 0 0.75rem; padding-left: 1.1rem; color: var(--warning-text, #92580a); }
-.ai-mapping-table { width: 100%; font-size: 0.85rem; }
+.ai-mapping-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.ai-mapping-table th, .ai-mapping-table td { padding: 6px 10px; border-bottom: 1px solid var(--border); }
+.ai-mapping-table th { position: sticky; top: 0; color: var(--navy); background: var(--white); }
 .ai-notes .table-scroll { max-height: 16rem; overflow: auto; }
 
 .pill-red { color: var(--error); background: var(--error-soft); border-color: transparent; }

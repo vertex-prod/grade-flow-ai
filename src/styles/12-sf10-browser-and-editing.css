@@ -17,7 +17,7 @@
 .sf10-row-main em { overflow: hidden; color: var(--muted-light); font-size: 10.5px; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
 .sf10-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .sf10-busy { color: var(--muted); font-size: 11.5px; animation: fadeIn 0.3s both; }
-@media (max-width: 700px) { .sf10-row-main { grid-template-columns: 1fr; gap: 2px; } }
+@media (max-width: 700px) { .sf10-row-main { grid-template-columns: 1fr; gap: 2px; } .sf10-row-main span { white-space: normal; overflow-wrap: anywhere; } }
 
 /* SF10 record checks and the "fill in missing details" panel */
 .sf10-quality { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 99px; font-size: 10.5px; font-weight: 600; white-space: nowrap; }
