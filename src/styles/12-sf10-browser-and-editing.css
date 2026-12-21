@@ -56,23 +56,6 @@
 .sf9-editor .sf9-grades .sf9-grade-col { width: 130px; }
 .sf9-editor .sf9-grades .grade-input { display: block; margin-inline: auto; }
 
-/* "Decide observed values with AI": a twinkling icon, a light sweep and moving dots while the AI works. */
-.btn-ai { position: relative; overflow: hidden; gap: 6px; }
-.btn-ai .ai-sparkle { transition: transform 0.2s var(--ease-soft); }
-.btn-ai:not(:disabled):hover .ai-sparkle { transform: rotate(15deg) scale(1.12); }
-.btn-ai.working { opacity: 1; cursor: progress; border-color: var(--blue); }
-.btn-ai.working::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(59, 130, 246, 0.28) 50%, transparent 70%); animation: slide 1.4s ease-in-out infinite; pointer-events: none; }
-.btn-ai.working .ai-sparkle { color: var(--blue); animation: aiTwinkle 1s ease-in-out infinite; }
-.ai-dots::after { content: ''; animation: dots 1.2s steps(1, end) infinite; }
-@keyframes aiTwinkle { 0%, 100% { transform: scale(0.85) rotate(0deg); opacity: 0.7; } 50% { transform: scale(1.25) rotate(20deg); opacity: 1; } }
-@media (prefers-reduced-motion: reduce) {
-  .btn-ai.working::after, .btn-ai.working .ai-sparkle, .ai-dots::after { animation: none; }
-  .ai-dots::after { content: '...'; }
-}
-.btn-ai > * { position: relative; z-index: 1; }
-.btn-ai.working::before { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--ai-progress, 0%); background: rgba(59, 130, 246, 0.22); border-right: 2px solid var(--blue); transition: width 0.6s var(--ease-soft); pointer-events: none; }
-.ai-percent { font-variant-numeric: tabular-nums; }
-
 /* In-place editing on the SF10 record: tap a value and type. The printed PDF is not affected. */
 .sf10-ed { display: inline-block; min-width: 1.6em; padding: 0 2px; border-radius: 3px; outline: none; cursor: text; transition: background-color 0.15s, box-shadow 0.15s; }
 .sf10-ed:empty::before { content: '\00a0\00a0\00a0\00a0\00a0'; }

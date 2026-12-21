@@ -109,7 +109,7 @@ const pause = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 /**
  * Decides the observed values and attendance of any number of learners, 50 at a time, so a long list never freezes the page.
  * `onProgress` reports how many learners are done; `onChunk` receives each batch as soon as it is ready so the caller can save it
- * before the whole run finishes. Works the same way the AI helper did, but runs here in the browser with no network.
+ * before the whole run finishes. Runs here in the browser with no network.
  */
 export async function askObservedValues(
   students: Student[],

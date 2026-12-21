@@ -9,25 +9,24 @@ Built with **Next.js (App Router) + React + TypeScript**.
 
 ```bash
 npm install
-touch .env              # optional: add an AI key for observed-value drafting, see docs/ENV.md
+touch .env.local         # optional settings, see docs/ENV.md
 npm run dev              # http://localhost:3000
 ```
 
 Production: `npm run build && npm start`.
 
-Free AI keys for optional observed-value drafting (one provider is enough; to serve more teachers at once, add keys for several providers or several comma-separated keys in `.env` and the app switches to the next when one is busy or out of quota, see `docs/ENV.md`): Gemini https://aistudio.google.com/apikey, Groq https://console.groq.com/keys, OpenRouter https://openrouter.ai/keys. Ollama (https://ollama.com) needs no key and runs on your own computer.
 
 ## Documentation
 
 - [docs/CODE_MAP.md](docs/CODE_MAP.md): "where do I change X?" table
 - [docs/STRUCTURE.md](docs/STRUCTURE.md): folder layout (frontend, backend, docs, secrets)
-- [docs/IMPORTING.md](docs/IMPORTING.md): how code-only file reading and AI observed-value drafting work
-- [docs/ENV.md](docs/ENV.md): every `.env.local` variable (AI keys, limits, contact email, site URL)
+- [docs/IMPORTING.md](docs/IMPORTING.md): how code-only file reading and the observed-value rules work
+- [docs/ENV.md](docs/ENV.md): every `.env.local` variable (limits, contact email, site URL)
 - [docs/SECURITY.md](docs/SECURITY.md): API keys, limits and what is git-ignored
 
 ## Tests
 
 ```bash
-npm test          # server logic: code-only readers, mapping, SF10 validation, limits, AI client
+npm test          # server logic: code-only readers, mapping, SF10 validation, limits
 npm run typecheck
 ```

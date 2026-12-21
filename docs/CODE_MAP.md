@@ -15,7 +15,6 @@
 | Subjects per strand, months, core values | `src/lib/domain/curriculum.ts` |
 | What is flagged as "needs checking" | `src/lib/sf9/quality.ts` / `src/lib/sf10/quality.ts` |
 | How uploaded files are read (code only) | `src/server/import/` (see `docs/IMPORTING.md`) |
-| Which AI provider and key is used | `src/server/core/llm.ts` (see `docs/ENV.md`) |
 | Access code, rate limits | `src/server/core/guard.ts` |
 | Privacy policy, terms, contact page, 404 | `src/app/privacy/page.tsx`, `src/app/terms/page.tsx`, `src/app/contact/page.tsx`, `src/app/not-found.tsx` |
 | Contact form and Resend email | `src/components/contact/ContactForm.tsx`, `src/app/api/contact/route.ts`, `src/server/contact.ts` |

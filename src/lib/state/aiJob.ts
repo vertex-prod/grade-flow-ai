@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Progress of the AI draft job, kept outside the page component so the job keeps running and
+ * Progress of the observed-values and attendance job, kept outside the page component so the job keeps running and
  * stays visible while the teacher visits other pages (for example SF10 and back to SF9).
  */
 

@@ -4,12 +4,10 @@ import { getState, setState } from '@/lib/state/store';
 import type { Student } from '@/lib/domain/types';
 
 describe('explainError', () => {
-  it('says what to do for the common AI problems and keeps the original text', () => {
-    const quota = explainError('The free AI quota was reached (gemini). Wait a minute and try again.');
-    expect(quota).toMatch(/busy right now/);
-    expect(quota).toMatch(/Details: The free AI quota/);
-    expect(explainError('The AI provider rejected the key (groq, HTTP 401).')).toMatch(/ask the person who installed/i);
-    expect(explainError('Reading the file took too long.')).toMatch(/smaller file/);
+  it('says what to do for the common problems and keeps the original text', () => {
+    const slow = explainError('Reading the file took too long.');
+    expect(slow).toMatch(/smaller file/);
+    expect(slow).toMatch(/Details: Reading the file took too long/);
     expect(explainError('The server is not reachable.')).toMatch(/internet connection/);
   });
   it('leaves other messages alone', () => {

@@ -64,7 +64,7 @@ html { scroll-behavior: smooth; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
 
-/* Reading a file: a clear "the AI is working" state, then a small success pop. */
+/* Reading a file: a clear "it is working" state, then a small success pop. */
 .reading { display: grid; gap: 12px; margin-top: 4px; padding: 14px 16px; background: var(--white); border: 1px solid var(--border); border-radius: 10px; animation: swapIn 0.35s var(--ease-out) both; }
 .reading-head { display: flex; align-items: center; gap: 12px; }
 .reading-spinner { flex: 0 0 22px; width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid rgba(37, 99, 235, 0.18); border-top-color: var(--blue); animation: spin 0.8s linear infinite; }

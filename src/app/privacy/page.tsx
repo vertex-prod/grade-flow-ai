@@ -56,7 +56,6 @@ export default function PrivacyPage() {
             <li><strong>Vercel</strong> hosts the website and runs the app&apos;s server routes and request logs.</li>
             <li><strong>Supabase</strong> provides account sign-in and stores your account email and authentication data.</li>
             <li><strong>Resend</strong> delivers contact-form messages to the owner&apos;s email inbox.</li>
-            <li><strong>Your chosen AI provider</strong> (if the app owner configures one) receives only the anonymous grade summaries described above when you request an AI draft.</li>
             <li><strong>Google Fonts</strong> delivers the Inter web font used by the page.</li>
             <li><strong>Your browser</strong> stores the class and learner data in IndexedDB, and your session and theme in browser storage. Anyone using the same browser profile could see that saved data.</li>
           </ul>
@@ -74,7 +73,7 @@ export default function PrivacyPage() {
 
         <section>
           <h2>6. Security</h2>
-          <p>The app uses HTTPS with strict transport security, keeps AI provider keys on the server only, restricts API routes to signed-in accounts and optional access codes, and limits repeated requests. No method of storage or transmission is completely secure, so use a trusted device and sign out or delete browser data when using a shared computer.</p>
+          <p>The app uses HTTPS with strict transport security, restricts API routes to signed-in accounts and optional access codes, and limits repeated requests. No method of storage or transmission is completely secure, so use a trusted device and sign out or delete browser data when using a shared computer.</p>
         </section>
 
         <section>

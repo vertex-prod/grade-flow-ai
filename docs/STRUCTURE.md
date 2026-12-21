@@ -12,7 +12,7 @@ grade-flow-ai/
       privacy, terms, contact, welcome, not-found, sitemap.ts, robots.ts
     components/           FRONTEND UI: auth/, contact/, layout/, onboarding/, sheet/ (SF9/SF10 grid), ui/
     lib/                  FRONTEND logic: auth/, domain/, pdf/, sf9/, sf10/, sheet/, state/, ui/
-    server/               BACKEND logic (never imported by the browser): core/ (llm, guard, http, stream), contact.ts, import/ (code-only SF9/SF10 readers), observed/ (AI observed-value & attendance drafting)
+    server/               BACKEND logic (never imported by the browser): core/ (guard, http, stream), contact.ts, import/ (code-only SF9/SF10 readers)
     styles/               CSS, one file per area (globals.css only imports them, in order)
     vendor/               bundled third-party code
   public/assets/          images and logos

@@ -1,6 +1,6 @@
 /** BACKEND: reads uploads and turns server errors into clear JSON responses. */
 import { NextResponse } from 'next/server';
-import { HttpError, LimitExceeded } from '@/server/core/guard';
+import { HttpError } from '@/server/core/guard';
 import { ExtractError } from '@/server/import/extract';
 import { MappingError } from '@/server/import/mapper';
 
@@ -9,10 +9,9 @@ export const MAX_BYTES = 10 * 1024 * 1024;
 /** Turns the errors our server code throws into clear JSON responses. */
 export function toResponse(error: unknown): NextResponse {
   if (error instanceof HttpError) return NextResponse.json({ detail: error.message }, { status: error.status, headers: error.headers });
-  if (error instanceof LimitExceeded) return NextResponse.json({ detail: error.message }, { status: 429 });
   if (error instanceof ExtractError) return NextResponse.json({ detail: error.message }, { status: 400 });
   if (error instanceof MappingError) {
-    // 503: server not configured, 422: file can't be understood, 502: AI service failed
+    // 503: server not configured, 422: file can't be understood
     const status = error.kind === 'config' ? 503 : error.kind === 'file' ? 422 : 502;
     return NextResponse.json({ detail: error.message }, { status });
   }

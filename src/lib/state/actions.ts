@@ -78,11 +78,8 @@ async function post(url: string, make: () => FormData, timeoutMs: number) {
 export function explainError(raw: string): string {
   const text = raw.trim();
   const say = (advice: string) => `${advice}\nDetails: ${text}`;
-  if (/quota|rate limit|too many requests|daily limit/i.test(text)) return say('The AI is busy right now (its free limit was reached). Wait about a minute, then press Try again.');
-  if (/rejected the key|api key|AI_API_KEY|No AI key/i.test(text)) return say('The AI is not set up correctly on this server. Ask the person who installed GradeFlow to check the AI key.');
   if (/took too long|timed out|timeout/i.test(text)) return say('Reading the file took too long. Press Try again, or upload a smaller file (one class at a time).');
   if (/not reachable|could not reach/i.test(text)) return say('GradeFlow could not reach the server. Check your internet connection, then press Try again.');
-  if (/cut off|too long for this model/i.test(text)) return say('This file is too big for the AI to read in one go. Split it into smaller files and upload them one at a time.');
   if (/access code/i.test(text)) return say('The access code was missing or wrong. Press Try again and enter the code you were given.');
   return text;
 }

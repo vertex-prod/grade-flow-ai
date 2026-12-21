@@ -6,7 +6,6 @@ import { applyMapping, headerLabels, lrnText, MappingError, parseSchema, type Im
 import { readClassLayout } from '@/server/import/classLayout';
 import { readSf10Forms } from '@/server/import/sf10Form';
 import { limiter, limits, guard, HttpError } from '@/server/core/guard';
-import { parseJson, callAi, AiError } from '@/server/core/llm';
 import { SUBJECTS, ATTENDANCE_MONTHS, CORE_VALUE_KEYS, TRANSFER_FIELDS } from '@/lib/domain/curriculum';
 
 const schema: ImportSchema = {
@@ -229,70 +228,24 @@ describe('details normalizers', () => {
 
 describe('guard', () => {
   beforeEach(() => limiter.reset());
-  afterEach(() => { delete process.env.AI_RATE_LIMIT; delete process.env.AI_DAILY_CAP; delete process.env.APP_ACCESS_CODE; });
+  afterEach(() => { delete process.env.RATE_LIMIT; delete process.env.APP_ACCESS_CODE; });
   const req = (headers: Record<string, string> = {}) => new Request('http://x/api', { method: 'POST', headers });
 
   it('rate limits per visitor', () => {
-    process.env.AI_RATE_LIMIT = '2';
+    process.env.RATE_LIMIT = '2';
     guard(req()); guard(req());
     expect(() => guard(req())).toThrow(HttpError);
   });
-  it('enforces the daily cap', () => {
-    process.env.AI_DAILY_CAP = '1';
-    limiter.takeCall();
-    expect(() => limiter.takeCall()).toThrow();
-  });
   it('has no limits unless configured', () => {
     const cfg = limits();
-    expect([cfg.rateLimit, cfg.dailyCap]).toEqual([0, 0]);
+    expect(cfg.rateLimit).toBe(0);
     for (let i = 0; i < 50; i += 1) guard(req());
-    for (let i = 0; i < 50; i += 1) limiter.takeCall();
   });
   it('requires the access code when set', () => {
     process.env.APP_ACCESS_CODE = 'secret';
     expect(() => guard(req())).toThrow(HttpError);
     expect(() => guard(req({ 'x-access-code': 'wrong' }))).toThrow(HttpError);
     expect(() => guard(req({ 'x-access-code': 'secret' }))).not.toThrow();
-  });
-});
-
-describe('llm', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    for (const k of ['AI_API_KEY', 'AI_PROVIDER', 'AI_PROVIDERS', 'AI_ROTATE', 'GEMINI_API_KEY', 'GROQ_API_KEY', 'OPENROUTER_API_KEY']) delete process.env[k];
-  });
-  it('parses fenced JSON', () => {
-    expect(parseJson('```json\n{"a":1}\n```')).toEqual({ a: 1 });
-    expect(() => parseJson('nope')).toThrow(AiError);
-  });
-  it('needs a key for hosted providers', async () => {
-    process.env.AI_PROVIDER = 'gemini';
-    await expect(callAi('p', { name: 't', input_schema: {} })).rejects.toMatchObject({ kind: 'config' });
-  });
-  it('sends an OpenAI-style request and returns JSON', async () => {
-    process.env.AI_PROVIDER = 'groq'; process.env.AI_API_KEY = 'k';
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: '{"a":"ok"}' }, finish_reason: 'stop' }] })));
-    vi.stubGlobal('fetch', fetchMock);
-    await expect(callAi('hello', { name: 't', input_schema: {} })).resolves.toEqual({ a: 'ok' });
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toMatch(/groq\.com\/openai\/v1\/chat\/completions$/);
-    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer k');
-  });
-  const ok = () => new Response(JSON.stringify({ choices: [{ message: { content: '{"a":"ok"}' }, finish_reason: 'stop' }] }));
-  it('falls back to the next provider when the first is out of quota', async () => {
-    process.env.GEMINI_API_KEY = 'g'; process.env.GROQ_API_KEY = 'q';
-    const fetchMock = vi.fn(async (url: string) => (url.includes('googleapis') ? new Response('', { status: 429 }) : ok()));
-    vi.stubGlobal('fetch', fetchMock);
-    await expect(callAi('hi', { name: 't', input_schema: {} })).resolves.toEqual({ a: 'ok' });
-    expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([expect.stringMatching(/googleapis/), expect.stringMatching(/groq\.com/)]);
-  });
-  it('rotates between keys when AI_ROTATE=1', async () => {
-    process.env.GROQ_API_KEY = 'k1,k2'; process.env.AI_ROTATE = '1';
-    const fetchMock = vi.fn(async () => ok());
-    vi.stubGlobal('fetch', fetchMock);
-    for (let i = 0; i < 2; i++) await callAi('hi', { name: 't', input_schema: {} });
-    const auth = fetchMock.mock.calls.map((c) => ((c as unknown as [string, RequestInit])[1].headers as Record<string, string>).Authorization);
-    expect(new Set(auth).size).toBe(2);
   });
 });
 
