@@ -76,7 +76,7 @@ export default function UploadPage() {
   function removeFile(what: 'sf9' | 'sf10') {
     const undo = what === 'sf9' ? removeSf9Undoable() : removeSf10Undoable();
     if (what === 'sf9') setError(''); else setSf10Error('');
-    toast(what === 'sf9' ? 'Class gradebook removed.' : 'SF10 file removed.', 'info', { label: 'Undo', onClick: undo });
+    toast(what === 'sf9' ? 'SF9 file removed.' : 'SF10 file removed.', 'info', { label: 'Undo', onClick: undo });
   }
 
   return (
