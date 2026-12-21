@@ -14,6 +14,11 @@ export function formatFileSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+/** A value made safe for a download file name: no accents, no punctuation, at most 90 characters. */
+export function safeFilename(value: unknown): string {
+  return String(value || 'report').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '').slice(0, 90) || 'report';
+}
+
 const toDate = (value: Date | string | number | null | undefined) => (value instanceof Date ? value : new Date(value as string));
 
 export function formatDate(value: Date | string | null | undefined): string {

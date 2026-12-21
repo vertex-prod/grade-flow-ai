@@ -17,7 +17,7 @@ export default function PrivacyPage() {
     <PublicPage
       title="Privacy Policy"
       intro="How GradeFlow AI handles your account, your uploaded class sheets, learner information, and messages you send."
-      updated="December 19, 2026"
+      updated="December 22, 2026"
     >
       <article className="card legal-card">
         <section>
@@ -30,7 +30,8 @@ export default function PrivacyPage() {
           <h2>2. What data the app handles</h2>
           <ul>
             <li><strong>Account data.</strong> Your name (if you enter it), email address, and sign-in session. Accounts and passwords are managed by Supabase Auth; the app never sees or stores your password. The session is kept in this browser so you stay signed in.</li>
-            <li><strong>Uploaded files and class data.</strong> The SF9 or SF10 files you choose are sent to the app&apos;s server to be read, then the learners, grades, attendance, school details, and class details needed for the reports are kept in this browser&apos;s IndexedDB storage. This app does not keep learner records in a server database.</li>
+            <li><strong>Uploaded files and class data.</strong> The SF9 or SF10 files you choose are sent to the app&apos;s server to be read, then the learners, grades, attendance, school details, and class details needed for the reports are kept in this browser&apos;s IndexedDB storage. The app keeps learner records in this browser by default; the only server copy is the optional encrypted cloud backup described next.</li>
+            <li><strong>Optional cloud backup.</strong> If you turn on cloud backup in Settings, your workspace (learners, grades, attendance, class details) is encrypted in this browser with a backup passphrase you choose before it is uploaded to Supabase. Supabase stores only the encrypted (unreadable) copy. GradeFlow does not receive or store the passphrase or the encryption key and cannot read the backup or recover it if the passphrase is forgotten.</li>
             <li><strong>Reading uploaded files.</strong> Uploaded SF9 and SF10 files are read by code only. Learner names, LRNs, grades, and birthdates are not sent to an AI service for reading or mapping.</li>
             <li><strong>Observed-value and attendance drafts.</strong> These are worked out by fixed rules in your browser from the learner&apos;s grades. Nothing is sent to an AI service or anywhere else for them.</li>
             <li><strong>Contact form.</strong> When you use the <Link href="/contact">contact page</Link>, your name, email address, and message are sent to Resend, which delivers the message to the owner&apos;s inbox. The app does not store contact messages in a database and does not log message bodies. Please do not send learner names, LRNs, grades, or other sensitive learner information through the form.</li>
@@ -42,6 +43,7 @@ export default function PrivacyPage() {
           <h2>3. How the data is used</h2>
           <ul>
             <li>To sign you in and keep your workspace available on the device you use.</li>
+            <li>To store an encrypted backup in your account when you turn on cloud backup, so you can restore it on another device.</li>
             <li>To build, preview, print, and download the SF9 reports and SF10 records you request.</li>
             <li>To draft observed values and attendance only when you explicitly ask for that optional draft.</li>
             <li>To reply to messages you send through the contact form.</li>
@@ -54,7 +56,7 @@ export default function PrivacyPage() {
           <h2>4. Where data lives and who processes it</h2>
           <ul>
             <li><strong>Vercel</strong> hosts the website and runs the app&apos;s server routes and request logs.</li>
-            <li><strong>Supabase</strong> provides account sign-in and stores your account email and authentication data.</li>
+            <li><strong>Supabase</strong> provides account sign-in, stores your account email and authentication data, and — if you turn on cloud backup — stores your encrypted backup ciphertext in a table tied to your account.</li>
             <li><strong>Resend</strong> delivers contact-form messages to the owner&apos;s email inbox.</li>
             <li><strong>Google Fonts</strong> delivers the Inter web font used by the page.</li>
             <li><strong>Your browser</strong> stores the class and learner data in IndexedDB, and your session and theme in browser storage. Anyone using the same browser profile could see that saved data.</li>
@@ -64,7 +66,8 @@ export default function PrivacyPage() {
         <section>
           <h2>5. How long data is kept and how to delete it</h2>
           <ul>
-            <li><strong>Learner and class data in the browser</strong> stays on this device until you delete it. Signing out does not delete it. To remove it, open <strong>Settings</strong>, go to <strong>Data and privacy</strong>, and choose <strong>Delete all data from this browser</strong>. Clearing this site&apos;s data in your browser also removes it.</li>
+            <li><strong>Learner and class data in the browser</strong> stays on this device until you delete it. Signing out does not delete it. To remove it, open <strong>Settings</strong>, go to <strong>Data and privacy</strong>, and choose <strong>Delete all data from this browser</strong>; this also locks cloud backup in that browser. Clearing this site&apos;s data in your browser also removes it.</li>
+            <li><strong>Cloud backup</strong> (if you turn it on) stays in your account as an encrypted copy until you replace it with a new backup or your account is deleted. Signing out or deleting browser data does not delete it. Email {EMAIL_LINK} to have the cloud backup or your account deleted.</li>
             <li><strong>Downloaded PDFs and files</strong> stay wherever you saved or printed them. Delete those files yourself when you no longer need them.</li>
             <li><strong>Account data</strong> stays with Supabase while your account exists. Email {EMAIL_LINK} if you want your account deleted.</li>
             <li><strong>Contact messages</strong> stay in the owner&apos;s email inbox for as long as needed to handle your message. You can ask for a message to be deleted by emailing {EMAIL_LINK}.</li>
@@ -73,7 +76,7 @@ export default function PrivacyPage() {
 
         <section>
           <h2>6. Security</h2>
-          <p>The app uses HTTPS with strict transport security, restricts API routes to signed-in accounts and optional access codes, and limits repeated requests. No method of storage or transmission is completely secure, so use a trusted device and sign out or delete browser data when using a shared computer.</p>
+          <p>The app uses HTTPS with strict transport security, restricts API routes to signed-in accounts and optional access codes, and limits repeated requests. Cloud backups are encrypted in your browser with AES-256-GCM using a key derived from your backup passphrase (PBKDF2); the passphrase and key are never sent to the server and are not stored, so a forgotten passphrase cannot be recovered. No method of storage or transmission is completely secure, so use a trusted device and sign out or delete browser data when using a shared computer.</p>
         </section>
 
         <section>

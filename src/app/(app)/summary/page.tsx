@@ -1,14 +1,17 @@
 'use client';
 
-/** Class ranking by general average, with filters. */
+/** Class ranking by general average, with filters and an Excel download of the learners shown. */
 
 import { useMemo, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { useUi } from '@/components/layout/Providers';
 import { PASSING_GRADE, subjectsFor } from '@/lib/domain/curriculum';
+import { formatFileSize, safeFilename } from '@/lib/domain/format';
 import { failedSubjects } from '@/lib/sf9/quality';
 import { computeRanks, semesterAverage } from '@/lib/domain/grading';
+import { buildRankingXlsx } from '@/lib/sheet/ranking';
 import { useAppState } from '@/lib/state/store';
+import { saveBlob } from '@/lib/ui/download';
 import type { Student } from '@/lib/domain/types';
 
 interface Row { student: Student; rank: number | null; first: number | null; second: number | null; general: number | null; status: string }
@@ -73,7 +76,8 @@ function Profile({ row, of }: { row: Row; of: number }) {
 
 export default function SummaryPage() {
   const state = useAppState();
-  const { openModal } = useUi();
+  const { toast, openModal } = useUi();
+  const [exporting, setExporting] = useState(false);
   const [strand, setStrand] = useState('');
   const [section, setSection] = useState('');
   const [query, setQuery] = useState('');
@@ -106,6 +110,21 @@ export default function SummaryPage() {
 
   const scope = [strand, section, status].filter(Boolean).join(' · ') || 'All learners';
   const medal = (rank: number | null) => (rank !== null && rank <= 3 ? ` rank-${rank}` : '');
+
+  /** Downloads the learners shown in the table (after the filters and search) as an Excel sheet. */
+  async function exportExcel() {
+    if (!shown.length) return;
+    setExporting(true);
+    try {
+      const rows = shown.map((r) => ({ rank: r.rank, name: r.student.name, lrn: r.student.lrn || '', strand: r.student.strand || '', section: r.student.section || '', first: r.first, second: r.second, general: r.general, status: r.status }));
+      const bytes = await buildRankingXlsx(rows);
+      const filename = `Ranking_${safeFilename([strand, section].filter(Boolean).join(' ') || state.className || 'Class')}.xlsx`;
+      const out = saveBlob(new Blob([bytes as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), filename);
+      toast(`Downloaded ${out.filename} (${formatFileSize(out.size)}): ${shown.length} learner${shown.length === 1 ? '' : 's'}.`);
+    } catch (error) {
+      toast(`The Excel file could not be prepared. ${(error as Error).message}`, 'error');
+    } finally { setExporting(false); }
+  }
 
   return (
     <section className="page active" aria-labelledby="summary-title">
@@ -142,6 +161,7 @@ export default function SummaryPage() {
             <Icon name="chevron-down" className="select-chevron" />
           </div>
           {(strand || section || query || status) && <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setStrand(''); setSection(''); setQuery(''); setStatus(''); }}>Clear</button>}
+          <button type="button" className="btn btn-secondary btn-sm" disabled={!shown.length || exporting} title="Download the learners shown in the table as an Excel file: rank, learner, LRN, strand, section, Sem 1, Sem 2, general average and remarks" onClick={() => void exportExcel()}><Icon name="download" /> {exporting ? 'Preparing…' : 'Download Excel'}</button>
         </div>
 
         <div className="rank-scroll">

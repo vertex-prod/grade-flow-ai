@@ -15,6 +15,7 @@ import { pathFor, pageForPath } from '@/lib/domain/routes';
 import { formatDate } from '@/lib/domain/format';
 import { allCommentsReviewed, missingGradeCells } from '@/lib/domain/grading';
 import { saveNow, useAppState } from '@/lib/state/store';
+import { startCloudBackupSync } from '@/lib/state/cloudBackup';
 import { signOutEverywhere } from '@/lib/auth/supabase';
 import { useInstallPrompt } from '@/components/layout/PwaSetup';
 import type { PageId } from '@/lib/domain/types';
@@ -64,6 +65,9 @@ export function Shell({ children }: { children: ReactNode }) {
     window.addEventListener('resize', onResize);
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('resize', onResize); };
   }, [menuOpen]);
+
+  // Cloud backup watches for workspace changes while someone is signed in and uploads the encrypted copy after a pause.
+  useEffect(() => startCloudBackupSync(), []);
 
   // Ctrl+S (or Cmd+S) saves right now instead of opening the browser's own "save page" dialog.
   useEffect(() => {

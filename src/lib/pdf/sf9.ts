@@ -1,19 +1,17 @@
 /** Draws the SF9 report cards into PDFs (the school's Excel form: Letter, landscape, fit to width); builds the single PDF or the ZIP by strand; opens the print dialog. */
 import type { jsPDF } from 'jspdf';
+import { safeFilename } from '@/lib/domain/format';
 import { buildSheetPdf } from '@/lib/sheet/pdf';
 import { sf9Cells } from '@/lib/sheet/sf9Cells';
 import { printArea } from '@/lib/sheet/template';
 import type { ReportContext } from '@/lib/domain/grading';
 import type { AppState, Student } from '@/lib/domain/types';
+import { saveBlob, type Downloaded } from '@/lib/ui/download';
 
 function pdfSafe(value: unknown): string {
   return String(value == null ? '' : value)
     .replace(/[‘’‚‛]/g, "'").replace(/[“”„‟]/g, '"').replace(/[–—−]/g, '-').replace(/[·•]/g, '-').replace(/…/g, '...')
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7E]/g, '');
-}
-
-function safeFilename(value: unknown): string {
-  return String(value || 'report').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '').slice(0, 90) || 'report';
 }
 
 let logoCache: { source: string; promise: Promise<string> } | null = null;
@@ -42,18 +40,7 @@ export function loadLogoData(source: string): Promise<string> {
 }
 
 export { pdfSafe, safeFilename };
-
-export interface Downloaded { filename: string; size: number }
-
-/** Starts the browser download of a file and tells the caller its name and size. */
-export function saveBlob(blob: Blob, filename: string): Downloaded {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url; link.download = filename;
-  document.body.appendChild(link); link.click(); link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  return { filename, size: blob.size };
-}
+export { saveBlob, type Downloaded };
 
 /** Builds the report-card PDF (Letter landscape, one page per learner, laid out like the school's Excel SF9) without saving it. */
 async function buildReportCardsPdf(reports: Student[], context: ReportContext, state: AppState, single: boolean): Promise<{ doc: jsPDF; filename: string }> {

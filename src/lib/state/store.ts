@@ -54,6 +54,9 @@ let saveTimer: ReturnType<typeof setTimeout> | null = null;
 
 export const getState = () => state;
 
+/** Whether the saved data for the signed-in account has finished loading (never upload before that). */
+export const isHydrated = () => hydrated;
+
 /** The account whose data is in memory right now, or null when nobody is signed in. */
 export function currentAccount(): string | null { return currentUser; }
 
@@ -148,11 +151,12 @@ export async function deleteAllData(): Promise<boolean> {
   return ok;
 }
 
-const subscribe = (listener: () => void) => {
+/** Listens for every state change (cloud backup uses it to know when there is something new to upload). */
+export function subscribeState(listener: () => void): () => void {
   listeners.add(listener);
   return () => { listeners.delete(listener); };
-};
+}
 
 export function useAppState(): AppState {
-  return useSyncExternalStore(subscribe, () => state, () => initialState);
+  return useSyncExternalStore(subscribeState, () => state, () => initialState);
 }

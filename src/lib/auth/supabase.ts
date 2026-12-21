@@ -1,8 +1,9 @@
 'use client';
 
 /**
- * The browser's connection to the sign-in service (Supabase Auth). Only the project's public address and its publishable key are used here:
- * they are meant to be public. What each person can do is decided by the service, and the learners' data never leaves this browser.
+ * The browser's connection to Supabase: sign-in (Auth) and, only when the teacher turns on cloud backup, the encrypted
+ * backup row (ciphertext only). The project's address and publishable key are public by design. What each person can
+ * do is decided by the service; learner data stays in this browser unless the teacher turns on encrypted cloud backup.
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 

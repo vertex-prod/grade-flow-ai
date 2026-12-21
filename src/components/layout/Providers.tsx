@@ -24,6 +24,8 @@ export interface ToastAction { label: string; onClick: () => void }
 interface Ui {
   toast: (message: string, type?: ToastType, action?: ToastAction) => void;
   openModal: (options: ModalOptions) => void;
+  /** Closes the open dialog without confirming it. */
+  closeModal: () => void;
 }
 
 const UiContext = createContext<Ui | null>(null);
@@ -59,7 +61,7 @@ export function Providers({ children }: { children: ReactNode }) {
   const icon = toast.type === 'error' ? 'alert-circle' : toast.type === 'info' ? 'info' : 'check-circle';
 
   return (
-    <UiContext.Provider value={{ toast: showToast, openModal }}>
+    <UiContext.Provider value={{ toast: showToast, openModal, closeModal: close }}>
       <AuthProvider>{children}</AuthProvider>
       <div className={`toast ${toast.type}${toast.show ? ' show' : ''}`} role="status" aria-live="polite">
         <span className="toast-icon"><Icon name={icon} /></span>
