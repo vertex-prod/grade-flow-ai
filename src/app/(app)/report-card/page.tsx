@@ -140,6 +140,7 @@ export default function ReportCardPage() {
     const account = currentAccount();
     let changed = 0;
     setAiJob({ done: 0, total: list.length });
+    const startedAt = Date.now();
     try {
       // Each batch is applied as soon as it arrives, so leaving this page (or reloading) keeps the work already done.
       const { error, cancelled } = await askObservedValues(list,
@@ -161,7 +162,11 @@ export default function ReportCardPage() {
       else toast(changed ? `Filled the ${label} of ${changed} learner${changed === 1 ? '' : 's'}. Please review them in Edit back.` : `Nothing to change. The ${label} are already filled in.`, changed ? 'success' : 'info');
     } catch (error) {
       if (currentAccount() === account) toast(`Could not decide the observed values and attendance. ${(error as Error).message}`, 'error');
-    } finally { setAiJob(null); }
+    } finally {
+      // The work is quick; keep the progress card up long enough to be seen, so it does not just flash.
+      await new Promise((resolve) => setTimeout(resolve, Math.max(0, 1200 - (Date.now() - startedAt))));
+      setAiJob(null);
+    }
   }
 
   async function download(list: Student[], single = false) {
@@ -304,11 +309,11 @@ export default function ReportCardPage() {
               <div className="sf9-ai-grid">
               <div className="sf9-ai-item"><button type="button" className={"btn btn-secondary btn-sm"} disabled={Boolean(deciding) || !decideCount} aria-busy={Boolean(deciding)} onClick={() => void decideValues()}
                 title="The app drafts the observed values (AO, SO, RO, NO) from each learner's grades by fixed rules. Attendance is not changed.">
-                `Decide observed values (${decideCount})`
+                {`Decide observed values (${decideCount})`}
               </button><small>Observed values (AO, SO, RO, NO) for every quarter, based on grades.</small></div>
               <div className="sf9-ai-item"><button type="button" className={"btn btn-secondary btn-sm"} disabled={Boolean(deciding) || !decideCount} aria-busy={Boolean(deciding)} onClick={() => void decideValues()}
                 title="The app fills the monthly attendance (school days, days present and absent): no absences unless your list has them. Observed values are not changed.">
-                `Decide attendance (${decideCount})`
+                {`Decide attendance (${decideCount})`}
               </button><small>School days, days present and days absent for every month, based on grades.</small></div>
               </div>
             </div>

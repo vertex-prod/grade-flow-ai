@@ -21,7 +21,7 @@ export function Deciding({ done, total, what }: { done: number; total: number; w
           <span className="reading-file">{done} of {total} learner{total === 1 ? '' : 's'}</span>
         </div>
         <span className="reading-time"><strong>{percent}%</strong></span>
-        <button type="button" className="btn btn-secondary btn-sm reading-cancel" onClick={cancelAiJob}>Cancel</button>
+        <button type="button" className="btn btn-secondary btn-sm reading-cancel" disabled={done >= total} onClick={cancelAiJob}>Cancel</button>
       </div>
       <div className="reading-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
         <span style={{ width: `${percent}%`, animation: 'none', background: 'var(--blue)', transition: 'width 0.3s var(--ease-soft)' }} />
