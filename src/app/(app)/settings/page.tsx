@@ -1,20 +1,15 @@
 'use client';
 
-/** Automatic cloud backup, the emailed link to the backup files, restore, and links to the legal pages. */
+/** Automatic cloud backup, the emailed link to the backup files, and links to the legal pages. */
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { ReportDateField } from '@/components/ui/ReportDateField';
 import { useUi } from '@/components/layout/Providers';
-import { formatDate, formatDateTime } from '@/lib/domain/format';
-import type { AppState } from '@/lib/domain/types';
-import { parseBackup, type ParsedBackup } from '@/lib/state/backup';
-import {
-  backUpNow, checkCloudBackup, fetchCloudBackup, sendBackupLink, useCloudBackup, type CloudBackupState
-} from '@/lib/state/cloudBackup';
+import { formatDateTime } from '@/lib/domain/format';
+import { checkCloudBackup, sendBackupLink, useCloudBackup, type CloudBackupState } from '@/lib/state/cloudBackup';
 import { logActivity } from '@/lib/state/activity';
-import { saveNow, setState, useAppState } from '@/lib/state/store';
 
 function cloudTitle(cloud: CloudBackupState): string {
   if (cloud.error) return 'Cloud backup unavailable';
@@ -32,69 +27,12 @@ function cloudDetail(cloud: CloudBackupState): string {
 }
 
 export default function SettingsPage() {
-  const state = useAppState();
   const cloud = useCloudBackup();
-  const { toast, openModal, closeModal } = useUi();
+  const { toast } = useUi();
   const [cloudBusy, setCloudBusy] = useState(false);
   const busyRef = useRef(false); // one backup action at a time
 
   useEffect(() => { void checkCloudBackup(); }, []);
-
-  function askRestore(parsed: Extract<ParsedBackup, { ok: true }>) {
-    const data = parsed.data;
-    const learners = data.students?.length ?? 0;
-    const records = data.sf10Students?.length ?? 0;
-    const madeOn = parsed.exportedAt ? ` made on ${formatDate(parsed.exportedAt)}` : '';
-    openModal({
-      title: 'Restore this backup?',
-      body: <p>This replaces the class data saved in this browser for <strong>{state.profile.email || 'this account'}</strong> with the backup{madeOn}: {learners} learner{learners === 1 ? '' : 's'}{records ? ` and ${records} SF10 record${records === 1 ? '' : 's'}` : ''}. It cannot be undone.</p>,
-      confirmLabel: 'Restore backup', cancelLabel: 'Keep my data', tone: 'danger',
-      onConfirm: () => { void restoreBackup(data, learners, records); }
-    });
-  }
-
-  async function restoreBackup(data: Partial<AppState>, learners: number, records: number) {
-    setState({ ...data, reportDate: data.reportDate ?? '', reportDateLocked: data.reportDateLocked ?? false, activity: data.activity ?? [] });
-    const count = `${learners} learner${learners === 1 ? '' : 's'}${records ? ` and ${records} SF10 record${records === 1 ? '' : 's'}` : ''}`;
-    logActivity('restore', 'Restored from cloud backup', count);
-    const ok = await saveNow();
-    toast(ok ? `Backup restored: ${count}.` : 'The backup was loaded, but this browser did not let it be saved. Try again before closing the page.', ok ? 'success' : 'error');
-  }
-
-  async function handleCloudBackUpNow() {
-    if (busyRef.current) return;
-    busyRef.current = true;
-    setCloudBusy(true);
-    try {
-      const result = await backUpNow();
-      if (!result.ok) { toast(result.error, 'error'); return; }
-      logActivity('backup', 'Backed up to cloud');
-      toast(`Cloud backup updated (${formatDateTime(result.updatedAt)}).`);
-    } catch (error) {
-      toast(`Cloud backup failed. ${(error as Error).message}`, 'error');
-    } finally {
-      busyRef.current = false;
-      setCloudBusy(false);
-    }
-  }
-
-  async function handleCloudRestore() {
-    if (busyRef.current) return;
-    busyRef.current = true;
-    setCloudBusy(true);
-    try {
-      const fetched = await fetchCloudBackup();
-      if (!fetched.ok) { toast(fetched.error, 'error'); return; }
-      const parsed = parseBackup(fetched.text);
-      if (!parsed.ok) { toast(parsed.error, 'error'); return; }
-      askRestore(parsed);
-    } catch (error) {
-      toast(`The cloud backup could not be opened. ${(error as Error).message}`, 'error');
-    } finally {
-      busyRef.current = false;
-      setCloudBusy(false);
-    }
-  }
 
   async function handleEmailLink() {
     if (busyRef.current) return;
@@ -144,15 +82,9 @@ export default function SettingsPage() {
             <li>Every upload and change is saved to your account within seconds. No passphrase is needed.</li>
             <li>Only you can open it: it is protected by your sign-in.</li>
             <li><strong>Email me the link</strong> to get a sign-in link in Gmail. Tapping it opens a page with all your SF9 and SF10, ready to download on any device.</li>
-            <li>Restoring replaces the data saved in this browser.</li>
           </ul>
           <div className="workspace-card-foot">
             <button type="button" className="btn btn-primary btn-sm" onClick={() => void handleEmailLink()} disabled={cloudBusy}><Icon name="mail" /> Email me the link</button>
-            <Link className="btn btn-secondary btn-sm" href="/backup-files"><Icon name="folder" /> Open backup files</Link>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => void handleCloudBackUpNow()} disabled={cloudBusy || cloud.saving}><Icon name="cloud-upload" /> {cloud.saving ? 'Backing up…' : 'Back up now'}</button>
-            {cloud.hasBackup === true && (
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => void handleCloudRestore()} disabled={cloudBusy || cloud.saving}><Icon name="download" /> Restore from cloud</button>
-            )}
           </div>
         </article>
       </div>
