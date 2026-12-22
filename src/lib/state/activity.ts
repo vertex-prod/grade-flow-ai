@@ -5,6 +5,8 @@
  * workspace and included in encrypted backups. No passphrases, keys, or other secrets are ever logged.
  */
 import type { ActivityEntry, ActivityKind } from '@/lib/domain/types';
+import { inputDate } from '@/lib/domain/format';
+import { isReportWork } from '@/lib/domain/reportDate';
 import { setState } from '@/lib/state/store';
 
 export const MAX_ACTIVITY = 100;
@@ -30,14 +32,20 @@ export function logActivity(kind: ActivityKind, text: string, detail?: string, a
   const cleanDetail = detail ? clean(detail, MAX_ACTIVITY_DETAIL) || undefined : undefined;
   const when = Number.isNaN(at.getTime()) ? new Date() : at;
   const iso = when.toISOString();
+  const workDate = isReportWork(kind, cleanText) ? inputDate(when) : '';
   setState((s) => {
     const list = s.activity ?? [];
     const last = list[0];
+    const entry: ActivityEntry = { at: iso, kind, text: cleanText, ...(cleanDetail ? { detail: cleanDetail } : {}) };
+    let activity: ActivityEntry[];
     if (kind === 'edit' && last && last.kind === 'edit' && last.text === cleanText && last.detail === cleanDetail) {
       const elapsed = when.getTime() - new Date(last.at).getTime();
-      if (elapsed >= 0 && elapsed <= EDIT_COALESCE_MS) return { activity: [{ ...last, at: iso }, ...list.slice(1)] };
+      activity = elapsed >= 0 && elapsed <= EDIT_COALESCE_MS
+        ? [{ ...last, at: iso }, ...list.slice(1)]
+        : [entry, ...list].slice(0, MAX_ACTIVITY);
+    } else {
+      activity = [entry, ...list].slice(0, MAX_ACTIVITY);
     }
-    const entry: ActivityEntry = { at: iso, kind, text: cleanText, ...(cleanDetail ? { detail: cleanDetail } : {}) };
-    return { activity: [entry, ...list].slice(0, MAX_ACTIVITY) };
+    return { activity, ...(workDate ? { reportDate: workDate } : {}) };
   });
 }

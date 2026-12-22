@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { ReportDateField } from '@/components/ui/ReportDateField';
 import { useUi } from '@/components/layout/Providers';
-import { formatDate, formatDateTime, inputDate, parseInputDate, reportDateFor } from '@/lib/domain/format';
+import { formatDate, formatDateTime } from '@/lib/domain/format';
 import type { AppState } from '@/lib/domain/types';
 import { parseBackup, type ParsedBackup } from '@/lib/state/backup';
 import { MIN_PASSPHRASE_LENGTH } from '@/lib/state/backupCrypto';
@@ -48,7 +48,6 @@ export default function SettingsPage() {
   const { toast, openModal, closeModal } = useUi();
   const [deleting, setDeleting] = useState(false);
   const [cloudBusy, setCloudBusy] = useState(false);
-  const cloudDateRef = useRef<HTMLInputElement>(null);
   const cloudPassRef = useRef<HTMLInputElement>(null);
   const cloudConfirmRef = useRef<HTMLInputElement>(null);
   const cloudRestorePassRef = useRef<HTMLInputElement>(null);
@@ -122,10 +121,6 @@ export default function SettingsPage() {
             </>
           )}
           <div className="auth-field">
-            <label htmlFor="cloud-report-date">Date created (SF9 &amp; SF10)</label>
-            <div className="auth-control"><Icon name="calendar" /><input ref={cloudDateRef} id="cloud-report-date" type="date" defaultValue={inputDate(reportDateFor(state.reportDate))} /></div>
-          </div>
-          <div className="auth-field">
             <label htmlFor={existing ? 'cloud-unlock-passphrase' : 'cloud-new-passphrase'}>{existing ? 'Backup passphrase' : `Passphrase (at least ${MIN_PASSPHRASE_LENGTH} characters)`}</label>
             <div className="auth-control"><Icon name="lock" /><input ref={cloudPassRef} id={existing ? 'cloud-unlock-passphrase' : 'cloud-new-passphrase'} type="password" autoComplete={existing ? 'off' : 'new-password'} /></div>
           </div>
@@ -140,8 +135,6 @@ export default function SettingsPage() {
       confirmLabel: existing ? 'Unlock cloud backup' : 'Turn on cloud backup',
       onConfirm: () => {
         if (busyRef.current) return false;
-        const day = parseInputDate(cloudDateRef.current?.value);
-        if (!day) { toast('Choose the date the reports and backup were created.', 'error'); return false; }
         const passphrase = cloudPassRef.current?.value ?? '';
         const again = cloudConfirmRef.current?.value ?? '';
         if (!passphrase) { toast('Type the backup passphrase.', 'error'); return false; }
@@ -149,7 +142,6 @@ export default function SettingsPage() {
           if (passphrase.length < MIN_PASSPHRASE_LENGTH) { toast(`Use a passphrase of at least ${MIN_PASSPHRASE_LENGTH} characters.`, 'error'); return false; }
           if (passphrase !== again) { toast('The two passphrases do not match.', 'error'); return false; }
         }
-        setState({ reportDate: inputDate(day) });
         void unlockCloud(passphrase);
         return false; // stays open until it unlocks, so a wrong passphrase can be fixed and tried again
       }
@@ -300,7 +292,7 @@ export default function SettingsPage() {
             <div className="history-copy"><strong>{cloudTitle(cloud)}</strong><span>{cloudDetail(cloud)}</span></div>
           </div>
           <div className="workspace-date-row">
-            <ReportDateField id="settings-report-date" label="Date created (SF9 & SF10)" title="Used for the cloud backup date and as the date on the SF9 and SF10 reports." />
+            <ReportDateField id="settings-report-date" label="Date created (SF9 & SF10)" title="Automatically follows the date you last worked on SF9 or SF10. Used for the cloud backup date and as the date on the SF9 and SF10 reports." />
           </div>
           <p className="workspace-data-note">The backup is locked with your passphrase in this browser before it is uploaded; your account only holds ciphertext. The passphrase is never sent or stored — if it is forgotten, the cloud backup cannot be restored. Automatic backup runs while this browser is unlocked; enter the passphrase again after closing or reloading the app. Restoring replaces the data saved in this browser.</p>
           <div className="workspace-data-actions">

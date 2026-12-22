@@ -3,7 +3,8 @@
  * cloud backup. Text read back is checked field by field before it replaces the browser data.
  */
 import type { ActivityEntry, AppState } from '@/lib/domain/types';
-import { parseInputDate, reportDateFor } from '@/lib/domain/format';
+import { parseInputDate } from '@/lib/domain/format';
+import { effectiveReportDate } from '@/lib/domain/reportDate';
 import { isActivityKind, MAX_ACTIVITY, MAX_ACTIVITY_DETAIL, MAX_ACTIVITY_TEXT } from '@/lib/state/activity';
 import { PERSISTED } from '@/lib/state/persist';
 
@@ -33,11 +34,11 @@ const dateOf = (value: unknown): Date | null => {
   return Number.isNaN(date.getTime()) ? null : date;
 };
 
-/** The backup file's text for the data in memory, dated with the chosen report date when one is set (otherwise `now`). */
+/** The backup file's text for the data in memory, dated with `now` or else the automatic report date. */
 export function buildBackup(state: AppState, now?: Date): string {
   const data: Record<string, unknown> = {};
   KEYS.forEach((k) => { data[k] = state[k]; });
-  const madeAt = now ?? reportDateFor(state.reportDate);
+  const madeAt = now ?? effectiveReportDate(state);
   return JSON.stringify({ format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt: madeAt.toISOString(), data });
 }
 

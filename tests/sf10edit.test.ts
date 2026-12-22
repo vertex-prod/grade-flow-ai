@@ -33,4 +33,9 @@ describe('SF10 editing', () => {
     data.completion.dateIssued = '05/01/2026';
     expect(sf10Cells({ ...student, sf10: data }, chosen).bindings.get('J220')?.text).toBe('05/01/2026');
   });
+
+  it('uses the automatic work date when no report date was saved', () => {
+    const worked: AppState = { ...state, reportDate: '', activity: [{ at: new Date(2026, 11, 22, 8).toISOString(), kind: 'edit', text: 'Edited SF10 record' }] };
+    expect(sf10Cells(student, worked).bindings.get('J220')?.text).toBe('12/22/2026');
+  });
 });

@@ -17,7 +17,8 @@ import { reportContext } from '@/lib/domain/grading';
 import { failedSubjects, sf9Issues, type Issue } from '@/lib/sf9/quality';
 import { applyAttendance, applyObservedValues, askObservedValues } from '@/lib/sf9/observed';
 import { learnerMeta } from '@/lib/sf10/record';
-import { formatFileSize, parseInputDate } from '@/lib/domain/format';
+import { formatFileSize } from '@/lib/domain/format';
+import { reportStateForWork } from '@/lib/domain/reportDate';
 import { ReportDateField } from '@/components/ui/ReportDateField';
 import { pathFor } from '@/lib/domain/routes';
 import { currentAccount, getState, setState, useAppState } from '@/lib/state/store';
@@ -48,7 +49,6 @@ export default function ReportCardPage() {
   const total = students.length;
   const index = total ? Math.min(Math.max(0, state.previewIndex), total - 1) : 0;
   const student = students[index] ?? null;
-  const context = useMemo(() => reportContext(state), [state]);
 
   // When on, every change typed in the form is made for all the learners of this strand, not just the one on screen.
   const [applyAll, setApplyAll] = useState(false);
@@ -173,15 +173,17 @@ export default function ReportCardPage() {
   }
 
   /** A report that was downloaded or printed counts as generated, so Generated reports and History show it. */
-  const markGenerated = () => { if (!getState().generated) setState({ generated: true, generatedAt: parseInputDate(getState().reportDate) || new Date() }); };
+  const markGenerated = (at: Date = new Date()) => { if (!getState().generated) setState({ generated: true, generatedAt: at }); };
 
   async function download(list: Student[], single = false) {
     if (!list.length) { toast('Choose at least one learner first.', 'error'); return; }
     setBusy(true);
     try {
-      const out = await downloadReportCards(list, context, state, { single, onProgress: (done, total) => setZip({ done, total }) });
-      markGenerated();
-      logActivity('generate', single ? 'Downloaded SF9 report card' : 'Downloaded SF9 report cards', single ? list[0].name : `${list.length} learners`);
+      const at = new Date();
+      const dated = reportStateForWork(state, at);
+      const out = await downloadReportCards(list, reportContext(dated), dated, { single, onProgress: (done, total) => setZip({ done, total }) });
+      markGenerated(at);
+      logActivity('generate', single ? 'Downloaded SF9 report card' : 'Downloaded SF9 report cards', single ? list[0].name : `${list.length} learners`, at);
       toast(single ? `Downloaded ${out.filename} (${formatFileSize(out.size)}).` : `Downloaded ${out.filename} (${formatFileSize(out.size)}): ${list.length} report cards, one folder per strand and one PDF per section.`);
     } catch (error) {
       toast(`The PDF could not be prepared. ${(error as Error).message}`, 'error');
@@ -192,9 +194,11 @@ export default function ReportCardPage() {
     if (!list.length) return;
     setBusy(true);
     try {
-      await printReportCards(list, context, state);
-      markGenerated();
-      logActivity('generate', list.length === 1 ? 'Printed SF9 report card' : 'Printed SF9 report cards', list.length === 1 ? list[0].name : `${list.length} learners`);
+      const at = new Date();
+      const dated = reportStateForWork(state, at);
+      await printReportCards(list, reportContext(dated), dated);
+      markGenerated(at);
+      logActivity('generate', list.length === 1 ? 'Printed SF9 report card' : 'Printed SF9 report cards', list.length === 1 ? list[0].name : `${list.length} learners`, at);
       toast(`Opening the print dialog for ${list.length} report card${list.length === 1 ? '' : 's'} (Letter, landscape).`, 'info');
     } catch (error) {
       toast(`Printing could not start. ${(error as Error).message}`, 'error');
@@ -290,7 +294,7 @@ export default function ReportCardPage() {
 
         <div className="sf10-actions">
           <span className="sf10-target">{target.length > 1 ? `${target.length} learners checked` : target.length === 1 ? (selectedStudents.length ? '1 learner checked' : student?.name) : ''}</span>
-          <ReportDateField label="Date created" title="Date the SF9 report cards were created. Cloud backups use the same date." />
+          <ReportDateField label="Date created" title="Automatically set to the date you last worked on SF9 or SF10. Cloud backups use the same date." />
           <button type="button" className="btn btn-secondary btn-sm" disabled={!target.length || busy} onClick={() => void download(target, target.length === 1)}>
             <Icon name="download" /> {zip && zip.total > 0 ? `Preparing section ${Math.min(zip.done + 1, zip.total)} of ${zip.total}…` : target.length > 1 ? `Download ZIP by strand (${target.length})` : 'PDF'}
           </button>
@@ -298,9 +302,10 @@ export default function ReportCardPage() {
             setBusy(true);
             try {
               const list = target.length > 1 ? target : filtered;
-              const out = await downloadSf9Workbook(list, state, `SF9_Excel_${list.length}-Learners.xlsx`);
-              markGenerated();
-              logActivity('generate', 'Downloaded SF9 Excel workbook', `${list.length} learner${list.length === 1 ? '' : 's'}`);
+              const at = new Date();
+              const out = await downloadSf9Workbook(list, reportStateForWork(state, at), `SF9_Excel_${list.length}-Learners.xlsx`);
+              markGenerated(at);
+              logActivity('generate', 'Downloaded SF9 Excel workbook', `${list.length} learner${list.length === 1 ? '' : 's'}`, at);
               toast(`Downloaded ${out.filename} (${formatFileSize(out.size)}). Open it in Excel and type a learner number in the green cell to change learner.`);
             } catch { toast('The Excel file could not be made. Reload the page and try again.', 'error'); } finally { setBusy(false); }
           }}>

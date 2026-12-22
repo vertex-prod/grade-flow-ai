@@ -106,7 +106,7 @@ export interface AppState {
   generatedAt: Date | null;
   /** Recent work done in this browser (uploads, edits, downloads/prints, backups, restores, deletes), newest first. */
   activity: ActivityEntry[];
-  /** Date the SF9 and SF10 reports were created, as YYYY-MM-DD; empty means today. Also used for the backup date. */
+  /** Date the SF9 and SF10 reports were created, as YYYY-MM-DD; set automatically by SF9/SF10 work. Also used for the backup date. */
   reportDate: string;
   selectedStudentId: number | null;
   previewIndex: number;

@@ -12,6 +12,7 @@ import { missingDetailCell, sf10Cells } from '@/lib/sheet/sf10Cells';
 import { printArea, SF10_PAGES } from '@/lib/sheet/template';
 import { downloadSf10, printSf10 } from '@/lib/pdf/sf10';
 import { formatFileSize } from '@/lib/domain/format';
+import { reportStateForWork } from '@/lib/domain/reportDate';
 import { ReportDateField } from '@/components/ui/ReportDateField';
 import { learnerMeta, sf10Source } from '@/lib/sf10/record';
 import { expectedSemesters, failedSubjects, learnerIssues } from '@/lib/sf10/quality';
@@ -119,8 +120,10 @@ export default function Sf10Page() {
       ? `SF10_${slug(metas.get(students[0].id)?.section || state.section)}_${slug(students[0].name)}.pdf`
       : `SF10_${selectedStudents.length ? 'Selected' : 'Class'}_${students.length}-Records.zip`;
     try {
-      const out = await downloadSf10(students, state, { filename, single: one, onProgress: (done, total) => setZip({ done, total }) });
-      logActivity('generate', one ? 'Downloaded SF10 record' : 'Downloaded SF10 records', one ? students[0].name : `${students.length} learners`);
+      const at = new Date();
+      const dated = reportStateForWork(state, at);
+      const out = await downloadSf10(students, dated, { filename, single: one, onProgress: (done, total) => setZip({ done, total }) });
+      logActivity('generate', one ? 'Downloaded SF10 record' : 'Downloaded SF10 records', one ? students[0].name : `${students.length} learners`, at);
       toast(one ? `Downloaded ${out.filename} (${formatFileSize(out.size)}).` : `Downloaded ${out.filename} (${formatFileSize(out.size)}): ${students.length} SF10 records, one folder per strand and one PDF per section.`);
     }
     catch { toast('PDF support did not load. Reload the page and try again.', 'error'); }
@@ -134,8 +137,9 @@ export default function Sf10Page() {
     if (!students.length) return;
     setBusy(true);
     try {
-      await printSf10(students, state);
-      logActivity('generate', students.length === 1 ? 'Printed SF10 record' : 'Printed SF10 records', students.length === 1 ? students[0].name : `${students.length} learners`);
+      const at = new Date();
+      await printSf10(students, reportStateForWork(state, at));
+      logActivity('generate', students.length === 1 ? 'Printed SF10 record' : 'Printed SF10 records', students.length === 1 ? students[0].name : `${students.length} learners`, at);
       toast(`Opening the print dialog for ${students.length} SF10 record${students.length === 1 ? '' : 's'} (Folio 8.5 x 13).`, 'info');
     } catch { toast('Printing could not start. Reload the page and try again.', 'error'); }
     finally { setBusy(false); }
@@ -229,7 +233,7 @@ export default function Sf10Page() {
 
         <div className="sf10-actions">
           <span className="sf10-target">{target.length > 1 ? `${target.length} learners checked` : target.length === 1 ? (selectedStudents.length ? '1 learner checked' : current?.name) : ''}</span>
-          <ReportDateField label="Date created" title="Date the SF10 records were created. Blank Date Issued cells print this date; dates already on a record stay as they are." />
+          <ReportDateField label="Date created" title="Automatically set to the date you last worked on SF9 or SF10. Blank Date Issued cells print this date; dates already on a record stay as they are." />
           <button type="button" className="btn btn-secondary btn-sm" disabled={!target.length || busy}
             onClick={() => void download(target)}>
             <Icon name="download" /> {zip && zip.total > 0 ? `Preparing section ${Math.min(zip.done + 1, zip.total)} of ${zip.total}…` : target.length > 1 ? `Download ZIP by strand (${target.length})` : 'PDF'}
@@ -238,8 +242,9 @@ export default function Sf10Page() {
             setBusy(true);
             try {
               const list = target.length > 1 ? target : filtered;
-              const out = await downloadSf10Workbook(list, state, `SF10_Excel_${list.length}-Learners.xlsx`);
-              logActivity('generate', 'Downloaded SF10 Excel workbook', `${list.length} learner${list.length === 1 ? '' : 's'}`);
+              const at = new Date();
+              const out = await downloadSf10Workbook(list, reportStateForWork(state, at), `SF10_Excel_${list.length}-Learners.xlsx`);
+              logActivity('generate', 'Downloaded SF10 Excel workbook', `${list.length} learner${list.length === 1 ? '' : 's'}`, at);
               toast(`Downloaded ${out.filename} (${formatFileSize(out.size)}). Open it in Excel and type a learner number in the green cell to change learner.`);
             } catch { toast('The Excel file could not be made. Reload the page and try again.', 'error'); } finally { setBusy(false); }
           }}>

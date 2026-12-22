@@ -10,7 +10,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { useUi } from '@/components/layout/Providers';
 import { removeSf10Undoable, removeSf9Undoable } from '@/lib/state/actions';
-import { formatDate, formatDateTime, parseInputDate, prettyYear } from '@/lib/domain/format';
+import { formatDate, formatDateTime, prettyYear } from '@/lib/domain/format';
+import { effectiveReportDate } from '@/lib/domain/reportDate';
 import { pathFor } from '@/lib/domain/routes';
 import { useAppState } from '@/lib/state/store';
 import type { ActivityKind } from '@/lib/domain/types';
@@ -88,7 +89,7 @@ export default function HistoryPage() {
                 <strong>{state.term} SF9 reports</strong>
                 <span>
                   {state.generated
-                    ? `${state.className} · ${count} report${count === 1 ? '' : 's'} · Generated ${formatDate(parseInputDate(state.reportDate) || state.generatedAt)}`
+                    ? `${state.className} · ${count} report${count === 1 ? '' : 's'} · Generated ${formatDate(effectiveReportDate(state))}`
                     : `${state.className} · ${state.term} · ${prettyYear(state.year)} · Not generated yet`}
                 </span>
               </div>
@@ -147,13 +148,6 @@ export default function HistoryPage() {
           ))}
         </div>
       </article>
-      <div className="info-strip">
-        <Icon name="info" />
-        <div>
-          <strong>Saved in this browser</strong>
-          <p>Your learners, corrections, and activity log are kept on this computer, so they are still here after a refresh. They are not sent to anyone, and clearing the browser data removes them.</p>
-        </div>
-      </div>
     </section>
   );
 }

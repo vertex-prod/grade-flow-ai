@@ -6,7 +6,8 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { useUi } from '@/components/layout/Providers';
-import { formatDate, formatFileSize, parseInputDate, prettyYear } from '@/lib/domain/format';
+import { formatDate, formatFileSize, prettyYear } from '@/lib/domain/format';
+import { effectiveReportDate, reportStateForWork } from '@/lib/domain/reportDate';
 import { pathFor } from '@/lib/domain/routes';
 import { averageLabel, reportContext } from '@/lib/domain/grading';
 import { downloadReportCards, printReportCards } from '@/lib/pdf/sf9';
@@ -46,8 +47,10 @@ export default function GeneratedReportsPage() {
   async function download(list: Student[], single = false) {
     if (!list.length) { toast('Choose at least one report first.', 'error'); return; }
     try {
-      const out = await downloadReportCards(list, context, state, { single });
-      logActivity('generate', single ? 'Downloaded SF9 report card' : 'Downloaded SF9 report cards', single ? list[0].name : `${list.length} learners`);
+      const at = new Date();
+      const dated = reportStateForWork(state, at);
+      const out = await downloadReportCards(list, reportContext(dated), dated, { single });
+      logActivity('generate', single ? 'Downloaded SF9 report card' : 'Downloaded SF9 report cards', single ? list[0].name : `${list.length} learners`, at);
       toast(single ? `Downloaded ${out.filename} (${formatFileSize(out.size)}).` : `Downloaded ${out.filename} (${formatFileSize(out.size)}): ${list.length} report cards, one folder per strand and one PDF per section.`);
     } catch (error) {
       toast(`The PDF could not be prepared. ${(error as Error).message}`, 'error');
@@ -58,8 +61,10 @@ export default function GeneratedReportsPage() {
     if (!list.length) { toast('Choose at least one report to print.', 'error'); return; }
     toast(`Opening the print dialog for ${list.length} report${list.length === 1 ? '' : 's'}.`, 'info');
     try {
-      await printReportCards(list, context, state);
-      logActivity('generate', list.length === 1 ? 'Printed SF9 report card' : 'Printed SF9 report cards', list.length === 1 ? list[0].name : `${list.length} learners`);
+      const at = new Date();
+      const dated = reportStateForWork(state, at);
+      await printReportCards(list, reportContext(dated), dated);
+      logActivity('generate', list.length === 1 ? 'Printed SF9 report card' : 'Printed SF9 report cards', list.length === 1 ? list[0].name : `${list.length} learners`, at);
     } catch (error) {
       toast(`Printing could not start. ${(error as Error).message}`, 'error');
     }
@@ -93,7 +98,7 @@ export default function GeneratedReportsPage() {
         <div className="summary-copy">
           <h2>{count} {label}. Ready for proud moments.</h2>
           <p>{context.className} · {context.term} · {prettyYear(context.year)}</p>
-          <span>Generated {formatDate(parseInputDate(state.reportDate) || state.generatedAt || new Date())} · Reviewed by {context.teacher}</span>
+          <span>Generated {formatDate(effectiveReportDate(state))} · Reviewed by {context.teacher}</span>
         </div>
         <button type="button" className="btn btn-white" disabled={count === 0} title={count ? `Download all ${count} report${count === 1 ? '' : 's'} as a ZIP (a folder for each strand)` : 'No reports available'} onClick={() => void download(reports)}>
           <Icon name="download" /> Download all (ZIP by strand)
