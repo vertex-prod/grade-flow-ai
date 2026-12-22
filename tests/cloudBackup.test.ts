@@ -8,7 +8,7 @@ import {
 } from '@/lib/state/cloudBackup';
 import { setState, switchUser } from '@/lib/state/store';
 
-const PASS = 'ilonggo-teacher-2026';
+const PASS = 'GradeFlow-Test-Passphrase-2026!';
 const OTHER_PASS = 'another-passphrase-2026';
 const USER_A = '11111111-1111-1111-1111-111111111111';
 const USER_B = '22222222-2222-2222-2222-222222222222';

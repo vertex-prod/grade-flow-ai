@@ -7,7 +7,7 @@ import {
 import { initialState } from '@/lib/state/store';
 import type { AppState, Student } from '@/lib/domain/types';
 
-const PASS = 'ilonggo-teacher-2026';
+const PASS = 'GradeFlow-Test-Passphrase-2026!';
 const learner = { id: 1, name: 'CULLO, PRINCESS FIONA MARCIAL', lrn: '117624130043' } as unknown as Student;
 
 const state: AppState = {
