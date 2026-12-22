@@ -1,6 +1,6 @@
 /**
- * Backup and restore of the workspace (Settings): the class data in this browser saved as one JSON file,
- * so a teacher can keep a copy or move it to another computer. A file read back is checked field by field first.
+ * Backup and restore of the workspace: the class data in this browser as one JSON document, used by encrypted
+ * cloud backup. Text read back is checked field by field before it replaces the browser data.
  */
 import type { ActivityEntry, AppState } from '@/lib/domain/types';
 import { parseInputDate, reportDateFor } from '@/lib/domain/format';

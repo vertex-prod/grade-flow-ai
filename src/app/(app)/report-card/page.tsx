@@ -290,7 +290,7 @@ export default function ReportCardPage() {
 
         <div className="sf10-actions">
           <span className="sf10-target">{target.length > 1 ? `${target.length} learners checked` : target.length === 1 ? (selectedStudents.length ? '1 learner checked' : student?.name) : ''}</span>
-          <ReportDateField label="Date created" title="Date the SF9 report cards were created. The backup file uses the same date." />
+          <ReportDateField label="Date created" title="Date the SF9 report cards were created. Cloud backups use the same date." />
           <button type="button" className="btn btn-secondary btn-sm" disabled={!target.length || busy} onClick={() => void download(target, target.length === 1)}>
             <Icon name="download" /> {zip && zip.total > 0 ? `Preparing section ${Math.min(zip.done + 1, zip.total)} of ${zip.total}…` : target.length > 1 ? `Download ZIP by strand (${target.length})` : 'PDF'}
           </button>

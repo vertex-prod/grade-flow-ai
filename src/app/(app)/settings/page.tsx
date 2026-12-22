@@ -1,23 +1,22 @@
 'use client';
 
-/** Encrypted backup and restore (file and cloud), and browser data controls. */
+/** Encrypted cloud backup and restore, and browser data controls. */
 
 import Link from 'next/link';
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { ReportDateField } from '@/components/ui/ReportDateField';
 import { useUi } from '@/components/layout/Providers';
-import { formatDate, formatDateTime, formatFileSize, inputDate, parseInputDate, reportDateFor } from '@/lib/domain/format';
+import { formatDate, formatDateTime, inputDate, parseInputDate, reportDateFor } from '@/lib/domain/format';
 import type { AppState } from '@/lib/domain/types';
-import { buildBackup, MAX_BACKUP_BYTES, parseBackup, type ParsedBackup } from '@/lib/state/backup';
-import { decryptBackup, encryptBackup, isEncryptedBackup, MIN_PASSPHRASE_LENGTH } from '@/lib/state/backupCrypto';
+import { parseBackup, type ParsedBackup } from '@/lib/state/backup';
+import { MIN_PASSPHRASE_LENGTH } from '@/lib/state/backupCrypto';
 import {
   backUpNow, checkCloudBackup, decryptCloudBackupPayload, fetchCloudBackup,
   lockCloudBackup, unlockCloudBackup, useCloudBackup, type CloudBackupState
 } from '@/lib/state/cloudBackup';
 import { logActivity } from '@/lib/state/activity';
-import { deleteAllData, getState, saveNow, setState, useAppState } from '@/lib/state/store';
-import { saveBlob } from '@/lib/ui/download';
+import { deleteAllData, saveNow, setState, useAppState } from '@/lib/state/store';
 
 function cloudTitle(cloud: CloudBackupState): string {
   if (cloud.unlocked) return cloud.hasBackup ? 'Automatic cloud backup is on' : 'Cloud backup is on';
@@ -49,12 +48,7 @@ export default function SettingsPage() {
   const { toast, openModal, closeModal } = useUi();
   const [deleting, setDeleting] = useState(false);
   const [cloudBusy, setCloudBusy] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
-  const backupDateRef = useRef<HTMLInputElement>(null);
   const cloudDateRef = useRef<HTMLInputElement>(null);
-  const newPassRef = useRef<HTMLInputElement>(null);
-  const confirmPassRef = useRef<HTMLInputElement>(null);
-  const unlockPassRef = useRef<HTMLInputElement>(null);
   const cloudPassRef = useRef<HTMLInputElement>(null);
   const cloudConfirmRef = useRef<HTMLInputElement>(null);
   const cloudRestorePassRef = useRef<HTMLInputElement>(null);
@@ -79,61 +73,7 @@ export default function SettingsPage() {
     });
   }
 
-  function downloadBackup() {
-    openModal({
-      title: 'Encrypt this backup',
-      body: (
-        <>
-          <p>The backup is locked in this browser before it is saved, so the file cannot be read without this passphrase — even if it is kept in cloud storage or on a USB.</p>
-          <p><strong>Keep the passphrase safe: it cannot be reset, and without it the backup cannot be restored.</strong></p>
-          <div className="auth-field">
-            <label htmlFor="backup-report-date">Date created (SF9 &amp; SF10)</label>
-            <div className="auth-control"><Icon name="calendar" /><input ref={backupDateRef} id="backup-report-date" type="date" defaultValue={inputDate(reportDateFor(state.reportDate))} /></div>
-          </div>
-          <div className="auth-field">
-            <label htmlFor="backup-new-passphrase">Passphrase (at least {MIN_PASSPHRASE_LENGTH} characters)</label>
-            <div className="auth-control"><Icon name="lock" /><input ref={newPassRef} id="backup-new-passphrase" type="password" autoComplete="new-password" /></div>
-          </div>
-          <div className="auth-field">
-            <label htmlFor="backup-confirm-passphrase">Type the passphrase again</label>
-            <div className="auth-control"><Icon name="lock" /><input ref={confirmPassRef} id="backup-confirm-passphrase" type="password" autoComplete="new-password" /></div>
-          </div>
-        </>
-      ),
-      confirmLabel: 'Encrypt and download',
-      onConfirm: () => {
-        if (busyRef.current) return false;
-        const day = parseInputDate(backupDateRef.current?.value);
-        if (!day) { toast('Choose the date the reports and backup were created.', 'error'); return false; }
-        const passphrase = newPassRef.current?.value ?? '';
-        const again = confirmPassRef.current?.value ?? '';
-        if (passphrase.length < MIN_PASSPHRASE_LENGTH) { toast(`Use a passphrase of at least ${MIN_PASSPHRASE_LENGTH} characters.`, 'error'); return false; }
-        if (passphrase !== again) { toast('The two passphrases do not match.', 'error'); return false; }
-        setState({ reportDate: inputDate(day) });
-        void encryptAndDownload(passphrase, day);
-        return false; // stays open until the file is ready, then closes
-      }
-    });
-  }
-
-  async function encryptAndDownload(passphrase: string, day: Date) {
-    busyRef.current = true;
-    try {
-      const encrypted = await encryptBackup(buildBackup(getState(), day), passphrase);
-      const filename = `GradeFlow-backup-${inputDate(day)}.encrypted.json`;
-      const out = saveBlob(new Blob([encrypted], { type: 'application/json' }), filename);
-      const learners = state.students.length;
-      logActivity('backup', 'Downloaded encrypted backup', `${out.filename} · ${learners} learner${learners === 1 ? '' : 's'}`);
-      toast(`Downloaded encrypted ${out.filename} (${formatFileSize(out.size)}): ${learners} learner${learners === 1 ? '' : 's'}.`);
-      closeModal();
-    } catch (error) {
-      toast(`The backup could not be encrypted. ${(error as Error).message}`, 'error');
-    } finally {
-      busyRef.current = false;
-    }
-  }
-
-  function askRestore(parsed: Extract<ParsedBackup, { ok: true }>, source: 'file' | 'cloud' = 'file') {
+  function askRestore(parsed: Extract<ParsedBackup, { ok: true }>) {
     const data = parsed.data;
     const learners = data.students?.length ?? 0;
     const records = data.sf10Students?.length ?? 0;
@@ -142,67 +82,16 @@ export default function SettingsPage() {
       title: 'Restore this backup?',
       body: <p>This replaces the class data saved in this browser for <strong>{state.profile.email || 'this account'}</strong> with the backup{madeOn}: {learners} learner{learners === 1 ? '' : 's'}{records ? ` and ${records} SF10 record${records === 1 ? '' : 's'}` : ''}. It cannot be undone.</p>,
       confirmLabel: 'Restore backup', cancelLabel: 'Keep my data', tone: 'danger',
-      onConfirm: () => { void restoreBackup(data, learners, records, source); }
+      onConfirm: () => { void restoreBackup(data, learners, records); }
     });
   }
 
-  async function pickBackup(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = ''; // choosing the same file again still works
-    if (!file) return;
-    if (file.size > MAX_BACKUP_BYTES) { toast('That file is too big to be a GradeFlow backup.', 'error'); return; }
-    let text: string;
-    try { text = await file.text(); } catch { toast('That file could not be read.', 'error'); return; }
-    if (isEncryptedBackup(text)) {
-      openModal({
-        title: 'Enter the backup passphrase',
-        body: (
-          <>
-            <p>This backup file is encrypted. Type the passphrase that was used when it was downloaded.</p>
-            <div className="auth-field">
-              <label htmlFor="backup-unlock-passphrase">Passphrase</label>
-              <div className="auth-control"><Icon name="lock" /><input ref={unlockPassRef} id="backup-unlock-passphrase" type="password" autoComplete="off" /></div>
-            </div>
-          </>
-        ),
-        confirmLabel: 'Unlock backup',
-        onConfirm: () => {
-          if (busyRef.current) return false;
-          const passphrase = unlockPassRef.current?.value ?? '';
-          if (!passphrase) { toast('Type the backup passphrase.', 'error'); return false; }
-          void unlockBackup(text, passphrase);
-          return false; // stays open until unlocked, so a wrong passphrase can be fixed and tried again
-        }
-      });
-      return;
-    }
-    const parsed = parseBackup(text);
-    if (!parsed.ok) { toast(parsed.error, 'error'); return; }
-    askRestore(parsed);
-  }
-
-  async function unlockBackup(text: string, passphrase: string) {
-    busyRef.current = true;
-    try {
-      const unlocked = await decryptBackup(text, passphrase);
-      if (!unlocked.ok) { toast(unlocked.error, 'error'); return; }
-      const parsed = parseBackup(unlocked.text);
-      if (!parsed.ok) { closeModal(); toast(parsed.error, 'error'); return; }
-      askRestore(parsed);
-    } catch (error) {
-      closeModal();
-      toast(`The backup could not be opened. ${(error as Error).message}`, 'error');
-    } finally {
-      busyRef.current = false;
-    }
-  }
-
-  async function restoreBackup(data: Partial<AppState>, learners: number, records: number, source: 'file' | 'cloud') {
+  async function restoreBackup(data: Partial<AppState>, learners: number, records: number) {
     setState({ ...data, reportDate: data.reportDate ?? '', activity: data.activity ?? [] });
     const count = `${learners} learner${learners === 1 ? '' : 's'}${records ? ` and ${records} SF10 record${records === 1 ? '' : 's'}` : ''}`;
-    logActivity('restore', source === 'cloud' ? 'Restored from cloud backup' : 'Restored from backup', count);
+    logActivity('restore', 'Restored from cloud backup', count);
     const ok = await saveNow();
-    toast(ok ? `Backup restored: ${count}.` : 'The backup was loaded, but this browser did not let it be saved. Download a new backup before closing the page.', ok ? 'success' : 'error');
+    toast(ok ? `Backup restored: ${count}.` : 'The backup was loaded, but this browser did not let it be saved. Try again before closing the page.', ok ? 'success' : 'error');
   }
 
   async function handleCloudTurnOn() {
@@ -330,7 +219,7 @@ export default function SettingsPage() {
       if (!decrypted.ok) { toast(decrypted.error, 'error'); return; }
       const parsed = parseBackup(decrypted.text);
       if (!parsed.ok) { toast(parsed.error, 'error'); return; }
-      askRestore(parsed, 'cloud');
+      askRestore(parsed);
     } catch (error) {
       toast(`The cloud backup could not be opened. ${(error as Error).message}`, 'error');
     } finally {
@@ -375,7 +264,7 @@ export default function SettingsPage() {
       }
       const parsed = parseBackup(result.text);
       if (!parsed.ok) { closeModal(); toast(parsed.error, 'error'); return; }
-      askRestore(parsed, 'cloud');
+      askRestore(parsed);
     } catch (error) {
       closeModal();
       toast(`The cloud backup could not be opened. ${(error as Error).message}`, 'error');
@@ -405,24 +294,15 @@ export default function SettingsPage() {
           </div>
         </article>
         <article className="card workspace-card">
-          <div className="card-heading"><h2>Backup and restore</h2><p>Keep an encrypted copy of your class data, or bring a backup back on this computer or a new one.</p></div>
-          <p className="workspace-data-note">The file is locked with a passphrase you choose before it is saved, so it cannot be read without it. Keep the passphrase safe — it cannot be reset. Restoring replaces the data saved in this browser.</p>
-          <div className="workspace-date-row">
-            <ReportDateField id="settings-report-date" label="Date created (SF9 & SF10)" title="Used for the backup file and cloud copy, and as the date on the SF9 and SF10 reports." />
-          </div>
-          <div className="workspace-data-actions">
-            <button type="button" className="btn btn-secondary btn-sm" onClick={downloadBackup}><Icon name="download" /> Download encrypted backup</button>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => fileRef.current?.click()}><Icon name="upload" /> Restore from backup</button>
-            <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => void pickBackup(e)} />
-          </div>
-        </article>
-        <article className="card workspace-card">
-          <div className="card-heading"><h2>Cloud backup</h2><p>Keep an encrypted copy in your account so you can restore it on a new laptop or phone.</p></div>
+          <div className="card-heading"><h2>Cloud backup</h2><p>Keep an encrypted copy of your class data in your account, and restore it on this computer, a new laptop, or a phone.</p></div>
           <div className="workspace-appearance workspace-cloud-status">
             <span className="history-icon"><Icon name="cloud-upload" /></span>
             <div className="history-copy"><strong>{cloudTitle(cloud)}</strong><span>{cloudDetail(cloud)}</span></div>
           </div>
-          <p className="workspace-data-note">The backup is locked with your passphrase in this browser before it is uploaded; your account only holds ciphertext. The passphrase is never sent or stored — if it is forgotten, the cloud backup cannot be restored. Automatic backup runs while this browser is unlocked; enter the passphrase again after closing or reloading the app. Cloud backups use the date created in Backup and restore.</p>
+          <div className="workspace-date-row">
+            <ReportDateField id="settings-report-date" label="Date created (SF9 & SF10)" title="Used for the cloud backup date and as the date on the SF9 and SF10 reports." />
+          </div>
+          <p className="workspace-data-note">The backup is locked with your passphrase in this browser before it is uploaded; your account only holds ciphertext. The passphrase is never sent or stored — if it is forgotten, the cloud backup cannot be restored. Automatic backup runs while this browser is unlocked; enter the passphrase again after closing or reloading the app. Restoring replaces the data saved in this browser.</p>
           <div className="workspace-data-actions">
             {cloud.unlocked ? (
               <>

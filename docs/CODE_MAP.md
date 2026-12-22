@@ -11,7 +11,7 @@
 | The SF9 / SF10 **PDF** (same grid, Excel print settings: SF9 Letter landscape fit to width; SF10 Folio portrait fit to page) | `src/lib/sheet/pdf.ts`; page sizes and margins in `src/lib/sheet/template.ts` (`PAGE_SETUP`); file names, ZIP and print in `src/lib/pdf/sf9.ts` / `sf10.ts` |
 | What the upload does, error messages, Undo | `src/lib/state/actions.ts` |
 | What is stored in the browser, when it saves | `src/lib/state/store.ts` and `persist.ts` |
-| Backup and restore (Settings → encrypted JSON file) | `src/lib/state/backup.ts` (format, validation), `backupCrypto.ts` (passphrase, AES-256-GCM), `src/app/(app)/settings/page.tsx` (kept out of the backup: `profile`) |
+| Backup format, validation and encryption (used by cloud backup) | `src/lib/state/backup.ts` (format, validation), `backupCrypto.ts` (passphrase, AES-256-GCM), `src/app/(app)/settings/page.tsx` (kept out of the backup: `profile`) |
 | Cloud backup (Settings → encrypted copy in Supabase `workspace_backups`) | `src/lib/state/cloudBackup.ts` (unlock key in memory, auto upload, lock/account guard), `docs/sql/workspace_backups.sql`, `src/app/(app)/settings/page.tsx`, mounted in `src/components/layout/Shell.tsx` |
 | Ranking page and its Excel download | `src/app/(app)/summary/page.tsx`, `src/lib/sheet/ranking.ts` |
 | Grade rules (pass mark, averages, ranks) | `src/lib/domain/grading.ts` |

@@ -133,7 +133,7 @@ function uploadSnapshot(active: Session): Promise<CloudUploadResult> {
     }
     if (session !== active || currentAccount() !== active.userId) return lockedError;
     if (bytesLength(payload) > MAX_CLOUD_PAYLOAD_BYTES) {
-      return { ok: false, error: 'This workspace is too big for cloud backup (over 30 MB encrypted). Download an encrypted backup file instead.' };
+      return { ok: false, error: 'This workspace is too big for cloud backup (over 30 MB encrypted).' };
     }
     const supabase = getSupabase();
     if (!supabase) return notConfigured;
