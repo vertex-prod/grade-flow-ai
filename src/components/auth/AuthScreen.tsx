@@ -72,7 +72,6 @@ export function AuthScreen({ mode }: { mode: Mode }) {
   // Someone who is already signed in does not need the sign-in pages (the link in a confirmation email signs them in and lands here too).
   useEffect(() => {
     if (status === 'signedIn' && mode !== 'reset') router.replace(pathFor('upload'));
-    if (status === 'signedIn' && mode === 'reset') router.replace(pathFor('upload')); // the reset page is only for someone who opened a reset link
     if (status === 'recovery' && mode !== 'reset') router.replace('/reset-password'); // a reset link that landed on another page
     if (status === 'signedOut' && (mode === 'signin' || mode === 'signup') && !introSeen()) router.replace('/welcome'); // first time on this device
   }, [status, mode, router]);
@@ -188,7 +187,9 @@ export function AuthScreen({ mode }: { mode: Mode }) {
 
   // The reset page needs the person the email link signed in. Without it the link was not used, or it has expired.
   if (mode === 'reset' && status === 'loading') return <div className="auth-card" role="status" aria-busy="true"><Brand className="auth-brand" /><p className="auth-foot">Checking your link…</p></div>;
-  if (mode === 'reset' && status !== 'recovery' && status !== 'signedIn') {
+  // A signed-in person without a valid reset link (the link failed, was already used, or was opened by an email scanner) must never be sent into
+  // the dashboard of whichever account was left signed in on this browser, so they get the same "not valid" answer as anyone else.
+  if (mode === 'reset' && status !== 'recovery') {
     return (
       <div className="auth-card" role="main">
         <Brand className="auth-brand" />

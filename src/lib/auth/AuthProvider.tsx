@@ -29,9 +29,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const supabase = getSupabase();
     if (!supabase) { setValue({ status: 'signedOut', user: null, configured: false }); void switchUser(null); return; }
     let live = true;
-    const apply = (user: User | null) => {
+    const apply = (user: User | null, keepFlag = false) => {
       if (!live) return;
-      if (!user) window.localStorage.removeItem(RECOVERY);
+      if (!user && !keepFlag) window.localStorage.removeItem(RECOVERY); // only a real sign-out (or a start with no session) ends a reset in progress
       // A reset link signs the person in only to choose a new password: the app (and the person's data) stays closed until that is done.
       const recovery = Boolean(user) && window.localStorage.getItem(RECOVERY) === '1';
       if (user && !recovery) markIntroSeen(); // someone who has an account does not need the welcome slides
@@ -43,7 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'PASSWORD_RECOVERY') window.localStorage.setItem(RECOVERY, '1');
       if (event === 'SIGNED_OUT') window.localStorage.removeItem(RECOVERY);
-      apply(session?.user ?? null);
+      apply(session?.user ?? null, event !== 'SIGNED_OUT'); // a passing event without a session must not drop the reset while the new password is being typed
     });
     return () => { live = false; data.subscription.unsubscribe(); };
   }, []);
