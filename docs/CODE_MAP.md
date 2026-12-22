@@ -11,9 +11,10 @@
 | The SF9 / SF10 **PDF** (same grid, Excel print settings: SF9 Letter landscape fit to width; SF10 Folio portrait fit to page) | `src/lib/sheet/pdf.ts`; page sizes and margins in `src/lib/sheet/template.ts` (`PAGE_SETUP`); file names, ZIP and print in `src/lib/pdf/sf9.ts` / `sf10.ts` |
 | What the upload does, error messages, Undo | `src/lib/state/actions.ts` |
 | What is stored in the browser, when it saves | `src/lib/state/store.ts` and `persist.ts` |
-| Backup format, validation and encryption (used by cloud backup) | `src/lib/state/backup.ts` (format, validation), `backupCrypto.ts` (passphrase, AES-256-GCM), `src/app/(app)/settings/page.tsx` (kept out of the backup: `profile`) |
+| Backup format and validation (used by cloud backup) | `src/lib/state/backup.ts` (format, validation), `src/app/(app)/settings/page.tsx` (kept out of the backup: `profile`) |
 | Automatic "Date created" (SF9/SF10 reports and backups) | `src/lib/domain/reportDate.ts`, set by `logActivity` in `src/lib/state/activity.ts`, shown by `src/components/ui/ReportDateField.tsx` |
-| Cloud backup (Settings → encrypted copy in Supabase `workspace_backups`) | `src/lib/state/cloudBackup.ts` (unlock key in memory, auto upload, lock/account guard), `docs/sql/workspace_backups.sql`, `src/app/(app)/settings/page.tsx`, mounted in `src/components/layout/Shell.tsx` |
+| Cloud backup (automatic, no passphrase; Settings → Supabase `workspace_backups`) and the emailed link | `src/lib/state/cloudBackup.ts` (auto upload, `sendBackupLink`), `docs/sql/workspace_backups.sql`, `src/app/(app)/settings/page.tsx`, mounted in `src/components/layout/Shell.tsx` |
+| Backup files page (the emailed link opens it: all saved SF9/SF10 to download) | `src/app/backup-files/page.tsx`, `src/styles/19-backup-files.css` |
 | Ranking page and its Excel download | `src/app/(app)/summary/page.tsx`, `src/lib/sheet/ranking.ts` |
 | Grade rules (pass mark, averages, ranks) | `src/lib/domain/grading.ts` |
 | Subjects per strand, months, core values | `src/lib/domain/curriculum.ts` |

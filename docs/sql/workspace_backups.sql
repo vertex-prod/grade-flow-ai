@@ -1,6 +1,7 @@
 -- Cloud backup storage for GradeFlow (run once in Supabase Dashboard -> SQL Editor).
--- One row per signed-in account. The app encrypts the backup in the browser before uploading,
--- so this table only ever holds ciphertext; the passphrase never reaches the database.
+-- One row per signed-in account. The app saves the backup (SF9 and SF10 learners) here automatically while the
+-- teacher works; row-level security below means each account can only read and write its own row.
+-- Older rows may still hold passphrase-locked text: the app replaces them with the next automatic upload.
 -- Creating the table is skipped when it already exists; grants and policies are rebuilt.
 
 create table if not exists public.workspace_backups (
@@ -10,7 +11,7 @@ create table if not exists public.workspace_backups (
   constraint workspace_backups_payload_size check (octet_length(payload) between 1 and 30 * 1024 * 1024)
 );
 
-comment on table public.workspace_backups is 'Encrypted GradeFlow backup files (ciphertext only), one row per account.';
+comment on table public.workspace_backups is 'GradeFlow cloud backup (SF9 and SF10 data as JSON text), one row per account, owner-only through RLS.';
 
 alter table public.workspace_backups enable row level security;
 

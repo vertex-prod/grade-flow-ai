@@ -2,7 +2,7 @@
 
 /**
  * Timestamped activity log of the teacher's work (History page). Saved in the browser with the rest of the
- * workspace and included in encrypted backups. No passphrases, keys, or other secrets are ever logged.
+ * workspace and included in the cloud backup. No passphrases, keys, or other secrets are ever logged.
  */
 import type { ActivityEntry, ActivityKind } from '@/lib/domain/types';
 import { inputDate } from '@/lib/domain/format';

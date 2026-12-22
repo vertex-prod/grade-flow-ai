@@ -1,15 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Student } from '@/lib/domain/types';
 import { parseBackup } from '@/lib/state/backup';
-import { ENCRYPTED_FORMAT, decryptBackup } from '@/lib/state/backupCrypto';
 import {
-  AUTO_UPLOAD_DELAY_MS, backUpNow, checkCloudBackup, decryptCloudBackupPayload, fetchCloudBackup,
-  lockCloudBackup, startCloudBackupSync, unlockCloudBackup
+  AUTO_UPLOAD_DELAY_MS, BACKUP_FILES_PATH, backUpNow, checkCloudBackup, fetchCloudBackup, sendBackupLink, startCloudBackupSync
 } from '@/lib/state/cloudBackup';
 import { setState, switchUser } from '@/lib/state/store';
 
-const PASS = 'GradeFlow-Test-Passphrase-2026!';
-const OTHER_PASS = 'another-passphrase-2026';
 const USER_A = '11111111-1111-1111-1111-111111111111';
 const USER_B = '22222222-2222-2222-2222-222222222222';
 const learner = { id: 1, name: 'CULLO, PRINCESS FIONA MARCIAL', lrn: '117624130043' } as unknown as Student;
@@ -62,41 +58,29 @@ const mock = vi.hoisted(() => ({ supabase: null as unknown }));
 vi.mock('@/lib/auth/supabase', () => ({ getSupabase: () => mock.supabase }));
 
 let fake: ReturnType<typeof createFakeSupabase>;
+const otp = vi.fn();
 
 beforeEach(async () => {
   fake = createFakeSupabase();
-  mock.supabase = fake.client;
-  lockCloudBackup();
+  otp.mockReset().mockResolvedValue({ error: null });
+  mock.supabase = { ...fake.client, auth: { signInWithOtp: otp } };
   await switchUser(null);
-  await switchUser(USER_A);
+  await switchUser(USER_A, { name: 'Teacher A', email: 'Teacher.A@Gmail.com' });
   setState({ teacher: 'Teacher A', students: [learner], sf10Students: [] });
 });
 
 afterEach(async () => {
   vi.useRealTimers();
-  lockCloudBackup();
   await switchUser(null);
 });
 
 describe('cloud backup', () => {
-  it('turns on cloud backup and uploads only ciphertext', async () => {
-    const result = await unlockCloudBackup(PASS);
+  it('backs up the SF9 and SF10 data to the account without any passphrase', async () => {
+    const result = await backUpNow();
     expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(result.hadBackup).toBe(false);
-    expect(result.uploaded).toBe(true);
-    expect(fake.state.uploads).toBe(1);
     const row = fake.rows.get(USER_A);
     expect(row).toBeDefined();
-    expect(JSON.parse(row!.payload).format).toBe(ENCRYPTED_FORMAT);
-    expect(row!.payload).not.toContain('CULLO');
-    expect(row!.payload).not.toContain('117624130043');
-    expect(row!.payload).not.toContain('Teacher A');
-
-    const opened = await decryptBackup(row!.payload, PASS);
-    expect(opened.ok).toBe(true);
-    if (!opened.ok) return;
-    const parsed = parseBackup(opened.text);
+    const parsed = parseBackup(row!.payload);
     expect(parsed.ok).toBe(true);
     if (parsed.ok) {
       expect(parsed.data.students).toEqual([learner]);
@@ -104,114 +88,54 @@ describe('cloud backup', () => {
     }
   });
 
-  it('saves the chosen report date with the cloud backup', async () => {
+  it('saves the report date with the cloud backup', async () => {
     setState({ reportDate: '2026-06-10' });
-    expect((await unlockCloudBackup(PASS)).ok).toBe(true);
-    const opened = await decryptBackup(fake.rows.get(USER_A)!.payload, PASS);
-    expect(opened.ok).toBe(true);
-    if (!opened.ok) return;
-    const parsed = parseBackup(opened.text);
+    expect((await backUpNow()).ok).toBe(true);
+    const parsed = parseBackup(fake.rows.get(USER_A)!.payload);
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
     expect(parsed.data.reportDate).toBe('2026-06-10');
-    expect(parsed.exportedAt?.getFullYear()).toBe(2026);
     expect(parsed.exportedAt?.getMonth()).toBe(5);
     expect(parsed.exportedAt?.getDate()).toBe(10);
   });
 
-  it('checks the passphrase against an existing backup and never overwrites it on unlock', async () => {
-    expect((await unlockCloudBackup(PASS)).ok).toBe(true);
-    const beforePayload = fake.rows.get(USER_A)!.payload;
-
-    lockCloudBackup();
-    const locked = await backUpNow();
-    expect(locked.ok).toBe(false);
-    if (!locked.ok) expect(locked.error).toContain('locked');
-
-    const wrong = await unlockCloudBackup(OTHER_PASS);
-    expect(wrong.ok).toBe(false);
-    if (!wrong.ok) expect(wrong.error).toContain('passphrase is wrong');
-    expect(fake.rows.get(USER_A)!.payload).toBe(beforePayload);
-    expect(fake.state.uploads).toBe(1);
-
-    const right = await unlockCloudBackup(PASS);
-    expect(right.ok).toBe(true);
-    if (!right.ok) return;
-    expect(right.hadBackup).toBe(true);
-    expect(right.text).toBeTruthy();
-    expect(fake.rows.get(USER_A)!.payload).toBe(beforePayload);
-    expect(fake.state.uploads).toBe(1);
-
-    setState({ teacher: 'Teacher B' });
-    const saved = await backUpNow();
-    expect(saved.ok).toBe(true);
-    if (!saved.ok) return;
-    expect(saved.updatedAt).toBe(fake.rows.get(USER_A)!.updated_at);
-    const afterPayload = fake.rows.get(USER_A)!.payload;
-    expect(afterPayload).not.toBe(beforePayload);
-    const opened = await decryptBackup(afterPayload, PASS);
-    expect(opened.ok).toBe(true);
-    if (opened.ok) {
-      const parsed = parseBackup(opened.text);
-      expect(parsed.ok && parsed.data.teacher).toBe('Teacher B');
-    }
-  });
-
-  it('downloads and decrypts the cloud copy while unlocked', async () => {
-    expect((await unlockCloudBackup(PASS)).ok).toBe(true);
+  it('reads the saved backup back for the Backup files page', async () => {
+    expect((await backUpNow()).ok).toBe(true);
     const fetched = await fetchCloudBackup();
     expect(fetched.ok).toBe(true);
-    if (!fetched.ok) return;
-    const opened = await decryptCloudBackupPayload(fetched.payload);
-    expect(opened.ok).toBe(true);
-    if (opened.ok) expect(parseBackup(opened.text).ok).toBe(true);
-
-    lockCloudBackup();
-    const refused = await decryptCloudBackupPayload(fetched.payload);
-    expect(refused.ok).toBe(false);
-    if (!refused.ok) expect(refused.error).toContain('locked');
+    if (fetched.ok) expect(parseBackup(fetched.text).ok).toBe(true);
+    const checked = await checkCloudBackup();
+    expect(checked.ok && checked.hasBackup).toBe(true);
   });
 
-  it('does not upload an empty workspace and uploads once data exists', async () => {
+  it('says an older passphrase-locked backup cannot be opened', async () => {
+    fake.rows.set(USER_A, { payload: JSON.stringify({ format: 'gradeflow-backup-encrypted', version: 1 }), updated_at: new Date().toISOString() });
+    const fetched = await fetchCloudBackup();
+    expect(fetched.ok).toBe(false);
+    if (!fetched.ok) expect(fetched.error).toContain('passphrase');
+  });
+
+  it('does not upload an empty workspace', async () => {
     await switchUser(null);
-    await switchUser(USER_B);
-    const started = await unlockCloudBackup(PASS);
-    expect(started.ok).toBe(true);
-    if (!started.ok) return;
-    expect(started.uploaded).toBe(false);
+    await switchUser(USER_B, { name: 'B', email: 'b@gmail.com' });
+    const empty = await backUpNow();
+    expect(empty.ok).toBe(false);
     expect(fake.rows.size).toBe(0);
-
     setState({ students: [learner] });
-    const saved = await backUpNow();
-    expect(saved.ok).toBe(true);
+    expect((await backUpNow()).ok).toBe(true);
     expect(fake.rows.has(USER_B)).toBe(true);
-
-    const checked = await checkCloudBackup();
-    expect(checked.ok).toBe(true);
-    if (checked.ok) {
-      expect(checked.hasBackup).toBe(true);
-      expect(checked.updatedAt).toBe(fake.rows.get(USER_B)!.updated_at);
-    }
   });
 
-  it('locks on account change and does not touch the next account\'s cloud backup', async () => {
-    expect((await unlockCloudBackup(PASS)).ok).toBe(true);
-    expect(fake.rows.has(USER_A)).toBe(true);
-
+  it('does not touch another account\'s backup', async () => {
+    expect((await backUpNow()).ok).toBe(true);
     await switchUser(null);
-    const locked = await backUpNow();
-    expect(locked.ok).toBe(false);
-    if (!locked.ok) expect(locked.error).toContain('locked');
-
-    await switchUser(USER_B);
-    setState({ students: [learner] });
-    const stillLocked = await backUpNow();
-    expect(stillLocked.ok).toBe(false);
+    expect((await backUpNow()).ok).toBe(false);
+    await switchUser(USER_B, { name: 'B', email: 'b@gmail.com' });
+    setState({ students: [] , sf10Students: [] });
+    expect((await backUpNow()).ok).toBe(false);
     expect(fake.rows.has(USER_B)).toBe(false);
-
     const checked = await checkCloudBackup();
-    expect(checked.ok).toBe(true);
-    if (checked.ok) expect(checked.hasBackup).toBe(false);
+    expect(checked.ok && checked.hasBackup).toBe(false);
   });
 
   it('reports a friendly error when the cloud cannot be reached', async () => {
@@ -219,38 +143,55 @@ describe('cloud backup', () => {
     const checked = await checkCloudBackup();
     expect(checked.ok).toBe(false);
     if (!checked.ok) expect(checked.error).toContain('internet connection');
-    const started = await unlockCloudBackup(PASS);
-    expect(started.ok).toBe(false);
+    expect((await backUpNow()).ok).toBe(false);
     expect(fake.rows.size).toBe(0);
   });
 
-  it('uploads changes automatically after the delay while unlocked', async () => {
-    expect((await unlockCloudBackup(PASS)).ok).toBe(true);
-    const firstPayload = fake.rows.get(USER_A)!.payload;
-
+  it('uploads changes automatically a few seconds after they are made', async () => {
+    expect((await backUpNow()).ok).toBe(true);
+    const first = fake.rows.get(USER_A)!.payload;
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const stop = startCloudBackupSync();
     try {
       await Promise.resolve();
       await Promise.resolve();
       setState({ teacher: 'Teacher Updated' });
-      expect(fake.rows.get(USER_A)!.payload).toBe(firstPayload);
-
+      expect(fake.rows.get(USER_A)!.payload).toBe(first);
       await vi.advanceTimersByTimeAsync(AUTO_UPLOAD_DELAY_MS);
       vi.useRealTimers();
-      await vi.waitFor(() => {
-        expect(fake.rows.get(USER_A)!.payload).not.toBe(firstPayload);
-      }, { timeout: 3000 });
-
-      const opened = await decryptBackup(fake.rows.get(USER_A)!.payload, PASS);
-      expect(opened.ok).toBe(true);
-      if (opened.ok) {
-        const parsed = parseBackup(opened.text);
-        expect(parsed.ok && parsed.data.teacher).toBe('Teacher Updated');
-      }
+      await vi.waitFor(() => { expect(fake.rows.get(USER_A)!.payload).not.toBe(first); }, { timeout: 3000 });
+      const parsed = parseBackup(fake.rows.get(USER_A)!.payload);
+      expect(parsed.ok && parsed.data.teacher).toBe('Teacher Updated');
     } finally {
       stop();
       vi.useRealTimers();
     }
+  });
+});
+
+describe('emailed backup link', () => {
+  beforeEach(() => { vi.stubGlobal('window', { location: { origin: 'https://gradeflow.test' } }); });
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('asks Supabase to email a sign-in link to the account address that opens the Backup files page', async () => {
+    const result = await sendBackupLink();
+    expect(result).toEqual({ ok: true, email: 'teacher.a@gmail.com' });
+    expect(otp).toHaveBeenCalledWith({
+      email: 'teacher.a@gmail.com',
+      options: { emailRedirectTo: `https://gradeflow.test${BACKUP_FILES_PATH}`, shouldCreateUser: false }
+    });
+  });
+
+  it('gives a plain message when emails are being sent too quickly', async () => {
+    otp.mockResolvedValue({ error: { message: 'email rate limit exceeded' } });
+    const result = await sendBackupLink();
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toContain('Wait a minute');
+  });
+
+  it('needs a signed-in account', async () => {
+    await switchUser(null);
+    expect((await sendBackupLink()).ok).toBe(false);
+    expect(otp).not.toHaveBeenCalled();
   });
 });

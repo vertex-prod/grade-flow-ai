@@ -66,7 +66,7 @@ export function Shell({ children }: { children: ReactNode }) {
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('resize', onResize); };
   }, [menuOpen]);
 
-  // Cloud backup watches for workspace changes while someone is signed in and uploads the encrypted copy after a pause.
+  // Cloud backup watches for workspace changes while someone is signed in and uploads the copy after a short pause.
   useEffect(() => startCloudBackupSync(), []);
 
   // Ctrl+S (or Cmd+S) saves right now instead of opening the browser's own "save page" dialog.
@@ -111,7 +111,7 @@ export function Shell({ children }: { children: ReactNode }) {
             event.preventDefault();
             openModal({
               title: 'Sign out?',
-              body: <p>You are signed in as <strong>{state.profile.email || state.profile.name || state.teacher}</strong>. Your uploaded files stay in this browser. You can sign in again any time. To remove them from a shared computer, sign in and use Settings → Delete all data from this browser.</p>,
+              body: <p>You are signed in as <strong>{state.profile.email || state.profile.name || state.teacher}</strong>. Your uploaded files stay in this browser. You can sign in again any time. On a shared computer, clear this site's data in the browser settings to remove them.</p>,
               confirmLabel: 'Sign out', cancelLabel: 'Stay signed in', tone: 'danger',
               onConfirm: () => { void signOutEverywhere().then(() => router.push('/login')); }
             });

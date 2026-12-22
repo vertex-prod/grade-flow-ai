@@ -1,0 +1,10 @@
+/* ---------- Backup files page (opened from the emailed link) ---------- */
+.backup-files-page { min-height: 100vh; background: var(--background); }
+.backup-files { max-width: 980px; margin: 0 auto; padding: 22px 18px 48px; }
+.backup-files-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 22px; }
+.backup-files-who { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; }
+.backup-files-card { margin-top: 14px; }
+.backup-files-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.backup-files-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0 6px; }
+.backup-files-bar .search-field { flex: 1 1 220px; max-width: 320px; }
+.backup-files-note { margin: 0 0 10px; color: var(--muted); font-size: 10.5px; }

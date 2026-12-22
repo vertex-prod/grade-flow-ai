@@ -1,6 +1,6 @@
 'use client';
 
-/** Encrypted cloud backup and restore, and browser data controls. */
+/** Automatic cloud backup, the emailed link to the backup files, restore, and links to the legal pages. */
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
@@ -10,35 +10,24 @@ import { useUi } from '@/components/layout/Providers';
 import { formatDate, formatDateTime } from '@/lib/domain/format';
 import type { AppState } from '@/lib/domain/types';
 import { parseBackup, type ParsedBackup } from '@/lib/state/backup';
-import { MIN_PASSPHRASE_LENGTH } from '@/lib/state/backupCrypto';
 import {
-  backUpNow, checkCloudBackup, decryptCloudBackupPayload, fetchCloudBackup,
-  lockCloudBackup, unlockCloudBackup, useCloudBackup, type CloudBackupState
+  backUpNow, checkCloudBackup, fetchCloudBackup, sendBackupLink, useCloudBackup, type CloudBackupState
 } from '@/lib/state/cloudBackup';
 import { logActivity } from '@/lib/state/activity';
-import { deleteAllData, saveNow, setState, useAppState } from '@/lib/state/store';
+import { saveNow, setState, useAppState } from '@/lib/state/store';
 
 function cloudTitle(cloud: CloudBackupState): string {
-  if (cloud.unlocked) return cloud.hasBackup ? 'Automatic cloud backup is on' : 'Cloud backup is on';
-  if (cloud.hasBackup === true) return 'Cloud backup is locked in this browser';
-  if (cloud.hasBackup === false) return 'Cloud backup is off';
   if (cloud.error) return 'Cloud backup unavailable';
-  return 'Checking cloud backup…';
+  if (cloud.hasBackup === null) return 'Checking cloud backup…';
+  return 'Automatic cloud backup is on';
 }
 
 function cloudDetail(cloud: CloudBackupState): string {
   if (cloud.error) return cloud.error;
-  if (cloud.unlocked) {
-    if (cloud.saving) return 'Uploading encrypted backup…';
-    if (cloud.dirty) return 'Changes waiting to upload…';
-    if (cloud.updatedAt) return `Last cloud backup: ${formatDateTime(cloud.updatedAt)}`;
-    return 'It will upload automatically once you have class data.';
-  }
-  if (cloud.hasBackup === true) {
-    const last = cloud.updatedAt ? `Last cloud backup: ${formatDateTime(cloud.updatedAt)}. ` : '';
-    return `${last}Enter your passphrase to turn automatic backup back on for this browser.`;
-  }
-  if (cloud.hasBackup === false) return 'Turn it on to back up automatically while you work.';
+  if (cloud.saving) return 'Saving your SF9 and SF10 to your account…';
+  if (cloud.dirty) return 'Changes waiting to be saved…';
+  if (cloud.updatedAt) return `Last cloud backup: ${formatDateTime(cloud.updatedAt)}`;
+  if (cloud.hasBackup === false) return 'Your SF9 and SF10 are saved to your account automatically as soon as you upload them.';
   return 'Looking for a backup in your account…';
 }
 
@@ -46,31 +35,10 @@ export default function SettingsPage() {
   const state = useAppState();
   const cloud = useCloudBackup();
   const { toast, openModal, closeModal } = useUi();
-  const [deleting, setDeleting] = useState(false);
   const [cloudBusy, setCloudBusy] = useState(false);
-  const cloudPassRef = useRef<HTMLInputElement>(null);
-  const cloudConfirmRef = useRef<HTMLInputElement>(null);
-  const cloudRestorePassRef = useRef<HTMLInputElement>(null);
-  const busyRef = useRef(false); // one backup action at a time; encrypting and opening take a moment
+  const busyRef = useRef(false); // one backup action at a time
 
   useEffect(() => { void checkCloudBackup(); }, []);
-
-  async function removeData() {
-    setDeleting(true);
-    lockCloudBackup(); // an empty browser must never upload over the cloud backup
-    const ok = await deleteAllData();
-    setDeleting(false);
-    toast(ok ? 'All data saved in this browser was deleted. Your cloud backup was locked, not deleted.' : "Could not delete browser data. Clear this site's data in your browser settings.", ok ? 'success' : 'error');
-  }
-
-  function confirmDelete() {
-    openModal({
-      title: 'Delete all data from this browser?',
-      body: <p>This removes the uploaded class sheets, learners, grades, and saved class details for <strong>{state.profile.email || 'this account'}</strong> from this browser and locks cloud backup here. An encrypted cloud backup in your account (if you turned it on) is not deleted and can be restored later. This cannot be undone. Download any reports you still need first.</p>,
-      confirmLabel: 'Delete all data', cancelLabel: 'Keep my data', tone: 'danger',
-      onConfirm: () => { void removeData(); }
-    });
-  }
 
   function askRestore(parsed: Extract<ParsedBackup, { ok: true }>) {
     const data = parsed.data;
@@ -93,85 +61,6 @@ export default function SettingsPage() {
     toast(ok ? `Backup restored: ${count}.` : 'The backup was loaded, but this browser did not let it be saved. Try again before closing the page.', ok ? 'success' : 'error');
   }
 
-  async function handleCloudTurnOn() {
-    if (busyRef.current) return;
-    busyRef.current = true;
-    setCloudBusy(true);
-    try {
-      const checked = await checkCloudBackup();
-      if (!checked.ok) { toast(checked.error, 'error'); return; }
-      openCloudUnlockModal(checked.hasBackup);
-    } finally {
-      busyRef.current = false;
-      setCloudBusy(false);
-    }
-  }
-
-  function openCloudUnlockModal(existing: boolean) {
-    openModal({
-      title: existing ? 'Unlock cloud backup' : 'Turn on cloud backup',
-      body: (
-        <>
-          {existing ? (
-            <p>Enter the backup passphrase for this account to turn automatic backup back on in this browser.</p>
-          ) : (
-            <>
-              <p>Choose a backup passphrase. Your workspace is locked with it in this browser before it is uploaded, so the copy in your account cannot be read without it.</p>
-              <p><strong>Keep the passphrase safe: it cannot be reset, and without it the cloud backup cannot be restored.</strong></p>
-            </>
-          )}
-          <div className="auth-field">
-            <label htmlFor={existing ? 'cloud-unlock-passphrase' : 'cloud-new-passphrase'}>{existing ? 'Backup passphrase' : `Passphrase (at least ${MIN_PASSPHRASE_LENGTH} characters)`}</label>
-            <div className="auth-control"><Icon name="lock" /><input ref={cloudPassRef} id={existing ? 'cloud-unlock-passphrase' : 'cloud-new-passphrase'} type="password" autoComplete={existing ? 'off' : 'new-password'} /></div>
-          </div>
-          {!existing && (
-            <div className="auth-field">
-              <label htmlFor="cloud-confirm-passphrase">Type the passphrase again</label>
-              <div className="auth-control"><Icon name="lock" /><input ref={cloudConfirmRef} id="cloud-confirm-passphrase" type="password" autoComplete="new-password" /></div>
-            </div>
-          )}
-        </>
-      ),
-      confirmLabel: existing ? 'Unlock cloud backup' : 'Turn on cloud backup',
-      onConfirm: () => {
-        if (busyRef.current) return false;
-        const passphrase = cloudPassRef.current?.value ?? '';
-        const again = cloudConfirmRef.current?.value ?? '';
-        if (!passphrase) { toast('Type the backup passphrase.', 'error'); return false; }
-        if (!existing) {
-          if (passphrase.length < MIN_PASSPHRASE_LENGTH) { toast(`Use a passphrase of at least ${MIN_PASSPHRASE_LENGTH} characters.`, 'error'); return false; }
-          if (passphrase !== again) { toast('The two passphrases do not match.', 'error'); return false; }
-        }
-        void unlockCloud(passphrase);
-        return false; // stays open until it unlocks, so a wrong passphrase can be fixed and tried again
-      }
-    });
-  }
-
-  async function unlockCloud(passphrase: string) {
-    busyRef.current = true;
-    setCloudBusy(true);
-    try {
-      const result = await unlockCloudBackup(passphrase);
-      if (!result.ok) { toast(result.error, 'error'); return; }
-      logActivity('backup', result.hadBackup ? 'Unlocked cloud backup' : 'Turned on cloud backup');
-      closeModal();
-      if (result.hadBackup) {
-        toast('Cloud backup unlocked. Automatic backup is on for this browser.');
-      } else if (result.uploaded) {
-        const when = result.updatedAt ? ` (${formatDateTime(result.updatedAt)})` : '';
-        toast(`Cloud backup is on. The encrypted copy was uploaded${when}.`);
-      } else {
-        toast('Cloud backup is on. It will upload automatically once you have class data.', 'info');
-      }
-    } catch (error) {
-      toast(`Cloud backup could not be turned on. ${(error as Error).message}`, 'error');
-    } finally {
-      busyRef.current = false;
-      setCloudBusy(false);
-    }
-  }
-
   async function handleCloudBackUpNow() {
     if (busyRef.current) return;
     busyRef.current = true;
@@ -189,27 +78,14 @@ export default function SettingsPage() {
     }
   }
 
-  function handleCloudLock() {
-    lockCloudBackup();
-    logActivity('backup', 'Locked cloud backup');
-    toast('Cloud backup locked in this browser. Enter your passphrase to turn automatic backup back on.', 'info');
-  }
-
   async function handleCloudRestore() {
     if (busyRef.current) return;
-    if (cloud.unlocked) { await restoreCloudUnlocked(); return; }
-    openCloudRestoreModal();
-  }
-
-  async function restoreCloudUnlocked() {
     busyRef.current = true;
     setCloudBusy(true);
     try {
       const fetched = await fetchCloudBackup();
       if (!fetched.ok) { toast(fetched.error, 'error'); return; }
-      const decrypted = await decryptCloudBackupPayload(fetched.payload);
-      if (!decrypted.ok) { toast(decrypted.error, 'error'); return; }
-      const parsed = parseBackup(decrypted.text);
+      const parsed = parseBackup(fetched.text);
       if (!parsed.ok) { toast(parsed.error, 'error'); return; }
       askRestore(parsed);
     } catch (error) {
@@ -220,46 +96,15 @@ export default function SettingsPage() {
     }
   }
 
-  function openCloudRestoreModal() {
-    openModal({
-      title: 'Restore from cloud backup',
-      body: (
-        <>
-          <p>This backup is encrypted. Enter the backup passphrase for this account to open it in this browser; this also turns automatic cloud backup back on for this browser.</p>
-          <div className="auth-field">
-            <label htmlFor="cloud-restore-passphrase">Backup passphrase</label>
-            <div className="auth-control"><Icon name="lock" /><input ref={cloudRestorePassRef} id="cloud-restore-passphrase" type="password" autoComplete="off" /></div>
-          </div>
-        </>
-      ),
-      confirmLabel: 'Open cloud backup',
-      onConfirm: () => {
-        if (busyRef.current) return false;
-        const passphrase = cloudRestorePassRef.current?.value ?? '';
-        if (!passphrase) { toast('Type the backup passphrase.', 'error'); return false; }
-        void restoreCloudLocked(passphrase);
-        return false; // stays open until unlocked, so a wrong passphrase can be fixed and tried again
-      }
-    });
-  }
-
-  async function restoreCloudLocked(passphrase: string) {
+  async function handleEmailLink() {
+    if (busyRef.current) return;
     busyRef.current = true;
     setCloudBusy(true);
     try {
-      const result = await unlockCloudBackup(passphrase);
+      const result = await sendBackupLink();
       if (!result.ok) { toast(result.error, 'error'); return; }
-      if (!result.hadBackup || !result.text) {
-        closeModal();
-        toast('There is no cloud backup to restore for this account yet.', 'error');
-        return;
-      }
-      const parsed = parseBackup(result.text);
-      if (!parsed.ok) { closeModal(); toast(parsed.error, 'error'); return; }
-      askRestore(parsed);
-    } catch (error) {
-      closeModal();
-      toast(`The cloud backup could not be opened. ${(error as Error).message}`, 'error');
+      logActivity('backup', 'Emailed the backup files link');
+      toast(`We sent a link to ${result.email}. Open it in Gmail to see all your SF9 and SF10 files.`);
     } finally {
       busyRef.current = false;
       setCloudBusy(false);
@@ -277,19 +122,17 @@ export default function SettingsPage() {
       </div>
       <div className="workspace-settings-grid">
         <article className="card workspace-card">
-          <div className="card-heading"><h2>Data and privacy</h2><p>Your uploaded files and learner data stay in this browser unless you turn on encrypted cloud backup.</p></div>
+          <div className="card-heading"><h2>Data and privacy</h2><p>Your uploaded files and learner data stay in this browser and are also copied to your account by cloud backup.</p></div>
           <ul className="workspace-points">
             <li>Signing out keeps your data on this computer.</li>
-            <li>Delete it when you finish on a shared computer.</li>
             <li>See how data is handled in the <Link className="text-link" href="/privacy">Privacy Policy</Link>.</li>
           </ul>
           <div className="workspace-card-foot">
-            <button type="button" className="btn btn-danger btn-sm" onClick={confirmDelete} disabled={deleting}>{deleting ? 'Deleting…' : 'Delete all data from this browser'}</button>
             <span className="workspace-links"><Link className="text-link" href="/terms">Terms of Use</Link><Link className="text-link" href="/contact">Contact</Link></span>
           </div>
         </article>
         <article className="card workspace-card">
-          <div className="card-heading"><h2>Cloud backup</h2><p>Keep an encrypted copy of your class data in your account, and restore it on this computer, a new laptop, or a phone.</p></div>
+          <div className="card-heading"><h2>Cloud backup</h2><p>Your SF9 and SF10 are kept in your account, so you can download them on this computer, a new laptop, or a phone.</p></div>
           <div className="workspace-appearance workspace-cloud-status">
             <span className="history-icon"><Icon name="cloud-upload" /></span>
             <div className="history-copy"><strong>{cloudTitle(cloud)}</strong><span>{cloudDetail(cloud)}</span></div>
@@ -298,20 +141,15 @@ export default function SettingsPage() {
             <ReportDateField id="settings-report-date" label="Date created (SF9 & SF10)" title="Automatically follows the date you last worked on SF9 or SF10. Used for the cloud backup date and as the date on the SF9 and SF10 reports." />
           </div>
           <ul className="workspace-points">
-            <li>Locked with your passphrase in this browser before upload; your account only holds ciphertext.</li>
-            <li><strong>The passphrase is never sent or stored.</strong> If it is forgotten, the backup cannot be restored.</li>
-            <li>Automatic backup runs while this browser is unlocked. Enter the passphrase again after closing or reloading the app.</li>
+            <li>Every upload and change is saved to your account within seconds. No passphrase is needed.</li>
+            <li>Only you can open it: it is protected by your sign-in.</li>
+            <li><strong>Email me the link</strong> to get a sign-in link in Gmail. Tapping it opens a page with all your SF9 and SF10, ready to download on any device.</li>
             <li>Restoring replaces the data saved in this browser.</li>
           </ul>
           <div className="workspace-card-foot">
-            {cloud.unlocked ? (
-              <>
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => void handleCloudBackUpNow()} disabled={cloudBusy || cloud.saving}><Icon name="cloud-upload" /> {cloud.saving ? 'Backing up…' : 'Back up now'}</button>
-                <button type="button" className="btn btn-secondary btn-sm" onClick={handleCloudLock} disabled={cloudBusy || cloud.saving}>Lock</button>
-              </>
-            ) : (
-              <button type="button" className="btn btn-primary btn-sm" onClick={() => void handleCloudTurnOn()} disabled={cloudBusy || cloud.saving}><Icon name="lock" /> {cloud.hasBackup ? 'Unlock cloud backup' : 'Turn on cloud backup'}</button>
-            )}
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => void handleEmailLink()} disabled={cloudBusy}><Icon name="mail" /> Email me the link</button>
+            <Link className="btn btn-secondary btn-sm" href="/backup-files"><Icon name="folder" /> Open backup files</Link>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => void handleCloudBackUpNow()} disabled={cloudBusy || cloud.saving}><Icon name="cloud-upload" /> {cloud.saving ? 'Backing up…' : 'Back up now'}</button>
             {cloud.hasBackup === true && (
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => void handleCloudRestore()} disabled={cloudBusy || cloud.saving}><Icon name="download" /> Restore from cloud</button>
             )}

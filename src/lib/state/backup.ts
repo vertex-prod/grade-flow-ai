@@ -1,5 +1,5 @@
 /**
- * Backup and restore of the workspace: the class data in this browser as one JSON document, used by encrypted
+ * Backup and restore of the workspace: the class data in this browser as one JSON document, used by the
  * cloud backup. Text read back is checked field by field before it replaces the browser data.
  */
 import type { ActivityEntry, AppState } from '@/lib/domain/types';
