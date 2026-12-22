@@ -53,8 +53,9 @@
 .sf10-target { margin-right: auto; overflow: hidden; color: var(--muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .report-date-field { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 8px; color: var(--muted); background: var(--white); border: 1px solid var(--border); border-radius: 8px; font-size: 11px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .report-date-field > .icon { flex: 0 0 14px; width: 14px; height: 14px; color: var(--muted-light); }
-.report-date-field .report-date-select { height: 26px; max-width: 190px; padding: 0 2px; color: var(--navy); background: transparent; border: 0; font: inherit; font-size: 11.5px; font-weight: 500; cursor: pointer; }
+.report-date-field .report-date-select { height: 26px; max-width: 190px; padding: 0 2px; color: var(--navy); background-color: var(--white); border: 0; font: inherit; font-size: 11.5px; font-weight: 500; cursor: pointer; }
 .report-date-field .report-date-select:focus { outline: none; }
+.report-date-field .report-date-select option { color: var(--navy); background: var(--white); }
 .report-date-field:focus-within { border-color: var(--blue); box-shadow: var(--focus-ring); }
 .sf9-editor { gap: 12px; } .sf9-editor select.sf9-sel, .sf10-field select { height: 36px; padding: 0 10px; font: inherit; font-size: 12.5px; border: 1px solid var(--border); border-radius: 8px; background: var(--white); color: var(--navy); }
 .sf9-editor .sf9-grades { table-layout: fixed; min-width: 560px; }
