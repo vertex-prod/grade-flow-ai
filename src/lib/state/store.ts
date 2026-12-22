@@ -31,6 +31,7 @@ export const initialState: AppState = {
   progress: 0,
   generated: false,
   generatedAt: null,
+  activity: [],
   reportDate: '',
   selectedStudentId: null,
   previewIndex: 0,

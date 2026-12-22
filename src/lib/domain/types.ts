@@ -73,6 +73,16 @@ export type PageId =
   | 'upload' | 'verification' | 'report-card' | 'generated-reports'
   | 'sf10' | 'summary' | 'history' | 'settings' | 'help';
 
+export type ActivityKind = 'upload' | 'edit' | 'generate' | 'backup' | 'restore' | 'delete';
+/** One thing the teacher did in this browser, newest first, kept in AppState.activity and inside backups. */
+export interface ActivityEntry {
+  /** ISO timestamp of the action (or of the latest edit when consecutive edits were merged). */
+  at: string;
+  kind: ActivityKind;
+  text: string;
+  detail?: string;
+}
+
 export interface AppState {
   school: SchoolInfo;
   teacher: string;
@@ -94,6 +104,8 @@ export interface AppState {
   progress: number;
   generated: boolean;
   generatedAt: Date | null;
+  /** Recent work done in this browser (uploads, edits, downloads/prints, backups, restores, deletes), newest first. */
+  activity: ActivityEntry[];
   /** Date the SF9 and SF10 reports were created, as YYYY-MM-DD; empty means today. Also used for the backup date. */
   reportDate: string;
   selectedStudentId: number | null;

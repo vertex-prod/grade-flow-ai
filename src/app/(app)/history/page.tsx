@@ -1,15 +1,28 @@
 'use client';
 
-/** What is loaded in this browser (SF9 and SF10 sets), with delete (and Undo). */
+/**
+ * What is loaded in this browser (SF9 and SF10 sets), with delete (and Undo), plus the timestamped activity log
+ * of the teacher's work (uploads, edits, downloads/prints, backups, restores and deletions).
+ */
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { Icon } from '@/components/ui/Icon';
+import { Icon, type IconName } from '@/components/ui/Icon';
 import { useUi } from '@/components/layout/Providers';
 import { removeSf10Undoable, removeSf9Undoable } from '@/lib/state/actions';
-import { formatDate, parseInputDate, prettyYear } from '@/lib/domain/format';
+import { formatDate, formatDateTime, parseInputDate, prettyYear } from '@/lib/domain/format';
 import { pathFor } from '@/lib/domain/routes';
 import { useAppState } from '@/lib/state/store';
+import type { ActivityKind } from '@/lib/domain/types';
+
+const ACTIVITY_ICONS: Record<ActivityKind, IconName> = {
+  upload: 'upload',
+  edit: 'pencil',
+  generate: 'download',
+  backup: 'cloud-upload',
+  restore: 'refresh',
+  delete: 'x'
+};
 
 /** Three-dot menu: the main action (Continue / Open) and Delete. */
 function RowMenu({ label, href, openLabel, onDelete }: { label: string; href: string; openLabel: string; onDelete: () => void }) {
@@ -58,7 +71,7 @@ export default function HistoryPage() {
       <div className="page-heading">
         <div>
           <h1 id="history-title">Report history</h1>
-          <p>Reports you have generated before.</p>
+          <p>Reports you have generated and the work you have done in this browser.</p>
         </div>
         <span className="pill pill-blue">Your workspace</span>
       </div>
@@ -108,11 +121,37 @@ export default function HistoryPage() {
           )}
         </div>
       </article>
+      <article className="card workspace-card">
+        <div className="card-heading">
+          <h2>Activity</h2>
+          <p>Uploads, edits, downloads, prints, backups, restores and deletions saved in this browser. Newest first.</p>
+        </div>
+        <div className="activity-list">
+          {state.activity.length === 0 ? (
+            <div className="activity-empty">
+              <span className="history-icon"><Icon name="history" /></span>
+              <div className="history-copy">
+                <strong>No activity yet</strong>
+                <span>Work you do in this workspace will be listed here.</span>
+              </div>
+            </div>
+          ) : state.activity.map((entry, index) => (
+            <div className="activity-row" key={`${entry.at}-${entry.kind}-${index}`}>
+              <span className="history-icon"><Icon name={ACTIVITY_ICONS[entry.kind] ?? 'history'} /></span>
+              <div className="history-copy">
+                <strong>{entry.text}</strong>
+                {entry.detail && <span>{entry.detail}</span>}
+              </div>
+              <time className="activity-time" dateTime={entry.at}>{formatDateTime(entry.at)}</time>
+            </div>
+          ))}
+        </div>
+      </article>
       <div className="info-strip">
         <Icon name="info" />
         <div>
           <strong>Saved in this browser</strong>
-          <p>Your learners and corrections are kept on this computer, so they are still here after a refresh. They are not sent to anyone, and clearing the browser data removes them.</p>
+          <p>Your learners, corrections, and activity log are kept on this computer, so they are still here after a refresh. They are not sent to anyone, and clearing the browser data removes them.</p>
         </div>
       </div>
     </section>

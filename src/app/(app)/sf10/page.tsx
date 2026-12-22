@@ -16,6 +16,7 @@ import { ReportDateField } from '@/components/ui/ReportDateField';
 import { learnerMeta, sf10Source } from '@/lib/sf10/record';
 import { expectedSemesters, failedSubjects, learnerIssues } from '@/lib/sf10/quality';
 import { setState, useAppState } from '@/lib/state/store';
+import { logActivity } from '@/lib/state/activity';
 import type { Student } from '@/lib/domain/types';
 
 const slug = (value: string) => value.replace(/[^\x20-\x7E]/g, '?').replace(/\W+/g, '-').replace(/^-+|-+$/g, '') || 'SF10';
@@ -119,6 +120,7 @@ export default function Sf10Page() {
       : `SF10_${selectedStudents.length ? 'Selected' : 'Class'}_${students.length}-Records.zip`;
     try {
       const out = await downloadSf10(students, state, { filename, single: one, onProgress: (done, total) => setZip({ done, total }) });
+      logActivity('generate', one ? 'Downloaded SF10 record' : 'Downloaded SF10 records', one ? students[0].name : `${students.length} learners`);
       toast(one ? `Downloaded ${out.filename} (${formatFileSize(out.size)}).` : `Downloaded ${out.filename} (${formatFileSize(out.size)}): ${students.length} SF10 records, one folder per strand and one PDF per section.`);
     }
     catch { toast('PDF support did not load. Reload the page and try again.', 'error'); }
@@ -131,8 +133,11 @@ export default function Sf10Page() {
   async function print(students: Student[]) {
     if (!students.length) return;
     setBusy(true);
-    try { await printSf10(students, state); toast(`Opening the print dialog for ${students.length} SF10 record${students.length === 1 ? '' : 's'} (Folio 8.5 x 13).`, 'info'); }
-    catch { toast('Printing could not start. Reload the page and try again.', 'error'); }
+    try {
+      await printSf10(students, state);
+      logActivity('generate', students.length === 1 ? 'Printed SF10 record' : 'Printed SF10 records', students.length === 1 ? students[0].name : `${students.length} learners`);
+      toast(`Opening the print dialog for ${students.length} SF10 record${students.length === 1 ? '' : 's'} (Folio 8.5 x 13).`, 'info');
+    } catch { toast('Printing could not start. Reload the page and try again.', 'error'); }
     finally { setBusy(false); }
   }
 
@@ -234,6 +239,7 @@ export default function Sf10Page() {
             try {
               const list = target.length > 1 ? target : filtered;
               const out = await downloadSf10Workbook(list, state, `SF10_Excel_${list.length}-Learners.xlsx`);
+              logActivity('generate', 'Downloaded SF10 Excel workbook', `${list.length} learner${list.length === 1 ? '' : 's'}`);
               toast(`Downloaded ${out.filename} (${formatFileSize(out.size)}). Open it in Excel and type a learner number in the green cell to change learner.`);
             } catch { toast('The Excel file could not be made. Reload the page and try again.', 'error'); } finally { setBusy(false); }
           }}>

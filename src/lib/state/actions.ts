@@ -7,6 +7,7 @@ import { getAccessToken } from '@/lib/auth/supabase';
 import { ageFromBirthdate } from '@/lib/domain/format';
 import { buildComment, isValidGrade, makeNextSteps, makeTraits, missingGradeCells, scaleMinimum } from '@/lib/domain/grading';
 import { setCanceller, setReadProgress } from '@/lib/state/progress';
+import { logActivity } from '@/lib/state/activity';
 import { getState, setState } from '@/lib/state/store';
 import type { AppState, Student, UploadInfo } from '@/lib/domain/types';
 
@@ -223,6 +224,7 @@ export async function importSf9(file: File): Promise<ImportOutcome> {
       school: { ...applySchoolDetails(details, s.school), principal: details.principal || s.school.principal }
     };
   });
+  logActivity('upload', 'Uploaded SF9 class grades', `${file.name} · ${students.length} learner${students.length === 1 ? '' : 's'}`);
 
   const readNote = data.roster
     ? ` From ${new Set(students.map((x) => x.section)).size} sections.`
@@ -257,18 +259,23 @@ export async function importSf10(file: File, sheet?: string): Promise<ImportOutc
     sf10File: { name: sheet && sheet !== '__forms__' ? `${file.name} · ${sheet}` : file.name, size: file.size, warnings: data.warnings ?? [] }
   })); // the SF10 workbook's picture (the DepEd seal) must not replace the SF9 report card logo
   const n = students.length;
+  logActivity('upload', 'Uploaded SF10 records', `${file.name} · ${n} record${n === 1 ? '' : 's'}`);
   return { ok: true, type: data.counts?.skipped ? 'info' : 'success', message: `SF10 ready: ${n} record${n === 1 ? '' : 's'} read.${data.counts?.skipped ? ` ${data.counts.skipped} row${data.counts.skipped === 1 ? '' : 's'} skipped (see the notes).` : ''}` };
 }
 
 export function removeSf10() {
+  const before = getState();
   setState({ sf10Students: [], sf10File: null, sf10Index: 0 });
+  logActivity('delete', 'Deleted the SF10 records', `${before.sf10Students.length} record${before.sf10Students.length === 1 ? '' : 's'} · ${before.sf10File?.name ?? 'no file'}`);
 }
 
 export function removeSf9() {
+  const before = getState();
   setState({
     upload: null, students: [], selectedStudentId: null, previewIndex: 0, verificationPage: 1, verificationSearch: '', verificationFilter: 'all',
     reportsPage: 1, reportsSearch: '', selectedReportIds: [], processed: false, processing: false, progress: 0, generated: false, generatedAt: null
   });
+  logActivity('delete', 'Deleted the SF9 report set', `${before.students.length} learner${before.students.length === 1 ? '' : 's'} · ${before.className}`);
 }
 
 const SF9_KEYS = [
@@ -278,15 +285,18 @@ const SF9_KEYS = [
 const SF10_KEYS = ['sf10Students', 'sf10File', 'sf10Index'] as const satisfies readonly (keyof AppState)[];
 
 /** Runs a removal and returns a function that puts back exactly what the removal took away (only those fields, nothing else). */
-function withUndo(apply: () => void, keys: readonly (keyof AppState)[]): () => void {
+function withUndo(apply: () => void, keys: readonly (keyof AppState)[], restored: string): () => void {
   const before = getState();
   const kept: Record<string, unknown> = {};
   keys.forEach((k) => { kept[k] = before[k]; });
   apply();
-  return () => setState(kept as Partial<AppState>);
+  return () => {
+    setState(kept as Partial<AppState>);
+    logActivity('restore', restored);
+  };
 }
-export const removeSf9Undoable = () => withUndo(removeSf9, SF9_KEYS);
-export const removeSf10Undoable = () => withUndo(removeSf10, SF10_KEYS);
+export const removeSf9Undoable = () => withUndo(removeSf9, SF9_KEYS, 'Restored the deleted SF9 report set');
+export const removeSf10Undoable = () => withUndo(removeSf10, SF10_KEYS, 'Restored the deleted SF10 records');
 
 /** Checks done when the teacher clicks "Prepare reports". Returns an error message, or null when OK. */
 export function validateBeforeProcessing(): string | null {

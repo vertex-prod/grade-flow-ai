@@ -1,5 +1,6 @@
 /** The functions that change a learner's SF10 when a value is edited on the page. */
 import { nameParts, toSf10Data } from '@/lib/sf10/record';
+import { logActivity } from '@/lib/state/activity';
 import { setState } from '@/lib/state/store';
 import type { AppState, Sf10Data, Sf10Row, Sf10Semester, Student } from '@/lib/domain/types';
 
@@ -28,6 +29,7 @@ export function sf10Edits(student: Student, state: AppState, all = false): Sf10E
     const apply = (list: Student[]) => list.map((x) => (x.id === id || (all && !only) ? change(x) : x));
     // Records read from an SF10 file live in sf10Students; otherwise the learner is one of the class roster.
     setState((s) => (s.sf10Students.length ? { sf10Students: apply(s.sf10Students) } : { students: apply(s.students) }));
+    logActivity('edit', 'Edited SF10 record', all && !only ? `${student.name} and all learners` : student.name);
   };
   const sf = (change: (d: Sf10Data) => Sf10Data) => learner((s) => ({ ...s, sf10: change(toSf10Data(s, state)) }));
   // For the other learners the same semester (same grade level and semester) is changed, wherever it sits in their record.

@@ -10,6 +10,7 @@ import { formatFileSize, safeFilename } from '@/lib/domain/format';
 import { failedSubjects } from '@/lib/sf9/quality';
 import { computeRanks, semesterAverage } from '@/lib/domain/grading';
 import { buildRankingXlsx } from '@/lib/sheet/ranking';
+import { logActivity } from '@/lib/state/activity';
 import { useAppState } from '@/lib/state/store';
 import { saveBlob } from '@/lib/ui/download';
 import type { Student } from '@/lib/domain/types';
@@ -120,6 +121,7 @@ export default function SummaryPage() {
       const bytes = await buildRankingXlsx(rows);
       const filename = `Ranking_${safeFilename([strand, section].filter(Boolean).join(' ') || state.className || 'Class')}.xlsx`;
       const out = saveBlob(new Blob([bytes as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), filename);
+      logActivity('generate', 'Downloaded ranking Excel', `${shown.length} learner${shown.length === 1 ? '' : 's'}`);
       toast(`Downloaded ${out.filename} (${formatFileSize(out.size)}): ${shown.length} learner${shown.length === 1 ? '' : 's'}.`);
     } catch (error) {
       toast(`The Excel file could not be prepared. ${(error as Error).message}`, 'error');

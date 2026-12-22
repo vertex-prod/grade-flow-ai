@@ -11,6 +11,7 @@ import { pathFor } from '@/lib/domain/routes';
 import { averageLabel, reportContext } from '@/lib/domain/grading';
 import { downloadReportCards, printReportCards } from '@/lib/pdf/sf9';
 import { setState, useAppState } from '@/lib/state/store';
+import { logActivity } from '@/lib/state/activity';
 import type { AppState, Student } from '@/lib/domain/types';
 
 const PAGE_SIZE = 6;
@@ -46,6 +47,7 @@ export default function GeneratedReportsPage() {
     if (!list.length) { toast('Choose at least one report first.', 'error'); return; }
     try {
       const out = await downloadReportCards(list, context, state, { single });
+      logActivity('generate', single ? 'Downloaded SF9 report card' : 'Downloaded SF9 report cards', single ? list[0].name : `${list.length} learners`);
       toast(single ? `Downloaded ${out.filename} (${formatFileSize(out.size)}).` : `Downloaded ${out.filename} (${formatFileSize(out.size)}): ${list.length} report cards, one folder per strand and one PDF per section.`);
     } catch (error) {
       toast(`The PDF could not be prepared. ${(error as Error).message}`, 'error');
@@ -57,6 +59,7 @@ export default function GeneratedReportsPage() {
     toast(`Opening the print dialog for ${list.length} report${list.length === 1 ? '' : 's'}.`, 'info');
     try {
       await printReportCards(list, context, state);
+      logActivity('generate', list.length === 1 ? 'Printed SF9 report card' : 'Printed SF9 report cards', list.length === 1 ? list[0].name : `${list.length} learners`);
     } catch (error) {
       toast(`Printing could not start. ${(error as Error).message}`, 'error');
     }

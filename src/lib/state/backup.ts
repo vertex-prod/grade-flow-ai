@@ -2,8 +2,9 @@
  * Backup and restore of the workspace (Settings): the class data in this browser saved as one JSON file,
  * so a teacher can keep a copy or move it to another computer. A file read back is checked field by field first.
  */
-import type { AppState } from '@/lib/domain/types';
+import type { ActivityEntry, AppState } from '@/lib/domain/types';
 import { parseInputDate, reportDateFor } from '@/lib/domain/format';
+import { isActivityKind, MAX_ACTIVITY, MAX_ACTIVITY_DETAIL, MAX_ACTIVITY_TEXT } from '@/lib/state/activity';
 import { PERSISTED } from '@/lib/state/persist';
 
 export const BACKUP_FORMAT = 'gradeflow-backup';
@@ -95,6 +96,21 @@ export function parseBackup(text: string): ParsedBackup {
         if (typeof value !== 'string' || (value !== '' && !parseInputDate(value))) return { ok: false, error: damaged };
         data.reportDate = value;
         break;
+      case 'activity': {
+        if (!Array.isArray(value) || value.length > MAX_ACTIVITY) return { ok: false, error: damaged };
+        const entries: ActivityEntry[] = [];
+        for (const item of value) {
+          if (!isObject(item)) return { ok: false, error: damaged };
+          const { at, kind, text, detail } = item;
+          const date = dateOf(at);
+          if (!date || typeof kind !== 'string' || !isActivityKind(kind)) return { ok: false, error: damaged };
+          if (typeof text !== 'string' || !text.trim() || text.length > MAX_ACTIVITY_TEXT) return { ok: false, error: damaged };
+          if (detail !== undefined && (typeof detail !== 'string' || !detail.trim() || detail.length > MAX_ACTIVITY_DETAIL)) return { ok: false, error: damaged };
+          entries.push({ at: date.toISOString(), kind, text, ...(detail !== undefined ? { detail } : {}) });
+        }
+        data.activity = entries;
+        break;
+      }
       case 'processed':
       case 'generated':
         if (typeof value !== 'boolean') return { ok: false, error: damaged };

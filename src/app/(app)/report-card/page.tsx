@@ -21,6 +21,7 @@ import { formatFileSize, parseInputDate } from '@/lib/domain/format';
 import { ReportDateField } from '@/components/ui/ReportDateField';
 import { pathFor } from '@/lib/domain/routes';
 import { currentAccount, getState, setState, useAppState } from '@/lib/state/store';
+import { logActivity } from '@/lib/state/activity';
 import { aiJobCancelled, getAiJob, setAiJob, useAiJob } from '@/lib/state/aiJob';
 import { Deciding } from '@/components/ui/Deciding';
 import type { Student } from '@/lib/domain/types';
@@ -156,6 +157,7 @@ export default function ReportCardPage() {
         },
         aiJobCancelled);
       if (currentAccount() !== account) return;
+      if (changed > 0) logActivity('edit', 'Auto-filled observed values and attendance', `${changed} learner${changed === 1 ? '' : 's'}`);
       const label = 'observed values and attendance';
       const asked = list.length;
       if (cancelled) toast(changed ? `Stopped. Filled the ${label} of ${changed} of ${asked} learners before you cancelled. Press the button again to finish the rest.` : 'Stopped. Nothing was changed.', 'info');
@@ -179,6 +181,7 @@ export default function ReportCardPage() {
     try {
       const out = await downloadReportCards(list, context, state, { single, onProgress: (done, total) => setZip({ done, total }) });
       markGenerated();
+      logActivity('generate', single ? 'Downloaded SF9 report card' : 'Downloaded SF9 report cards', single ? list[0].name : `${list.length} learners`);
       toast(single ? `Downloaded ${out.filename} (${formatFileSize(out.size)}).` : `Downloaded ${out.filename} (${formatFileSize(out.size)}): ${list.length} report cards, one folder per strand and one PDF per section.`);
     } catch (error) {
       toast(`The PDF could not be prepared. ${(error as Error).message}`, 'error');
@@ -191,6 +194,7 @@ export default function ReportCardPage() {
     try {
       await printReportCards(list, context, state);
       markGenerated();
+      logActivity('generate', list.length === 1 ? 'Printed SF9 report card' : 'Printed SF9 report cards', list.length === 1 ? list[0].name : `${list.length} learners`);
       toast(`Opening the print dialog for ${list.length} report card${list.length === 1 ? '' : 's'} (Letter, landscape).`, 'info');
     } catch (error) {
       toast(`Printing could not start. ${(error as Error).message}`, 'error');
@@ -296,6 +300,7 @@ export default function ReportCardPage() {
               const list = target.length > 1 ? target : filtered;
               const out = await downloadSf9Workbook(list, state, `SF9_Excel_${list.length}-Learners.xlsx`);
               markGenerated();
+              logActivity('generate', 'Downloaded SF9 Excel workbook', `${list.length} learner${list.length === 1 ? '' : 's'}`);
               toast(`Downloaded ${out.filename} (${formatFileSize(out.size)}). Open it in Excel and type a learner number in the green cell to change learner.`);
             } catch { toast('The Excel file could not be made. Reload the page and try again.', 'error'); } finally { setBusy(false); }
           }}>

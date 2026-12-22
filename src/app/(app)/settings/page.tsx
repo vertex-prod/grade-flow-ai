@@ -1,13 +1,12 @@
 'use client';
 
-/** Appearance switch, encrypted backup and restore (file and cloud), and browser data controls. */
+/** Encrypted backup and restore (file and cloud), and browser data controls. */
 
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { ReportDateField } from '@/components/ui/ReportDateField';
 import { useUi } from '@/components/layout/Providers';
-import { useTheme } from '@/components/layout/useTheme';
 import { formatDate, formatDateTime, formatFileSize, inputDate, parseInputDate, reportDateFor } from '@/lib/domain/format';
 import type { AppState } from '@/lib/domain/types';
 import { buildBackup, MAX_BACKUP_BYTES, parseBackup, type ParsedBackup } from '@/lib/state/backup';
@@ -16,6 +15,7 @@ import {
   backUpNow, checkCloudBackup, decryptCloudBackupPayload, fetchCloudBackup,
   lockCloudBackup, unlockCloudBackup, useCloudBackup, type CloudBackupState
 } from '@/lib/state/cloudBackup';
+import { logActivity } from '@/lib/state/activity';
 import { deleteAllData, getState, saveNow, setState, useAppState } from '@/lib/state/store';
 import { saveBlob } from '@/lib/ui/download';
 
@@ -46,7 +46,6 @@ function cloudDetail(cloud: CloudBackupState): string {
 export default function SettingsPage() {
   const state = useAppState();
   const cloud = useCloudBackup();
-  const { theme, toggle } = useTheme();
   const { toast, openModal, closeModal } = useUi();
   const [deleting, setDeleting] = useState(false);
   const [cloudBusy, setCloudBusy] = useState(false);
@@ -124,6 +123,7 @@ export default function SettingsPage() {
       const filename = `GradeFlow-backup-${inputDate(day)}.encrypted.json`;
       const out = saveBlob(new Blob([encrypted], { type: 'application/json' }), filename);
       const learners = state.students.length;
+      logActivity('backup', 'Downloaded encrypted backup', `${out.filename} · ${learners} learner${learners === 1 ? '' : 's'}`);
       toast(`Downloaded encrypted ${out.filename} (${formatFileSize(out.size)}): ${learners} learner${learners === 1 ? '' : 's'}.`);
       closeModal();
     } catch (error) {
@@ -133,7 +133,7 @@ export default function SettingsPage() {
     }
   }
 
-  function askRestore(parsed: Extract<ParsedBackup, { ok: true }>) {
+  function askRestore(parsed: Extract<ParsedBackup, { ok: true }>, source: 'file' | 'cloud' = 'file') {
     const data = parsed.data;
     const learners = data.students?.length ?? 0;
     const records = data.sf10Students?.length ?? 0;
@@ -142,7 +142,7 @@ export default function SettingsPage() {
       title: 'Restore this backup?',
       body: <p>This replaces the class data saved in this browser for <strong>{state.profile.email || 'this account'}</strong> with the backup{madeOn}: {learners} learner{learners === 1 ? '' : 's'}{records ? ` and ${records} SF10 record${records === 1 ? '' : 's'}` : ''}. It cannot be undone.</p>,
       confirmLabel: 'Restore backup', cancelLabel: 'Keep my data', tone: 'danger',
-      onConfirm: () => { void restoreBackup(data, learners, records); }
+      onConfirm: () => { void restoreBackup(data, learners, records, source); }
     });
   }
 
@@ -197,10 +197,11 @@ export default function SettingsPage() {
     }
   }
 
-  async function restoreBackup(data: Partial<AppState>, learners: number, records: number) {
-    setState({ ...data, reportDate: data.reportDate ?? '' });
-    const ok = await saveNow();
+  async function restoreBackup(data: Partial<AppState>, learners: number, records: number, source: 'file' | 'cloud') {
+    setState({ ...data, reportDate: data.reportDate ?? '', activity: data.activity ?? [] });
     const count = `${learners} learner${learners === 1 ? '' : 's'}${records ? ` and ${records} SF10 record${records === 1 ? '' : 's'}` : ''}`;
+    logActivity('restore', source === 'cloud' ? 'Restored from cloud backup' : 'Restored from backup', count);
+    const ok = await saveNow();
     toast(ok ? `Backup restored: ${count}.` : 'The backup was loaded, but this browser did not let it be saved. Download a new backup before closing the page.', ok ? 'success' : 'error');
   }
 
@@ -272,6 +273,7 @@ export default function SettingsPage() {
     try {
       const result = await unlockCloudBackup(passphrase);
       if (!result.ok) { toast(result.error, 'error'); return; }
+      logActivity('backup', result.hadBackup ? 'Unlocked cloud backup' : 'Turned on cloud backup');
       closeModal();
       if (result.hadBackup) {
         toast('Cloud backup unlocked. Automatic backup is on for this browser.');
@@ -296,6 +298,7 @@ export default function SettingsPage() {
     try {
       const result = await backUpNow();
       if (!result.ok) { toast(result.error, 'error'); return; }
+      logActivity('backup', 'Backed up to cloud');
       toast(`Cloud backup updated (${formatDateTime(result.updatedAt)}).`);
     } catch (error) {
       toast(`Cloud backup failed. ${(error as Error).message}`, 'error');
@@ -307,6 +310,7 @@ export default function SettingsPage() {
 
   function handleCloudLock() {
     lockCloudBackup();
+    logActivity('backup', 'Locked cloud backup');
     toast('Cloud backup locked in this browser. Enter your passphrase to turn automatic backup back on.', 'info');
   }
 
@@ -326,7 +330,7 @@ export default function SettingsPage() {
       if (!decrypted.ok) { toast(decrypted.error, 'error'); return; }
       const parsed = parseBackup(decrypted.text);
       if (!parsed.ok) { toast(parsed.error, 'error'); return; }
-      askRestore(parsed);
+      askRestore(parsed, 'cloud');
     } catch (error) {
       toast(`The cloud backup could not be opened. ${(error as Error).message}`, 'error');
     } finally {
@@ -371,7 +375,7 @@ export default function SettingsPage() {
       }
       const parsed = parseBackup(result.text);
       if (!parsed.ok) { closeModal(); toast(parsed.error, 'error'); return; }
-      askRestore(parsed);
+      askRestore(parsed, 'cloud');
     } catch (error) {
       closeModal();
       toast(`The cloud backup could not be opened. ${(error as Error).message}`, 'error');
@@ -386,19 +390,11 @@ export default function SettingsPage() {
       <div className="page-heading">
         <div>
           <h1 id="settings-title">Workspace settings</h1>
-          <p>Manage appearance and the data saved in this browser.</p>
+          <p>Manage the data saved in this browser.</p>
         </div>
         <span className="pill pill-blue">Your workspace</span>
       </div>
       <div className="workspace-settings-grid">
-        <article className="card workspace-card">
-          <div className="card-heading"><h2>Appearance</h2><p>Choose a comfortable look for your workspace.</p></div>
-          <div className="workspace-appearance">
-            <span className="history-icon"><Icon name="sun" /></span>
-            <div className="history-copy"><strong>Color theme</strong><span>{theme === 'dark' ? 'Dark mode' : 'Light mode'}</span></div>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={toggle}>Switch theme</button>
-          </div>
-        </article>
         <article className="card workspace-card">
           <div className="card-heading"><h2>Data and privacy</h2><p>Your uploaded files and learner data stay in this browser unless you turn on encrypted cloud backup.</p></div>
           <p className="workspace-data-note">Signing out keeps them here. Delete them when you finish on a shared computer, and review how data is handled in the <Link className="text-link" href="/privacy">Privacy Policy</Link>.</p>

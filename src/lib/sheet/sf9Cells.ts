@@ -4,6 +4,7 @@ import { prettyYear } from '@/lib/domain/format';
 import { isValidGrade, reportContext, scaleMinimum, semesterAverage, studentContext } from '@/lib/domain/grading';
 import { SF9_TEMPLATES, type Bindings, type SheetTemplate } from '@/lib/sheet/template';
 import { addFreeCells } from '@/lib/sheet/freeCells';
+import { logActivity } from '@/lib/state/activity';
 import { setState } from '@/lib/state/store';
 import type { AppState, Student } from '@/lib/domain/types';
 
@@ -25,6 +26,7 @@ export function subjectForRow(text: string, semester: SemesterDef) {
 const MONTH_COLUMNS = ['D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'N', 'O'];
 const RATINGS = ['AO', 'SO', 'RO', 'NO'];
 const VALUE_ROWS: [number, (typeof CORE_VALUE_KEYS)[number]][] = [[51, 'makaDiyos'], [53, 'makaDiyos'], [56, 'makatao'], [59, 'makatao'], [62, 'makakalikasan'], [66, 'makabansa'], [69, 'makabansa']];
+const VALUE_LABELS: Record<string, string> = { makaDiyos: 'Maka-Diyos', makatao: 'Makatao', makakalikasan: 'Maka-kalikasan', makabansa: 'Makabansa' };
 const num = (v: unknown) => (v === null || v === undefined || v === '' || Number.isNaN(Number(v)) ? null : Number(v));
 const show = (v: unknown) => (num(v) === null ? '' : String(Number(v)));
 
@@ -38,20 +40,24 @@ export function sf9Cells(student: Student, state: AppState, notify: Notify = () 
   const out: Bindings = new Map();
   const set = (ref: string, text: unknown, edit?: (v: string) => void, extra: Partial<{ missing: boolean; align: 'left' | 'center' | 'right' }> = {}) => out.set(ref, { text: text == null ? '' : String(text), edit, ...extra });
   const update = (change: (s: Student) => Student, only = false) => setState((s) => ({ students: s.students.map((x) => (x.id === student.id || (all && !only && sf9TemplateFor(x, s) === template) ? change(x) : x)) }));
+  const edited = (what: string, field?: string) => logActivity('edit', `Edited ${what}`, field ? `${student.name} · ${field}` : student.name);
   const transfer = student.transfer || {};
-  const putTransfer = (key: string) => (v: string) => update((s) => ({ ...s, transfer: { ...s.transfer, [key]: v } }));
+  const putTransfer = (key: string, label: string) => (v: string) => {
+    update((s) => ({ ...s, transfer: { ...s.transfer, [key]: v } }));
+    edited('certificate of transfer', label);
+  };
 
   // Learner and school header
-  set('D9', student.name, (v) => update((s) => ({ ...s, name: v, lastName: undefined, firstName: undefined, middleName: undefined }), true));
-  set('D10', student.age, (v) => update((s) => ({ ...s, age: v }), true));
-  set('K10', student.sex, (v) => update((s) => ({ ...s, sex: v.toUpperCase() }), true));
-  set('D11', ctx.gradeLevel, (v) => setState({ gradeLevel: v }));
-  set('L11', ctx.section, (v) => update((s) => ({ ...s, section: v }), true));
-  set('E12', prettyYear(state.year), (v) => setState({ year: v }));
-  set('K12', student.lrn, (v) => update((s) => ({ ...s, lrn: v }), true));
+  set('D9', student.name, (v) => { update((s) => ({ ...s, name: v, lastName: undefined, firstName: undefined, middleName: undefined }), true); edited('learner details', 'Name'); });
+  set('D10', student.age, (v) => { update((s) => ({ ...s, age: v }), true); edited('learner details', 'Age'); });
+  set('K10', student.sex, (v) => { update((s) => ({ ...s, sex: v.toUpperCase() }), true); edited('learner details', 'Sex'); });
+  set('D11', ctx.gradeLevel, (v) => { setState({ gradeLevel: v }); logActivity('edit', 'Edited the grade level'); });
+  set('L11', ctx.section, (v) => { update((s) => ({ ...s, section: v }), true); edited('learner details', 'Section'); });
+  set('E12', prettyYear(state.year), (v) => { setState({ year: v }); logActivity('edit', 'Edited the school year'); });
+  set('K12', student.lrn, (v) => { update((s) => ({ ...s, lrn: v }), true); edited('learner details', 'LRN'); });
   set('E13', ctx.trackStrand);
-  set('C18', ctx.teacher, (v) => update((s) => ({ ...s, adviser: v })));
-  set('J18', ctx.principal, (v) => setState((s) => ({ school: { ...s.school, principal: v } })));
+  set('C18', ctx.teacher, (v) => { update((s) => ({ ...s, adviser: v })); edited('adviser details', 'Adviser'); });
+  set('J18', ctx.principal, (v) => { setState((s) => ({ school: { ...s.school, principal: v } })); logActivity('edit', 'Edited the principal name'); });
   // The helper number Excel kept in the corner is not part of the form.
   set('AF7', '');
   // The legend of the Observed Values box: the Excel sheet prints "AO" beside all four, the codes are AO, SO, RO and NO.
@@ -62,13 +68,13 @@ export function sf9Cells(student: Student, state: AppState, notify: Notify = () 
   // Certificate of Transfer / Cancellation of Eligibility to Transfer
   // Same as the school's own form: the learner's grade level (Grade 11 or Grade 12), never "College". A teacher can still type another value.
   const next = ctx.gradeLevel ? `Grade ${ctx.gradeLevel}` : '';
-  set('E24', transfer.admittedTo ?? `Grade ${ctx.gradeLevel}`, putTransfer('admittedTo'));
-  set('D25', transfer.section || ctx.section, (v) => update((s) => ({ ...s, transfer: { ...s.transfer, section: v } }), true));
-  set('G26', transfer.eligibilityForGrade ?? next, putTransfer('eligibilityForGrade'));
-  set('C28', transfer.approvedBy ?? '', putTransfer('approvedBy'), { align: 'left' });
-  set('L25', transfer.admittedIn ?? '', putTransfer('admittedIn'));
-  set('L26', transfer.transferDate ?? '', putTransfer('transferDate'));
-  set('L28', transfer.cancellationOfEligibility ?? '', putTransfer('cancellationOfEligibility'));
+  set('E24', transfer.admittedTo ?? `Grade ${ctx.gradeLevel}`, putTransfer('admittedTo', 'Admitted to'));
+  set('D25', transfer.section || ctx.section, (v) => { update((s) => ({ ...s, transfer: { ...s.transfer, section: v } }), true); edited('certificate of transfer', 'Section'); });
+  set('G26', transfer.eligibilityForGrade ?? next, putTransfer('eligibilityForGrade', 'Eligibility for grade'));
+  set('C28', transfer.approvedBy ?? '', putTransfer('approvedBy', 'Approved by'), { align: 'left' });
+  set('L25', transfer.admittedIn ?? '', putTransfer('admittedIn', 'Admitted in'));
+  set('L26', transfer.transferDate ?? '', putTransfer('transferDate', 'Transfer date'));
+  set('L28', transfer.cancellationOfEligibility ?? '', putTransfer('cancellationOfEligibility', 'Cancellation of eligibility'));
 
   // Grades: each row of the Excel form names its subject, so the learner's grade for it goes in the same row.
   const semesters = semestersFor(student.strand || state.strand);
@@ -85,17 +91,22 @@ export function sf9Cells(student: Student, state: AppState, notify: Notify = () 
       const key = subjectForRow(text, semester);
       if (!key) return;
       const g = student.grades[key] || {};
-      const edit = (period: string) => (text2: string) => {
-        if (text2 !== '' && !isValidGrade(state, text2)) { notify(`Grades must be numbers between ${scaleMinimum(state)} and 100.`); return; }
-        update((s) => {
-          const cur = { ...(s.grades[key] || {}), [period]: text2 === '' ? null : Number(text2) };
-          // Like the Excel form, the semester grade follows the two quarters.
-          if (period !== 'final') {
-            const [a, b] = [num(cur[semester.quarters[0]]), num(cur[semester.quarters[1]])];
-            if (a !== null && b !== null) cur.final = Math.round((a + b) / 2);
-          }
-          return { ...s, grades: { ...s.grades, [key]: cur } };
-        });
+      const subjectName = ALL_SUBJECTS.find((x) => x.key === key)?.name ?? key;
+      const edit = (period: string) => {
+        const periodLabel = period === 'final' ? 'Semester final' : `Quarter ${period.slice(1)}`;
+        return (text2: string) => {
+          if (text2 !== '' && !isValidGrade(state, text2)) { notify(`Grades must be numbers between ${scaleMinimum(state)} and 100.`); return; }
+          update((s) => {
+            const cur = { ...(s.grades[key] || {}), [period]: text2 === '' ? null : Number(text2) };
+            // Like the Excel form, the semester grade follows the two quarters.
+            if (period !== 'final') {
+              const [a, b] = [num(cur[semester.quarters[0]]), num(cur[semester.quarters[1]])];
+              if (a !== null && b !== null) cur.final = Math.round((a + b) / 2);
+            }
+            return { ...s, grades: { ...s.grades, [key]: cur } };
+          });
+          edited('a grade', `${subjectName} · ${periodLabel}`);
+        };
       };
       const [qa, qb] = semester.quarters;
       const finalValue = num(g.final) ?? (num(g[qa]) !== null && num(g[qb]) !== null ? Math.round((num(g[qa])! + num(g[qb])!) / 2) : null);
@@ -114,6 +125,8 @@ export function sf9Cells(student: Student, state: AppState, notify: Notify = () 
     const value = text === '' ? null : Number(text);
     if (value !== null && !(Number.isInteger(value) && value >= 0)) { notify('Attendance entries must be non-negative whole numbers.'); return; }
     update((s) => ({ ...s, attendance: { ...s.attendance, [field]: { ...s.attendance?.[field], [month]: value } } }));
+    const fieldName = field === 'schoolDays' ? 'School days' : field === 'months' ? 'Days present' : 'Days absent';
+    edited('attendance', `${month.toUpperCase()} · ${fieldName}`);
   };
   const total = (values: (number | null)[]) => (values.every((v) => v === null) ? '' : String(values.reduce<number>((a, v) => a + (v ?? 0), 0)));
   const rowValues = { schoolDays: [] as (number | null)[], months: [] as (number | null)[], absent: [] as (number | null)[] };
@@ -138,10 +151,14 @@ export function sf9Cells(student: Student, state: AppState, notify: Notify = () 
         const value = RATINGS.includes(typed) ? typed : RATINGS.find((r) => r.startsWith(typed)) ?? '';
         if (typed !== '' && !value) { notify('Observed values are AO, SO, RO or NO.'); return; }
         update((s) => ({ ...s, observedValues: { ...s.observedValues, [key]: { ...(s.observedValues?.[key] ?? {}), [q]: value } } }));
+        edited('an observed value', `${VALUE_LABELS[key] ?? key} · Q${qi + 1}`);
       });
     });
   });
   // Everything else on the form (labels, totals, averages, blank cells) can be typed in too.
-  addFreeCells(template, out, student.sheetEdits, (ref, v) => update((s) => ({ ...s, sheetEdits: { ...s.sheetEdits, [ref]: v } })), ['AF7', 'F29']);
+  addFreeCells(template, out, student.sheetEdits, (ref, v) => {
+    update((s) => ({ ...s, sheetEdits: { ...s.sheetEdits, [ref]: v } }));
+    edited('an SF9 form cell', ref);
+  }, ['AF7', 'F29']);
   return { template, bindings: out };
 }

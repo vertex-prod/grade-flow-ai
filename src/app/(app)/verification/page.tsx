@@ -15,6 +15,7 @@ import {
   approvedCount, averageGrade, averageLabel, gradeScaleDescription, isValidGrade, missingGradeCells, reviewedCommentCount, scaleMinimum, studentStatus
 } from '@/lib/domain/grading';
 import { setState, useAppState } from '@/lib/state/store';
+import { logActivity } from '@/lib/state/activity';
 import type { AppState, Student } from '@/lib/domain/types';
 
 const PAGE_SIZE = 6;
@@ -97,9 +98,13 @@ export default function VerificationPage() {
     const key = `${student.id}:${subjectKey}:${period}`;
     const text = raw.trim();
     setError('');
+    const subjectName = ALL_SUBJECTS.find((s) => s.key === subjectKey)?.name ?? subjectKey;
+    const periodLabel = period === 'final' ? 'Semester final' : `Quarter ${period.slice(1)}`;
+    const logGrade = () => logActivity('edit', 'Edited a grade', `${student.name} · ${subjectName} · ${periodLabel}`);
     if (text === '') {
       setDrafts(({ [key]: _gone, ...rest }) => rest);
       updateStudent(student.id, (s) => ({ ...s, grades: { ...s.grades, [subjectKey]: { ...s.grades[subjectKey], [period]: null } } }));
+      logGrade();
       return;
     }
     if (!isValidGrade(state, text)) {
@@ -110,6 +115,7 @@ export default function VerificationPage() {
     setDrafts(({ [key]: _gone, ...rest }) => rest);
     const was = student.grades[subjectKey]?.[period as 'q1'];
     updateStudent(student.id, (s) => ({ ...s, grades: { ...s.grades, [subjectKey]: { ...s.grades[subjectKey], [period]: Number(text) } } }));
+    logGrade();
     if (was === null || was === undefined) toast('Grade saved.');
   }
 
@@ -125,10 +131,15 @@ export default function VerificationPage() {
     setBadAttendance(exceeds ? month : null);
     setError(exceeds ? `Days present and absent cannot exceed the school days for ${month.toUpperCase()}.` : '');
     updateStudent(student.id, (s) => ({ ...s, attendance: next }));
+    const monthLabel = ATTENDANCE_MONTHS.find((m) => m.key === month)?.label ?? month.toUpperCase();
+    const fieldName = field === 'schoolDays' ? 'School days' : field === 'months' ? 'Days present' : 'Days absent';
+    logActivity('edit', 'Edited attendance', `${student.name} · ${monthLabel} · ${fieldName}`);
   }
 
   function editValue(student: Student, key: string, period: string, value: string) {
     updateStudent(student.id, (s) => ({ ...s, observedValues: { ...s.observedValues, [key]: { ...(s.observedValues[key] || {}), [period]: value } } }));
+    const valueName = VALUE_ROWS.find(([k]) => k === key)?.[1] ?? key;
+    logActivity('edit', 'Edited an observed value', `${student.name} · ${valueName} · Q${period.slice(1)}`);
   }
 
   function showStudent(student: Student) {
