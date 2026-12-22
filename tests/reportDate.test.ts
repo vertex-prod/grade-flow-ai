@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { formatNumericDate, inputDate, parseInputDate, reportDateFor } from '@/lib/domain/format';
 import { reportContext } from '@/lib/domain/grading';
-import { effectiveReportDate, isReportWork, latestReportWorkDate, reportStateForWork } from '@/lib/domain/reportDate';
+import { effectiveReportDate, isReportWork, latestReportWorkDate, reportStateForWork, reportWorkDays } from '@/lib/domain/reportDate';
 import { logActivity } from '@/lib/state/activity';
 import { buildBackup, parseBackup } from '@/lib/state/backup';
 import { getState, initialState, setState } from '@/lib/state/store';
@@ -35,7 +35,7 @@ describe('report date helpers', () => {
 
 describe('automatic report date', () => {
   beforeEach(() => {
-    setState({ reportDate: '', activity: [], generatedAt: null, upload: null });
+    setState({ reportDate: '', reportDateLocked: false, activity: [], generatedAt: null, upload: null });
   });
 
   it('updates the report date when the teacher works on SF9 or SF10', () => {
@@ -90,5 +90,33 @@ describe('automatic report date', () => {
     if (backup.ok) expect(inputDate(backup.exportedAt)).toBe('2026-12-22');
     const generating = reportStateForWork({ ...initialState, reportDate: '2026-12-20', activity }, new Date(2026, 11, 23, 10));
     expect(inputDate(effectiveReportDate(generating))).toBe('2026-12-23');
+  });
+
+  it('lists the days the teacher worked, newest first, once each', () => {
+    const activity: ActivityEntry[] = [
+      { at: new Date(2026, 11, 20, 8).toISOString(), kind: 'edit', text: 'Edited SF10 record' },
+      { at: new Date(2026, 11, 22, 8).toISOString(), kind: 'edit', text: 'Edited a grade' },
+      { at: new Date(2026, 11, 22, 15).toISOString(), kind: 'generate', text: 'Printed SF9 report card' },
+      { at: new Date(2026, 11, 21, 8).toISOString(), kind: 'backup', text: 'Backed up to cloud' }
+    ];
+    expect(reportWorkDays(activity).map(inputDate)).toEqual(['2026-12-22', '2026-12-20']);
+  });
+
+  it('keeps a date the teacher picked, for reports, generation and later work', () => {
+    const activity: ActivityEntry[] = [{ at: new Date(2026, 11, 22, 8).toISOString(), kind: 'edit', text: 'Edited a grade' }];
+    const picked = { ...initialState, reportDate: '2026-12-18', reportDateLocked: true, activity };
+    expect(inputDate(effectiveReportDate(picked, new Date(2026, 11, 23)))).toBe('2026-12-18');
+    expect(inputDate(effectiveReportDate(reportStateForWork(picked, new Date(2026, 11, 23))))).toBe('2026-12-18');
+    setState({ reportDate: '2026-12-18', reportDateLocked: true, activity: [] });
+    logActivity('edit', 'Edited a grade', undefined, new Date(2026, 11, 23, 9));
+    expect(getState().reportDate).toBe('2026-12-18');
+    setState({ reportDateLocked: false });
+    logActivity('edit', 'Edited a grade', 'again', new Date(2026, 11, 23, 9));
+    expect(getState().reportDate).toBe('2026-12-23');
+  });
+
+  it('remembers the picked date in backups', () => {
+    const backup = parseBackup(buildBackup({ ...initialState, reportDate: '2026-12-18', reportDateLocked: true }));
+    expect(backup.ok && backup.data.reportDateLocked).toBe(true);
   });
 });

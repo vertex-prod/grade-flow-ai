@@ -114,6 +114,7 @@ export function parseBackup(text: string): ParsedBackup {
       }
       case 'processed':
       case 'generated':
+      case 'reportDateLocked':
         if (typeof value !== 'boolean') return { ok: false, error: damaged };
         data[key] = value;
         break;

@@ -46,6 +46,6 @@ export function logActivity(kind: ActivityKind, text: string, detail?: string, a
     } else {
       activity = [entry, ...list].slice(0, MAX_ACTIVITY);
     }
-    return { activity, ...(workDate ? { reportDate: workDate } : {}) };
+    return { activity, ...(workDate && !s.reportDateLocked ? { reportDate: workDate } : {}) };
   });
 }

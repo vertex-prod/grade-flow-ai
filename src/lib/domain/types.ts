@@ -108,6 +108,8 @@ export interface AppState {
   activity: ActivityEntry[];
   /** Date the SF9 and SF10 reports were created, as YYYY-MM-DD; set automatically by SF9/SF10 work. Also used for the backup date. */
   reportDate: string;
+  /** True when the teacher picked the date in the "Date created" list; automatic SF9/SF10 work then leaves it alone. */
+  reportDateLocked: boolean;
   selectedStudentId: number | null;
   previewIndex: number;
   sf10Index: number;

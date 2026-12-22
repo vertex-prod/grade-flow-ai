@@ -233,7 +233,7 @@ export default function Sf10Page() {
 
         <div className="sf10-actions">
           <span className="sf10-target">{target.length > 1 ? `${target.length} learners checked` : target.length === 1 ? (selectedStudents.length ? '1 learner checked' : current?.name) : ''}</span>
-          <ReportDateField label="Date created" title="Automatically set to the date you last worked on SF9 or SF10. Blank Date Issued cells print this date; dates already on a record stay as they are." />
+          <ReportDateField label="Date created" title="Pick the day you worked on SF9 or SF10 (Automatic follows your latest work). Blank Date Issued cells print this date; dates already on a record stay as they are." />
           <button type="button" className="btn btn-secondary btn-sm" disabled={!target.length || busy}
             onClick={() => void download(target)}>
             <Icon name="download" /> {zip && zip.total > 0 ? `Preparing section ${Math.min(zip.done + 1, zip.total)} of ${zip.total}…` : target.length > 1 ? `Download ZIP by strand (${target.length})` : 'PDF'}

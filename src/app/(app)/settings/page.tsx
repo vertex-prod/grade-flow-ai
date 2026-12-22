@@ -54,7 +54,7 @@ export default function SettingsPage() {
   }
 
   async function restoreBackup(data: Partial<AppState>, learners: number, records: number) {
-    setState({ ...data, reportDate: data.reportDate ?? '', activity: data.activity ?? [] });
+    setState({ ...data, reportDate: data.reportDate ?? '', reportDateLocked: data.reportDateLocked ?? false, activity: data.activity ?? [] });
     const count = `${learners} learner${learners === 1 ? '' : 's'}${records ? ` and ${records} SF10 record${records === 1 ? '' : 's'}` : ''}`;
     logActivity('restore', 'Restored from cloud backup', count);
     const ok = await saveNow();
@@ -138,7 +138,7 @@ export default function SettingsPage() {
             <div className="history-copy"><strong>{cloudTitle(cloud)}</strong><span>{cloudDetail(cloud)}</span></div>
           </div>
           <div className="workspace-date-row">
-            <ReportDateField id="settings-report-date" label="Date created (SF9 & SF10)" title="Automatically follows the date you last worked on SF9 or SF10. Used for the cloud backup date and as the date on the SF9 and SF10 reports." />
+            <ReportDateField id="settings-report-date" label="Date created (SF9 & SF10)" title="Pick the day you worked on SF9 or SF10, or leave it on Automatic. Used for the cloud backup date and as the date on the SF9 and SF10 reports." />
           </div>
           <ul className="workspace-points">
             <li>Every upload and change is saved to your account within seconds. No passphrase is needed.</li>

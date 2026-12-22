@@ -2,7 +2,7 @@
 import type { ActivityEntry, ActivityKind, AppState } from '@/lib/domain/types';
 import { inputDate, parseInputDate } from '@/lib/domain/format';
 
-type ReportDateState = Pick<AppState, 'reportDate' | 'activity' | 'generatedAt' | 'upload'>;
+type ReportDateState = Pick<AppState, 'reportDate' | 'activity' | 'generatedAt' | 'upload'> & { reportDateLocked?: boolean };
 
 /** SF9/SF10 work that sets the automatic date; backups, restores, deletes and ranking downloads do not. */
 export function isReportWork(kind: ActivityKind, text: string): boolean {
@@ -41,12 +41,25 @@ export function latestReportWorkDate(activity: readonly ActivityEntry[] | null |
  */
 export function effectiveReportDate(state: ReportDateState, now: Date = new Date()): Date {
   const saved = parseInputDate(state.reportDate);
+  if (saved && state.reportDateLocked) return saved; // the teacher chose this date
   const worked = latestReportWorkDate(state.activity);
   if (saved && worked) return worked.getTime() > saved.getTime() ? worked : saved;
   return saved ?? worked ?? validDate(state.generatedAt) ?? validDate(state.upload?.parsedAt) ?? now;
 }
 
-/** A copy of the state dated with `day` (today by default), for reports being generated right now. */
+/** A copy of the state dated with `day` (today by default) for reports being generated right now, unless the teacher chose a date. */
 export function reportStateForWork(state: AppState, day: Date = new Date()): AppState {
+  if (state.reportDateLocked && parseInputDate(state.reportDate)) return state;
   return { ...state, reportDate: inputDate(day) };
+}
+
+/** The days the teacher worked on SF9 or SF10 (newest first), for the "Date created" list. */
+export function reportWorkDays(activity: readonly ActivityEntry[] | null | undefined): Date[] {
+  const days = new Map<string, Date>();
+  for (const entry of activity ?? []) {
+    if (!isReportWork(entry.kind, entry.text)) continue;
+    const day = localDayOf(entry.at);
+    if (day) days.set(inputDate(day), day);
+  }
+  return [...days.values()].sort((a, b) => b.getTime() - a.getTime());
 }

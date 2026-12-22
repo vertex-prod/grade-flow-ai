@@ -33,6 +33,7 @@ export const initialState: AppState = {
   generatedAt: null,
   activity: [],
   reportDate: '',
+  reportDateLocked: false,
   selectedStudentId: null,
   previewIndex: 0,
   sf10Index: 0,
