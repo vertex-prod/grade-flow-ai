@@ -14,7 +14,7 @@ const VERSION = 2; // 2: the SF10 upload no longer sets the SF9 logo, so a logo 
 /** Only the data worth keeping; transient screen state (search boxes, progress) starts fresh. */
 export const PERSISTED = [
   'school', 'teacher', 'year', 'term', 'className', 'strand', 'gradeLevel', 'section', 'studentStatus', 'graduationStatus', 'gradingScale',
-  'students', 'sf10Students', 'sf10File', 'upload', 'processed', 'generated', 'generatedAt', 'selectedStudentId', 'previewIndex', 'sf10Index',
+  'students', 'sf10Students', 'sf10File', 'upload', 'processed', 'generated', 'generatedAt', 'reportDate', 'selectedStudentId', 'previewIndex', 'sf10Index',
   'selectedReportIds', 'profile', 'paperSize', 'orientation', 'printLayout'
 ] as const satisfies readonly (keyof AppState)[];
 

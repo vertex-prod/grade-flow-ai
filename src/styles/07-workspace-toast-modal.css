@@ -66,6 +66,7 @@
 .help-privacy-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 8px; }
 .workspace-data-note { color: var(--muted); font-size: 10.5px; line-height: 1.65; }
 .workspace-data-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 13px; }
+.workspace-date-row { margin-top: 12px; }
 
 /* ---------- Toast ---------- */
 .toast {

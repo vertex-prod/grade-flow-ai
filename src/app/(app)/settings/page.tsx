@@ -5,9 +5,10 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Icon } from '@/components/ui/Icon';
+import { ReportDateField } from '@/components/ui/ReportDateField';
 import { useUi } from '@/components/layout/Providers';
 import { useTheme } from '@/components/layout/useTheme';
-import { formatDate, formatDateTime, formatFileSize } from '@/lib/domain/format';
+import { formatDate, formatDateTime, formatFileSize, inputDate, parseInputDate, reportDateFor } from '@/lib/domain/format';
 import type { AppState } from '@/lib/domain/types';
 import { buildBackup, MAX_BACKUP_BYTES, parseBackup, type ParsedBackup } from '@/lib/state/backup';
 import { decryptBackup, encryptBackup, isEncryptedBackup, MIN_PASSPHRASE_LENGTH } from '@/lib/state/backupCrypto';
@@ -15,7 +16,7 @@ import {
   backUpNow, checkCloudBackup, decryptCloudBackupPayload, fetchCloudBackup,
   lockCloudBackup, unlockCloudBackup, useCloudBackup, type CloudBackupState
 } from '@/lib/state/cloudBackup';
-import { deleteAllData, saveNow, setState, useAppState } from '@/lib/state/store';
+import { deleteAllData, getState, saveNow, setState, useAppState } from '@/lib/state/store';
 import { saveBlob } from '@/lib/ui/download';
 
 function cloudTitle(cloud: CloudBackupState): string {
@@ -50,6 +51,8 @@ export default function SettingsPage() {
   const [deleting, setDeleting] = useState(false);
   const [cloudBusy, setCloudBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const backupDateRef = useRef<HTMLInputElement>(null);
+  const cloudDateRef = useRef<HTMLInputElement>(null);
   const newPassRef = useRef<HTMLInputElement>(null);
   const confirmPassRef = useRef<HTMLInputElement>(null);
   const unlockPassRef = useRef<HTMLInputElement>(null);
@@ -85,6 +88,10 @@ export default function SettingsPage() {
           <p>The backup is locked in this browser before it is saved, so the file cannot be read without this passphrase — even if it is kept in cloud storage or on a USB.</p>
           <p><strong>Keep the passphrase safe: it cannot be reset, and without it the backup cannot be restored.</strong></p>
           <div className="auth-field">
+            <label htmlFor="backup-report-date">Date created (SF9 &amp; SF10)</label>
+            <div className="auth-control"><Icon name="calendar" /><input ref={backupDateRef} id="backup-report-date" type="date" defaultValue={inputDate(reportDateFor(state.reportDate))} /></div>
+          </div>
+          <div className="auth-field">
             <label htmlFor="backup-new-passphrase">Passphrase (at least {MIN_PASSPHRASE_LENGTH} characters)</label>
             <div className="auth-control"><Icon name="lock" /><input ref={newPassRef} id="backup-new-passphrase" type="password" autoComplete="new-password" /></div>
           </div>
@@ -97,22 +104,24 @@ export default function SettingsPage() {
       confirmLabel: 'Encrypt and download',
       onConfirm: () => {
         if (busyRef.current) return false;
+        const day = parseInputDate(backupDateRef.current?.value);
+        if (!day) { toast('Choose the date the reports and backup were created.', 'error'); return false; }
         const passphrase = newPassRef.current?.value ?? '';
         const again = confirmPassRef.current?.value ?? '';
         if (passphrase.length < MIN_PASSPHRASE_LENGTH) { toast(`Use a passphrase of at least ${MIN_PASSPHRASE_LENGTH} characters.`, 'error'); return false; }
         if (passphrase !== again) { toast('The two passphrases do not match.', 'error'); return false; }
-        void encryptAndDownload(passphrase);
+        setState({ reportDate: inputDate(day) });
+        void encryptAndDownload(passphrase, day);
         return false; // stays open until the file is ready, then closes
       }
     });
   }
 
-  async function encryptAndDownload(passphrase: string) {
+  async function encryptAndDownload(passphrase: string, day: Date) {
     busyRef.current = true;
     try {
-      const now = new Date();
-      const encrypted = await encryptBackup(buildBackup(state, now), passphrase);
-      const filename = `GradeFlow-backup-${now.toISOString().slice(0, 10)}.encrypted.json`;
+      const encrypted = await encryptBackup(buildBackup(getState(), day), passphrase);
+      const filename = `GradeFlow-backup-${inputDate(day)}.encrypted.json`;
       const out = saveBlob(new Blob([encrypted], { type: 'application/json' }), filename);
       const learners = state.students.length;
       toast(`Downloaded encrypted ${out.filename} (${formatFileSize(out.size)}): ${learners} learner${learners === 1 ? '' : 's'}.`);
@@ -189,7 +198,7 @@ export default function SettingsPage() {
   }
 
   async function restoreBackup(data: Partial<AppState>, learners: number, records: number) {
-    setState(data);
+    setState({ ...data, reportDate: data.reportDate ?? '' });
     const ok = await saveNow();
     const count = `${learners} learner${learners === 1 ? '' : 's'}${records ? ` and ${records} SF10 record${records === 1 ? '' : 's'}` : ''}`;
     toast(ok ? `Backup restored: ${count}.` : 'The backup was loaded, but this browser did not let it be saved. Download a new backup before closing the page.', ok ? 'success' : 'error');
@@ -223,6 +232,10 @@ export default function SettingsPage() {
             </>
           )}
           <div className="auth-field">
+            <label htmlFor="cloud-report-date">Date created (SF9 &amp; SF10)</label>
+            <div className="auth-control"><Icon name="calendar" /><input ref={cloudDateRef} id="cloud-report-date" type="date" defaultValue={inputDate(reportDateFor(state.reportDate))} /></div>
+          </div>
+          <div className="auth-field">
             <label htmlFor={existing ? 'cloud-unlock-passphrase' : 'cloud-new-passphrase'}>{existing ? 'Backup passphrase' : `Passphrase (at least ${MIN_PASSPHRASE_LENGTH} characters)`}</label>
             <div className="auth-control"><Icon name="lock" /><input ref={cloudPassRef} id={existing ? 'cloud-unlock-passphrase' : 'cloud-new-passphrase'} type="password" autoComplete={existing ? 'off' : 'new-password'} /></div>
           </div>
@@ -237,6 +250,8 @@ export default function SettingsPage() {
       confirmLabel: existing ? 'Unlock cloud backup' : 'Turn on cloud backup',
       onConfirm: () => {
         if (busyRef.current) return false;
+        const day = parseInputDate(cloudDateRef.current?.value);
+        if (!day) { toast('Choose the date the reports and backup were created.', 'error'); return false; }
         const passphrase = cloudPassRef.current?.value ?? '';
         const again = cloudConfirmRef.current?.value ?? '';
         if (!passphrase) { toast('Type the backup passphrase.', 'error'); return false; }
@@ -244,6 +259,7 @@ export default function SettingsPage() {
           if (passphrase.length < MIN_PASSPHRASE_LENGTH) { toast(`Use a passphrase of at least ${MIN_PASSPHRASE_LENGTH} characters.`, 'error'); return false; }
           if (passphrase !== again) { toast('The two passphrases do not match.', 'error'); return false; }
         }
+        setState({ reportDate: inputDate(day) });
         void unlockCloud(passphrase);
         return false; // stays open until it unlocks, so a wrong passphrase can be fixed and tried again
       }
@@ -395,6 +411,9 @@ export default function SettingsPage() {
         <article className="card workspace-card">
           <div className="card-heading"><h2>Backup and restore</h2><p>Keep an encrypted copy of your class data, or bring a backup back on this computer or a new one.</p></div>
           <p className="workspace-data-note">The file is locked with a passphrase you choose before it is saved, so it cannot be read without it. Keep the passphrase safe — it cannot be reset. Restoring replaces the data saved in this browser.</p>
+          <div className="workspace-date-row">
+            <ReportDateField id="settings-report-date" label="Date created (SF9 & SF10)" title="Used for the backup file and cloud copy, and as the date on the SF9 and SF10 reports." />
+          </div>
           <div className="workspace-data-actions">
             <button type="button" className="btn btn-secondary btn-sm" onClick={downloadBackup}><Icon name="download" /> Download encrypted backup</button>
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => fileRef.current?.click()}><Icon name="upload" /> Restore from backup</button>
@@ -407,7 +426,7 @@ export default function SettingsPage() {
             <span className="history-icon"><Icon name="cloud-upload" /></span>
             <div className="history-copy"><strong>{cloudTitle(cloud)}</strong><span>{cloudDetail(cloud)}</span></div>
           </div>
-          <p className="workspace-data-note">The backup is locked with your passphrase in this browser before it is uploaded; your account only holds ciphertext. The passphrase is never sent or stored — if it is forgotten, the cloud backup cannot be restored. Automatic backup runs while this browser is unlocked; enter the passphrase again after closing or reloading the app.</p>
+          <p className="workspace-data-note">The backup is locked with your passphrase in this browser before it is uploaded; your account only holds ciphertext. The passphrase is never sent or stored — if it is forgotten, the cloud backup cannot be restored. Automatic backup runs while this browser is unlocked; enter the passphrase again after closing or reloading the app. Cloud backups use the date created in Backup and restore.</p>
           <div className="workspace-data-actions">
             {cloud.unlocked ? (
               <>

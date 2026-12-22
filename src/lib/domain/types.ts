@@ -94,6 +94,8 @@ export interface AppState {
   progress: number;
   generated: boolean;
   generatedAt: Date | null;
+  /** Date the SF9 and SF10 reports were created, as YYYY-MM-DD; empty means today. Also used for the backup date. */
+  reportDate: string;
   selectedStudentId: number | null;
   previewIndex: number;
   sf10Index: number;

@@ -45,6 +45,18 @@ describe('workspace backup', () => {
     if (parsed.ok) expect(parsed.data).not.toHaveProperty('profile');
   });
 
+  it('saves the chosen report date and uses it for the backup date', () => {
+    const parsed = parseBackup(buildBackup({ ...state, reportDate: '2026-06-10' }));
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.data.reportDate).toBe('2026-06-10');
+    expect(parsed.exportedAt).toBeInstanceOf(Date);
+    expect(parsed.exportedAt?.getFullYear()).toBe(2026);
+    expect(parsed.exportedAt?.getMonth()).toBe(5);
+    expect(parsed.exportedAt?.getDate()).toBe(10);
+    expect(parseBackup(file({ reportDate: '' })).ok).toBe(true);
+  });
+
   it('ignores fields it does not know', () => {
     const parsed = parseBackup(file({ teacher: 'A', evil: 'x' }));
     expect(parsed.ok).toBe(true);
@@ -68,6 +80,9 @@ describe('workspace backup', () => {
     expect(parseBackup(file({ students: [1] })).ok).toBe(false);
     expect(parseBackup(file({ school: 'oops' })).ok).toBe(false);
     expect(parseBackup(file({ generatedAt: 'yesterday' })).ok).toBe(false);
+    expect(parseBackup(file({ reportDate: 'yesterday' })).ok).toBe(false);
+    expect(parseBackup(file({ reportDate: '2026-02-30' })).ok).toBe(false);
+    expect(parseBackup(file({ reportDate: 20260610 })).ok).toBe(false);
     expect(parseBackup(file({ upload: { name: 'x', parsedAt: 'not a date' } })).ok).toBe(false);
     expect(parseBackup(file({ gradingScale: 'k-12' })).ok).toBe(false);
     expect(parseBackup(file({ processed: 'yes' })).ok).toBe(false);

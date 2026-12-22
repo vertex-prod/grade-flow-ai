@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { useUi } from '@/components/layout/Providers';
 import { removeSf10Undoable, removeSf9Undoable } from '@/lib/state/actions';
-import { formatDate, prettyYear } from '@/lib/domain/format';
+import { formatDate, parseInputDate, prettyYear } from '@/lib/domain/format';
 import { pathFor } from '@/lib/domain/routes';
 import { useAppState } from '@/lib/state/store';
 
@@ -75,7 +75,7 @@ export default function HistoryPage() {
                 <strong>{state.term} SF9 reports</strong>
                 <span>
                   {state.generated
-                    ? `${state.className} · ${count} report${count === 1 ? '' : 's'} · Generated ${formatDate(state.generatedAt)}`
+                    ? `${state.className} · ${count} report${count === 1 ? '' : 's'} · Generated ${formatDate(parseInputDate(state.reportDate) || state.generatedAt)}`
                     : `${state.className} · ${state.term} · ${prettyYear(state.year)} · Not generated yet`}
                 </span>
               </div>

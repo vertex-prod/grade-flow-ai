@@ -1,6 +1,6 @@
 /** Grade rules: validity, averages, pass/fail remarks, ranks, missing grades, comments and the report context. */
 import { PASSING_GRADE, STRAND_TRACK, subjectsFor, type Subject } from '@/lib/domain/curriculum';
-import { formatDate, formatLongDate, prettyYear } from '@/lib/domain/format';
+import { formatDate, formatLongDate, parseInputDate, prettyYear } from '@/lib/domain/format';
 import type { AppState, GradeValue, Period, Student } from '@/lib/domain/types';
 
 export function isGradeValue(value: GradeValue): boolean {
@@ -169,7 +169,7 @@ export function reportContext(state: AppState, overrides: { year?: string; term?
   const term = overrides.term || state.term;
   const className = overrides.className || state.className;
   const parts = className.split('·');
-  const generatedAt = overrides.generatedAt || state.generatedAt || new Date();
+  const generatedAt = overrides.generatedAt || parseInputDate(state.reportDate) || state.generatedAt || new Date();
   return {
     schoolName: state.school.name,
     schoolAddress: state.school.address,

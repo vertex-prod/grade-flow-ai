@@ -104,6 +104,21 @@ describe('cloud backup', () => {
     }
   });
 
+  it('saves the chosen report date with the cloud backup', async () => {
+    setState({ reportDate: '2026-06-10' });
+    expect((await unlockCloudBackup(PASS)).ok).toBe(true);
+    const opened = await decryptBackup(fake.rows.get(USER_A)!.payload, PASS);
+    expect(opened.ok).toBe(true);
+    if (!opened.ok) return;
+    const parsed = parseBackup(opened.text);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.data.reportDate).toBe('2026-06-10');
+    expect(parsed.exportedAt?.getFullYear()).toBe(2026);
+    expect(parsed.exportedAt?.getMonth()).toBe(5);
+    expect(parsed.exportedAt?.getDate()).toBe(10);
+  });
+
   it('checks the passphrase against an existing backup and never overwrites it on unlock', async () => {
     expect((await unlockCloudBackup(PASS)).ok).toBe(true);
     const beforePayload = fake.rows.get(USER_A)!.payload;

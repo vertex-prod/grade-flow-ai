@@ -41,6 +41,33 @@ export function formatLongDate(value: Date | string | null | undefined): string 
   return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
 }
 
+/** A local calendar date as YYYY-MM-DD, for date inputs, backup file names and saved settings. */
+export function inputDate(value: Date | null | undefined): string {
+  if (!value || Number.isNaN(value.getTime())) return '';
+  return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
+}
+
+/** Reads YYYY-MM-DD as a local date at noon, so the calendar day never shifts across time zones; null when not a real date. */
+export function parseInputDate(value: string | null | undefined): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value ?? '').trim());
+  if (!match) return null;
+  const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
+  const date = new Date(year, month - 1, day, 12, 0, 0, 0);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+  return date;
+}
+
+/** The chosen report/backup date, or `fallback` (today by default) when none is chosen. */
+export function reportDateFor(value: string | null | undefined, fallback: Date = new Date()): Date {
+  return parseInputDate(value) ?? fallback;
+}
+
+/** A date the way the SF10 form writes it: MM/DD/YYYY. */
+export function formatNumericDate(value: Date | null | undefined): string {
+  if (!value || Number.isNaN(value.getTime())) return '';
+  return `${String(value.getMonth() + 1).padStart(2, '0')}/${String(value.getDate()).padStart(2, '0')}/${value.getFullYear()}`;
+}
+
 export function ageFromBirthdate(birthdate: string | undefined, onDate?: Date): string {
   const born = new Date(birthdate || '');
   if (!birthdate || Number.isNaN(born.getTime())) return '';

@@ -17,7 +17,8 @@ import { reportContext } from '@/lib/domain/grading';
 import { failedSubjects, sf9Issues, type Issue } from '@/lib/sf9/quality';
 import { applyAttendance, applyObservedValues, askObservedValues } from '@/lib/sf9/observed';
 import { learnerMeta } from '@/lib/sf10/record';
-import { formatFileSize } from '@/lib/domain/format';
+import { formatFileSize, parseInputDate } from '@/lib/domain/format';
+import { ReportDateField } from '@/components/ui/ReportDateField';
 import { pathFor } from '@/lib/domain/routes';
 import { currentAccount, getState, setState, useAppState } from '@/lib/state/store';
 import { aiJobCancelled, getAiJob, setAiJob, useAiJob } from '@/lib/state/aiJob';
@@ -46,7 +47,7 @@ export default function ReportCardPage() {
   const total = students.length;
   const index = total ? Math.min(Math.max(0, state.previewIndex), total - 1) : 0;
   const student = students[index] ?? null;
-  const context = useMemo(() => reportContext(state, { generatedAt: state.generatedAt || new Date() }), [state]);
+  const context = useMemo(() => reportContext(state), [state]);
 
   // When on, every change typed in the form is made for all the learners of this strand, not just the one on screen.
   const [applyAll, setApplyAll] = useState(false);
@@ -170,7 +171,7 @@ export default function ReportCardPage() {
   }
 
   /** A report that was downloaded or printed counts as generated, so Generated reports and History show it. */
-  const markGenerated = () => { if (!getState().generated) setState({ generated: true, generatedAt: new Date() }); };
+  const markGenerated = () => { if (!getState().generated) setState({ generated: true, generatedAt: parseInputDate(getState().reportDate) || new Date() }); };
 
   async function download(list: Student[], single = false) {
     if (!list.length) { toast('Choose at least one learner first.', 'error'); return; }
@@ -285,6 +286,7 @@ export default function ReportCardPage() {
 
         <div className="sf10-actions">
           <span className="sf10-target">{target.length > 1 ? `${target.length} learners checked` : target.length === 1 ? (selectedStudents.length ? '1 learner checked' : student?.name) : ''}</span>
+          <ReportDateField label="Date created" title="Date the SF9 report cards were created. The backup file uses the same date." />
           <button type="button" className="btn btn-secondary btn-sm" disabled={!target.length || busy} onClick={() => void download(target, target.length === 1)}>
             <Icon name="download" /> {zip && zip.total > 0 ? `Preparing section ${Math.min(zip.done + 1, zip.total)} of ${zip.total}…` : target.length > 1 ? `Download ZIP by strand (${target.length})` : 'PDF'}
           </button>

@@ -3,6 +3,7 @@
  * so a teacher can keep a copy or move it to another computer. A file read back is checked field by field first.
  */
 import type { AppState } from '@/lib/domain/types';
+import { parseInputDate, reportDateFor } from '@/lib/domain/format';
 import { PERSISTED } from '@/lib/state/persist';
 
 export const BACKUP_FORMAT = 'gradeflow-backup';
@@ -31,11 +32,12 @@ const dateOf = (value: unknown): Date | null => {
   return Number.isNaN(date.getTime()) ? null : date;
 };
 
-/** The backup file's text for the data in memory, with the date it was made. */
-export function buildBackup(state: AppState, now: Date = new Date()): string {
+/** The backup file's text for the data in memory, dated with the chosen report date when one is set (otherwise `now`). */
+export function buildBackup(state: AppState, now?: Date): string {
   const data: Record<string, unknown> = {};
   KEYS.forEach((k) => { data[k] = state[k]; });
-  return JSON.stringify({ format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt: now.toISOString(), data });
+  const madeAt = now ?? reportDateFor(state.reportDate);
+  return JSON.stringify({ format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt: madeAt.toISOString(), data });
 }
 
 /**
@@ -89,6 +91,10 @@ export function parseBackup(text: string): ParsedBackup {
         data.generatedAt = date;
         break;
       }
+      case 'reportDate':
+        if (typeof value !== 'string' || (value !== '' && !parseInputDate(value))) return { ok: false, error: damaged };
+        data.reportDate = value;
+        break;
       case 'processed':
       case 'generated':
         if (typeof value !== 'boolean') return { ok: false, error: damaged };

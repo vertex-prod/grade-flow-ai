@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { initialState } from '@/lib/state/store';
 import { ALL_SUBJECTS } from '@/lib/domain/curriculum';
 import { recordFor, toSf10Data } from '@/lib/sf10/record';
+import { sf10Cells } from '@/lib/sheet/sf10Cells';
 import type { AppState, Student } from '@/lib/domain/types';
 
 const grades = Object.fromEntries(ALL_SUBJECTS.map((s) => [s.key, { q1: 80, q2: 85, q3: 88, q4: 90, final: 86 }]));
@@ -23,5 +24,13 @@ describe('SF10 editing', () => {
     data.semesters[0].rows[0].final = '99';
     const rec = recordFor({ ...student, sf10: data }, state);
     expect(rec.semesters[0].rows[0].final).toBe('99');
+  });
+
+  it('prints the chosen date in a blank Date Issued and keeps a date already on the form', () => {
+    const chosen = { ...state, reportDate: '2026-06-10' };
+    expect(sf10Cells(student, chosen).bindings.get('J220')?.text).toBe('06/10/2026');
+    const data = toSf10Data(student, chosen);
+    data.completion.dateIssued = '05/01/2026';
+    expect(sf10Cells({ ...student, sf10: data }, chosen).bindings.get('J220')?.text).toBe('05/01/2026');
   });
 });

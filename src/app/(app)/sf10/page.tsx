@@ -12,6 +12,7 @@ import { missingDetailCell, sf10Cells } from '@/lib/sheet/sf10Cells';
 import { printArea, SF10_PAGES } from '@/lib/sheet/template';
 import { downloadSf10, printSf10 } from '@/lib/pdf/sf10';
 import { formatFileSize } from '@/lib/domain/format';
+import { ReportDateField } from '@/components/ui/ReportDateField';
 import { learnerMeta, sf10Source } from '@/lib/sf10/record';
 import { expectedSemesters, failedSubjects, learnerIssues } from '@/lib/sf10/quality';
 import { setState, useAppState } from '@/lib/state/store';
@@ -223,6 +224,7 @@ export default function Sf10Page() {
 
         <div className="sf10-actions">
           <span className="sf10-target">{target.length > 1 ? `${target.length} learners checked` : target.length === 1 ? (selectedStudents.length ? '1 learner checked' : current?.name) : ''}</span>
+          <ReportDateField label="Date created" title="Date the SF10 records were created. Blank Date Issued cells print this date; dates already on a record stay as they are." />
           <button type="button" className="btn btn-secondary btn-sm" disabled={!target.length || busy}
             onClick={() => void download(target)}>
             <Icon name="download" /> {zip && zip.total > 0 ? `Preparing section ${Math.min(zip.done + 1, zip.total)} of ${zip.total}…` : target.length > 1 ? `Download ZIP by strand (${target.length})` : 'PDF'}

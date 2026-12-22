@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { useUi } from '@/components/layout/Providers';
-import { formatFileSize, prettyYear } from '@/lib/domain/format';
+import { formatDate, formatFileSize, parseInputDate, prettyYear } from '@/lib/domain/format';
 import { pathFor } from '@/lib/domain/routes';
 import { averageLabel, reportContext } from '@/lib/domain/grading';
 import { downloadReportCards, printReportCards } from '@/lib/pdf/sf9';
@@ -22,7 +22,7 @@ export default function GeneratedReportsPage() {
   const selectAll = useRef<HTMLInputElement>(null);
 
   const reports = state.students;
-  const context = reportContext(state, { generatedAt: state.generatedAt || new Date() });
+  const context = reportContext(state);
   const search = state.reportsSearch.trim().toLowerCase();
   const filtered = search ? reports.filter((s) => s.name.toLowerCase().includes(search) || String(s.roll).toLowerCase().includes(search)) : reports;
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
@@ -90,7 +90,7 @@ export default function GeneratedReportsPage() {
         <div className="summary-copy">
           <h2>{count} {label}. Ready for proud moments.</h2>
           <p>{context.className} · {context.term} · {prettyYear(context.year)}</p>
-          <span>Generated just now · Reviewed by {context.teacher}</span>
+          <span>Generated {formatDate(parseInputDate(state.reportDate) || state.generatedAt || new Date())} · Reviewed by {context.teacher}</span>
         </div>
         <button type="button" className="btn btn-white" disabled={count === 0} title={count ? `Download all ${count} report${count === 1 ? '' : 's'} as a ZIP (a folder for each strand)` : 'No reports available'} onClick={() => void download(reports)}>
           <Icon name="download" /> Download all (ZIP by strand)
