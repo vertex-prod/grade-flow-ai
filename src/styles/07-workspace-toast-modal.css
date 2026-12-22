@@ -78,7 +78,15 @@
 .help-privacy-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 8px; }
 .workspace-data-note { color: var(--muted); font-size: 10.5px; line-height: 1.65; }
 .workspace-data-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 13px; }
-.workspace-date-row { margin-top: 12px; }
+.workspace-date-row { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+.workspace-card { display: flex; flex-direction: column; }
+.workspace-points { display: grid; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 10.5px; line-height: 1.6; }
+.workspace-points li { position: relative; padding-left: 14px; }
+.workspace-points li::before { content: ''; position: absolute; left: 2px; top: 0.7em; width: 4px; height: 4px; background: var(--muted-light); border-radius: 50%; }
+.workspace-points strong { color: var(--navy); font-weight: 600; }
+.workspace-card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: auto; padding-top: 14px; }
+.workspace-card-foot::before { content: ''; flex-basis: 100%; height: 1px; margin-bottom: 2px; background: var(--border); }
+.workspace-links { display: flex; gap: 14px; margin-left: auto; }
 
 /* ---------- Toast ---------- */
 .toast {

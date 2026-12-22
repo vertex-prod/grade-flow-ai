@@ -278,11 +278,14 @@ export default function SettingsPage() {
       <div className="workspace-settings-grid">
         <article className="card workspace-card">
           <div className="card-heading"><h2>Data and privacy</h2><p>Your uploaded files and learner data stay in this browser unless you turn on encrypted cloud backup.</p></div>
-          <p className="workspace-data-note">Signing out keeps them here. Delete them when you finish on a shared computer, and review how data is handled in the <Link className="text-link" href="/privacy">Privacy Policy</Link>.</p>
-          <div className="workspace-data-actions">
+          <ul className="workspace-points">
+            <li>Signing out keeps your data on this computer.</li>
+            <li>Delete it when you finish on a shared computer.</li>
+            <li>See how data is handled in the <Link className="text-link" href="/privacy">Privacy Policy</Link>.</li>
+          </ul>
+          <div className="workspace-card-foot">
             <button type="button" className="btn btn-danger btn-sm" onClick={confirmDelete} disabled={deleting}>{deleting ? 'Deleting…' : 'Delete all data from this browser'}</button>
-            <Link className="text-link" href="/terms">Terms of Use</Link>
-            <Link className="text-link" href="/contact">Contact</Link>
+            <span className="workspace-links"><Link className="text-link" href="/terms">Terms of Use</Link><Link className="text-link" href="/contact">Contact</Link></span>
           </div>
         </article>
         <article className="card workspace-card">
@@ -294,8 +297,13 @@ export default function SettingsPage() {
           <div className="workspace-date-row">
             <ReportDateField id="settings-report-date" label="Date created (SF9 & SF10)" title="Automatically follows the date you last worked on SF9 or SF10. Used for the cloud backup date and as the date on the SF9 and SF10 reports." />
           </div>
-          <p className="workspace-data-note">The backup is locked with your passphrase in this browser before it is uploaded; your account only holds ciphertext. The passphrase is never sent or stored — if it is forgotten, the cloud backup cannot be restored. Automatic backup runs while this browser is unlocked; enter the passphrase again after closing or reloading the app. Restoring replaces the data saved in this browser.</p>
-          <div className="workspace-data-actions">
+          <ul className="workspace-points">
+            <li>Locked with your passphrase in this browser before upload; your account only holds ciphertext.</li>
+            <li><strong>The passphrase is never sent or stored.</strong> If it is forgotten, the backup cannot be restored.</li>
+            <li>Automatic backup runs while this browser is unlocked. Enter the passphrase again after closing or reloading the app.</li>
+            <li>Restoring replaces the data saved in this browser.</li>
+          </ul>
+          <div className="workspace-card-foot">
             {cloud.unlocked ? (
               <>
                 <button type="button" className="btn btn-secondary btn-sm" onClick={() => void handleCloudBackUpNow()} disabled={cloudBusy || cloud.saving}><Icon name="cloud-upload" /> {cloud.saving ? 'Backing up…' : 'Back up now'}</button>
