@@ -12,7 +12,6 @@ export function Splash() {
           <path className="splash-bar" pathLength="1" d="M34 32h13" />
         </svg>
         <div className="splash-name"><BrandName /></div>
-        <p className="splash-tag">SF9 report cards · SF10 permanent records</p>
         <span className="splash-line"><i /></span>
       </div>
     </div>
