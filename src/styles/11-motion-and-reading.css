@@ -92,3 +92,15 @@ html { scroll-behavior: smooth; }
 .uploaded-file .pill-green { animation: popIn 0.5s var(--ease-out) 0.1s both; }
 .uploaded-file .pill-green .icon polyline { stroke-dasharray: 24; animation: drawCheck 0.45s var(--ease-soft) 0.35s both; }
 .uploaded-file .file-type-icon, .sf10-file-row .file-type-icon { animation: popIn 0.45s var(--ease-out) both; }
+
+/* Observed values and attendance: a moving stripe on the bar, a spinner on the running step and a check on each finished one. */
+.reading.is-deciding .reading-bar { height: 7px; }
+.reading.is-deciding .reading-bar span { background: repeating-linear-gradient(-45deg, var(--blue) 0 8px, color-mix(in srgb, var(--blue) 70%, #fff) 8px 16px); background-size: 22.6px 100%; animation: stripes 0.7s linear infinite; transition: width 0.15s linear; }
+.reading.is-deciding .reading-steps { gap: 8px; }
+.reading.is-deciding .reading-steps li::before { left: 0; width: 12px; height: 12px; margin-top: -6px; box-sizing: border-box; opacity: 0.5; }
+.reading.is-deciding .reading-steps li.current::before { opacity: 1; background: transparent; border: 2px solid rgba(96, 165, 250, 0.3); border-top-color: var(--blue); animation: spin 0.7s linear infinite; }
+.reading.is-deciding .reading-steps li.done::before { opacity: 1; content: '✓'; display: grid; place-items: center; color: #fff; font-size: 8px; font-weight: 700; animation: popIn 0.35s ease both; }
+.reading.is-finished .reading-spinner { display: grid; place-items: center; border: 0; background: #1f9d55; animation: popIn 0.35s ease both; }
+.reading.is-finished .reading-spinner::after { content: '✓'; color: #fff; font-size: 13px; font-weight: 700; }
+.reading.is-finished .reading-bar span { background: #1f9d55; animation: none; }
+@keyframes stripes { to { background-position: 22.6px 0; } }

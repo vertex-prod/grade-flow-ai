@@ -23,7 +23,7 @@ import { ReportDateField } from '@/components/ui/ReportDateField';
 import { pathFor } from '@/lib/domain/routes';
 import { currentAccount, getState, setState, useAppState } from '@/lib/state/store';
 import { logActivity } from '@/lib/state/activity';
-import { aiJobCancelled, getAiJob, setAiJob, useAiJob } from '@/lib/state/aiJob';
+import { AI_JOB_SHOW_MS, aiJobCancelled, getAiJob, setAiJob, useAiJob } from '@/lib/state/aiJob';
 import { Deciding } from '@/components/ui/Deciding';
 import type { Student } from '@/lib/domain/types';
 
@@ -141,12 +141,12 @@ export default function ReportCardPage() {
     if (!list.length) return;
     const account = currentAccount();
     let changed = 0;
-    setAiJob({ done: 0, total: list.length });
     const startedAt = Date.now();
+    setAiJob({ done: 0, total: list.length, startedAt });
     try {
       // Each batch is applied as soon as it arrives, so leaving this page (or reloading) keeps the work already done.
       const { error, cancelled } = await askObservedValues(list,
-        (done, all) => setAiJob({ done, total: all }),
+        (done, all) => setAiJob({ done, total: all, startedAt }),
         (values, absences) => {
           if (currentAccount() !== account) return; // signed out or another person signed in while it worked
           // Read the state again: the teacher may have kept editing while it worked.
@@ -156,6 +156,8 @@ export default function ReportCardPage() {
           if (first.changed || second.changed) setState({ students: second.students });
         },
         aiJobCancelled);
+      // Let the progress card reach 100% and show its finished state before the result message.
+      if (!cancelled && !error) await new Promise((resolve) => setTimeout(resolve, Math.max(0, AI_JOB_SHOW_MS + 800 - (Date.now() - startedAt))));
       if (currentAccount() !== account) return;
       if (changed > 0) logActivity('edit', 'Auto-filled observed values and attendance', `${changed} learner${changed === 1 ? '' : 's'}`);
       const label = 'observed values and attendance';
@@ -166,8 +168,6 @@ export default function ReportCardPage() {
     } catch (error) {
       if (currentAccount() === account) toast(`Could not decide the observed values and attendance. ${(error as Error).message}`, 'error');
     } finally {
-      // The work is quick; keep the progress card up long enough to be seen, so it does not just flash.
-      await new Promise((resolve) => setTimeout(resolve, Math.max(0, 1200 - (Date.now() - startedAt))));
       setAiJob(null);
     }
   }
@@ -323,7 +323,7 @@ export default function ReportCardPage() {
           <div className="sf10-edit-body">
             <div className="sf9-ai-block">
               <div className="sf9-ai-head"><div><strong>Let the app draft the rest</strong><span>Uses the learners shown in the list and only fills what is still empty. Draft only: review it before printing.</span></div></div>
-              {deciding && <Deciding done={deciding.done} total={deciding.total} what="observed values and attendance" />}
+              {deciding && <Deciding done={deciding.done} total={deciding.total} startedAt={deciding.startedAt} what="observed values and attendance" />}
               <div className="sf9-ai-grid">
               <div className="sf9-ai-item"><button type="button" className={"btn btn-secondary btn-sm"} disabled={Boolean(deciding) || !decideCount} aria-busy={Boolean(deciding)} onClick={() => void decideValues()}
                 title="The app drafts the observed values (AO, SO, RO, NO) from each learner's grades by fixed rules. Attendance is not changed.">

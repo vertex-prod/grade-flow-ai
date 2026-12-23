@@ -7,7 +7,10 @@
 
 import { useSyncExternalStore } from 'react';
 
-export interface AiJobProgress { done: number; total: number }
+export interface AiJobProgress { done: number; total: number; startedAt: number }
+
+/** The rules finish almost at once, so the progress card is paced over this long to let each step be seen. */
+export const AI_JOB_SHOW_MS = 5000;
 
 let current: AiJobProgress | null = null;
 let cancelled = false;
