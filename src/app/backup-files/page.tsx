@@ -97,25 +97,28 @@ export default function BackupFilesPage() {
 
       {state && (
         <article className="card backup-files-card">
-          <div className="backup-files-tabs" role="tablist" aria-label="File type">
-            {(['sf9', 'sf10'] as const).map((k) => (
-              <button key={k} type="button" role="tab" aria-selected={kind === k} className={`btn btn-sm ${kind === k ? 'btn-primary' : 'btn-secondary'}`} onClick={() => { setKind(k); setSearch(''); }}>
-                {k === 'sf9' ? `SF9 report cards (${state.students.length})` : `SF10 records (${state.sf10Students.length})`}
-              </button>
-            ))}
+          <div className="backup-files-head">
+            <div className="backup-files-tabs" role="tablist" aria-label="File type">
+              {(['sf9', 'sf10'] as const).map((k) => (
+                <button key={k} type="button" role="tab" aria-selected={kind === k} className="backup-files-tab" onClick={() => { setKind(k); setSearch(''); }}>
+                  {k === 'sf9' ? 'SF9 report cards' : 'SF10 records'}
+                  <span className="backup-files-count">{(k === 'sf9' ? state.students : state.sf10Students).length}</span>
+                </button>
+              ))}
+            </div>
+            <p className="backup-files-note">{state.className ? `${state.className} · ` : ''}{state.term} · {prettyYear(state.year)} · dated {formatDate(state.reportDate ? new Date(`${state.reportDate}T12:00:00`) : new Date())}</p>
           </div>
           <div className="backup-files-bar">
             <div className="search-field">
               <Icon name="search" />
               <input type="search" placeholder="Find a learner or LRN…" aria-label="Find a learner" value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
-            <button type="button" className="btn btn-primary btn-sm" disabled={!list.length || busy !== null} onClick={() => void download(list, 'all')}>
-              <Icon name="download" /> {busy === 'all' ? 'Preparing…' : `Download all ${label} (ZIP by strand)`}
+            <button type="button" className="btn btn-primary" disabled={!list.length || busy !== null} onClick={() => void download(list, 'all')}>
+              <Icon name="download" /> {busy === 'all' ? 'Preparing…' : 'Download all (ZIP by strand)'}
             </button>
           </div>
-          <p className="backup-files-note">{state.className ? `${state.className} · ` : ''}{state.term} · {prettyYear(state.year)} · dated {formatDate(state.reportDate ? new Date(`${state.reportDate}T12:00:00`) : new Date())}</p>
           <div className="table-scroll">
-            <table className="reports-table">
+            <table className="reports-table backup-files-table">
               <caption className="sr-only">{label} saved in your cloud backup</caption>
               <thead><tr><th scope="col">Learner</th><th scope="col">LRN</th><th scope="col">Section</th><th scope="col" className="align-right">Download</th></tr></thead>
               <tbody>
@@ -136,6 +139,7 @@ export default function BackupFilesPage() {
               </tbody>
             </table>
           </div>
+          <p className="backup-files-foot" role="status">Showing {shown.length} of {list.length} learners</p>
         </article>
       )}
     </main>
