@@ -14,6 +14,15 @@
 .backup-files-note { margin: 0; padding: 0 0 12px; color: var(--muted); font-size: 10.5px; }
 .backup-files-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px; }
 .backup-files-bar .search-field { flex: 1 1 220px; max-width: 340px; }
+.backup-files-bar .select-wrap { flex: 0 1 170px; min-width: 130px; }
+.backup-files-all { margin-left: auto; }
+.backup-files-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 14px 18px 0; }
+.backup-files-stat { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 14px; color: var(--muted); background: var(--white); border: 1px solid var(--border); border-radius: 10px; font: inherit; font-size: 10.5px; text-align: left; cursor: pointer; }
+.backup-files-stat strong { color: var(--navy); font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.backup-files-stat.is-passed strong { color: var(--success); }
+.backup-files-stat.is-failed strong { color: var(--error); }
+.backup-files-stat:hover { background: var(--surface-soft); }
+.backup-files-stat[aria-pressed="true"] { border-color: var(--blue); box-shadow: var(--focus-ring); }
 .backup-files-table th:first-child, .backup-files-table td:first-child { padding-left: 18px; }
 .backup-files-table th:last-child, .backup-files-table td:last-child { padding-right: 18px; }
 .backup-files-table thead th { background: var(--surface-soft); border-top: 1px solid var(--border); font-size: 9.5px; }
