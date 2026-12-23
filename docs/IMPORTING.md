@@ -1,4 +1,4 @@
-# GradeFlow AI: Code-only file reading & AI drafting
+# GradeFlow AI: Code-only file reading and drafting
 
 All uploaded SF9 and SF10 spreadsheets are read **by code only** (`src/server/import/`). No learner names, LRNs, dates of birth, or grades from uploaded files are ever sent to an AI model.
 
@@ -12,4 +12,6 @@ All uploaded SF9 and SF10 spreadsheets are read **by code only** (`src/server/im
 
 ## Observed values & attendance
 
-Observed values and attendance drafts are worked out by code in the browser (`src/lib/sf9/observed.ts`) when the teacher clicks the auto-fill buttons on the Report Card page: no AI and no network. Each quarter is rated from its average (85+ AO, 75-84 SO, below 75 RO, no grades NO; 3 or more failing subjects lower it one step), and absences default to 0.
+Observed values and attendance drafts are worked out by code in the browser (`src/lib/sf9/observed.ts`) when the teacher clicks the auto-fill button on the Report Card page: no AI and no network. Each quarter is rated from its average (85+ AO, 75-84 SO, below 75 RO, no grades NO; 3 or more failing subjects lower it one step), and absences default to 0.
+
+The calculation takes under a second. The progress card is deliberately paced over about 6 seconds so each step can be seen; change `AI_JOB_SHOW_MS` in `src/lib/state/aiJob.ts` to make it shorter.

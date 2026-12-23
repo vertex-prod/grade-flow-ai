@@ -9,6 +9,7 @@ grade-flow-ai/
       (app)/              upload, verification, report-card, generated-reports, sf10, summary (ranking), history, settings, help
       (auth)/             sign-in, sign-up, forgot-password, reset-password
       api/                BACKEND entry points (thin): import, import-sf10, contact, health
+      backup-files/       all saved SF9/SF10, opened from the emailed link
       privacy, terms, contact, welcome, not-found, sitemap.ts, robots.ts
     components/           FRONTEND UI: auth/, contact/, layout/, onboarding/, sheet/ (SF9/SF10 grid), ui/
     lib/                  FRONTEND logic: auth/, domain/, pdf/, sf9/, sf10/, sheet/, state/, ui/
@@ -18,8 +19,8 @@ grade-flow-ai/
   public/assets/          images and logos
   public/samples/         fictional sample workbook used by the tests
   scripts/                developer scripts: template extractor and sample workbook generator
-  tests/                  vitest tests for the backend code
-  docs/                   documentation (this folder)
+  tests/                  vitest tests for the backend and frontend logic
+  docs/                   documentation (this folder), sql/ for Supabase, email-templates/
   .env / .env.local       SECRETS, git-ignored (create one yourself, see docs/ENV.md)
 ```
 

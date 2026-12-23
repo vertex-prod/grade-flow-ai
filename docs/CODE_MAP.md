@@ -2,7 +2,7 @@
 
 | I want to change... | Look in |
 |---|---|
-| What a page shows | `src/app/(app)/<page>/page.tsx` (upload, verification, report-card, sf10, history, settings, help, summary) |
+| What a page shows | `src/app/(app)/<page>/page.tsx` (upload, verification, report-card, generated-reports, sf10, history, settings, help, summary) |
 | The sidebar, top bar, step bar | `src/components/layout/Shell.tsx` |
 | Toast messages, confirm dialogs | `src/components/layout/Providers.tsx` |
 | The SF9 / SF10 on screen (Excel-style grid: click, type, arrow keys, Tab, Enter, paste) | `src/components/sheet/SheetEditor.tsx` |
@@ -15,6 +15,10 @@
 | Automatic "Date created" (SF9/SF10 reports and backups) | `src/lib/domain/reportDate.ts`, set by `logActivity` in `src/lib/state/activity.ts`, shown by `src/components/ui/ReportDateField.tsx` |
 | Cloud backup (automatic, no passphrase; Settings → Supabase `workspace_backups`) and the emailed link | `src/lib/state/cloudBackup.ts` (auto upload, `sendBackupLink`), `docs/sql/workspace_backups.sql`, `src/app/(app)/settings/page.tsx`, mounted in `src/components/layout/Shell.tsx` |
 | Backup files page (the emailed link opens it: all saved SF9/SF10 to download) | `src/app/backup-files/page.tsx`, `src/styles/19-backup-files.css` |
+| Activity list and Clear history | `src/app/(app)/history/page.tsx`, `src/lib/state/activity.ts` |
+| Observed values and attendance drafts, and their progress card | `src/lib/sf9/observed.ts`, `src/lib/state/aiJob.ts`, `src/components/ui/Deciding.tsx`, `src/styles/11-motion-and-reading.css` |
+| Opening animation | `src/components/layout/Splash.tsx`, `src/styles/21-splash.css`, `src/app/layout.tsx` |
+| Dropdown lists | `src/styles/20-dropdowns.css` |
 | Ranking page and its Excel download | `src/app/(app)/summary/page.tsx`, `src/lib/sheet/ranking.ts` |
 | Grade rules (pass mark, averages, ranks) | `src/lib/domain/grading.ts` |
 | Subjects per strand, months, core values | `src/lib/domain/curriculum.ts` |

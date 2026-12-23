@@ -3,6 +3,10 @@
 Create a `.env.local` file in the project root (git-ignored). On Vercel, set the same names under **Project Settings → Environment Variables**. Never commit real values.
 
 ```
+# ---- Sign-in (required, see docs/AUTH_SETUP.md; both are public by design) ----
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
+
 # ---- Limits (all OFF by default; 0 = no limit) ----
 # Require this code to use protected import endpoints (set it when others can reach the server)
 APP_ACCESS_CODE=
