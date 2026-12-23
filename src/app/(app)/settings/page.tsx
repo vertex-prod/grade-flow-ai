@@ -70,7 +70,7 @@ export default function SettingsPage() {
           </div>
         </article>
         <article className="card workspace-card">
-          <div className="card-heading"><h2>Cloud backup</h2><p>Your SF9 and SF10 are kept in your account, so you can download them on this computer, a new laptop, or a phone.</p></div>
+          <div className="card-heading"><h2>Cloud backup</h2><p>Your SF9 and SF10 are saved to your account automatically.</p></div>
           <div className="workspace-appearance workspace-cloud-status">
             <span className="history-icon"><Icon name="cloud-upload" /></span>
             <div className="history-copy"><strong>{cloudTitle(cloud)}</strong><span>{cloudDetail(cloud)}</span></div>
@@ -78,13 +78,9 @@ export default function SettingsPage() {
           <div className="workspace-date-row">
             <ReportDateField id="settings-report-date" label="Date created (SF9 & SF10)" title="Pick the day you worked on SF9 or SF10, or leave it on Automatic. Used for the cloud backup date and as the date on the SF9 and SF10 reports." />
           </div>
-          <ul className="workspace-points">
-            <li>Every upload and change is saved to your account within seconds. No passphrase is needed.</li>
-            <li>Only you can open it: it is protected by your sign-in.</li>
-            <li><strong>Send backup</strong> to get a sign-in link in Gmail. Tapping it opens a page with all your SF9 and SF10, ready to download on any device.</li>
-          </ul>
           <div className="workspace-card-foot">
             <button type="button" className="btn btn-primary btn-sm" onClick={() => void handleEmailLink()} disabled={cloudBusy}><Icon name="mail" /> Send backup</button>
+            <span className="workspace-hint">Emails you a link to download your files.</span>
           </div>
         </article>
       </div>
