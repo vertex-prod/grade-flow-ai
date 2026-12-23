@@ -49,6 +49,8 @@
 16. `16-onboarding`: welcome slides for first-time visitors
 17. `17-ranking`: Ranking page figures, toolbar and table
 18. `18-legal`: privacy, terms, contact form, sitemap/robots-related public pages and the 404
+19. `19-backup-files`: the Backup files page
+20. `20-dropdowns`: the look of every dropdown list
 
 ## How data flows
 
