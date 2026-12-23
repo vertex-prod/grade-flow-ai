@@ -51,6 +51,7 @@
 18. `18-legal`: privacy, terms, contact form, sitemap/robots-related public pages and the 404
 19. `19-backup-files`: the Backup files page
 20. `20-dropdowns`: the look of every dropdown list
+21. `21-splash`: the opening animation (`src/components/layout/Splash.tsx`)
 
 ## How data flows
 

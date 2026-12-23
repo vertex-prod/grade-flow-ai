@@ -1,0 +1,26 @@
+/* ---------- Opening animation ---------- */
+.splash { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 24px; text-align: center; background: radial-gradient(circle at 50% 42%, #1b2b4d 0%, #0b1220 68%); animation: splashOut .5s ease 2.1s forwards; }
+[data-splash="off"] .splash { display: none; }
+.splash-inner { display: flex; flex-direction: column; align-items: center; }
+.splash-mark { width: 84px; height: 84px; filter: drop-shadow(0 14px 30px rgba(0, 0, 0, .45)); animation: splashPop .6s cubic-bezier(.2, .9, .3, 1.25) both; }
+.splash-mark rect { fill: #24375f; }
+.splash-mark path { fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 1 2; stroke-dashoffset: 1.01; }
+.splash-mark .splash-ring { animation: splashDraw .7s ease .3s forwards; }
+.splash-mark .splash-bar { stroke: #f5a524; animation: splashDraw .3s ease .95s forwards; }
+.splash-name { margin-top: 20px; animation: splashRise .5s ease .7s both; }
+.splash-name .brand-name { color: #fff; font-size: 30px; }
+.splash-name .brand-name span { color: #cbd5e1; }
+.splash-name .brand-name b { color: #f5a524; }
+.splash-tag { margin: 8px 0 0; color: #94a3b8; font-size: 12px; letter-spacing: .02em; animation: splashRise .5s ease .95s both; }
+.splash-line { width: 150px; height: 3px; margin-top: 26px; overflow: hidden; background: rgba(148, 163, 184, .2); border-radius: 99px; }
+.splash-line i { display: block; height: 100%; background: linear-gradient(90deg, #2563eb, #60a5fa); transform-origin: left; animation: splashLoad 1.8s cubic-bezier(.4, 0, .2, 1) .25s both; }
+
+@keyframes splashPop { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: none; } }
+@keyframes splashDraw { to { stroke-dashoffset: 0; } }
+@keyframes splashRise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes splashLoad { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes splashOut { to { opacity: 0; visibility: hidden; } }
+
+/* No animation for people who asked for less motion, and never on paper. */
+@media (prefers-reduced-motion: reduce) { .splash { display: none; } }
+@media print { .splash { display: none; } }
