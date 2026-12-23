@@ -57,6 +57,21 @@
 .report-date-field .report-date-select:focus { outline: none; }
 .report-date-field .report-date-select option { color: var(--navy); background: var(--white); }
 .report-date-field:focus-within { border-color: var(--blue); box-shadow: var(--focus-ring); }
+/* Styled date list where the browser supports it (Chrome, Edge); others keep their own list. */
+@supports (appearance: base-select) {
+  .report-date-field .report-date-select,
+  .report-date-select::picker(select) { appearance: base-select; }
+  .report-date-field .report-date-select { display: inline-flex; align-items: center; gap: 8px; min-height: 0; border-radius: 6px; }
+  .report-date-select::picker-icon { content: ''; width: 6px; height: 6px; margin: -3px 2px 0; border: solid var(--muted-light); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); transition: transform .15s ease; }
+  .report-date-select:open::picker-icon { transform: translateY(3px) rotate(225deg); }
+  .report-date-select::picker(select) { min-width: max(anchor-size(width), 220px); max-height: 264px; margin-block: 8px; padding: 6px; overflow-y: auto; background: var(--white); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 12px 32px rgba(15, 23, 42, .16); }
+  .report-date-field .report-date-select option { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 0; padding: 8px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; outline: none; cursor: pointer; }
+  .report-date-field .report-date-select option:hover,
+  .report-date-field .report-date-select option:focus-visible { background: var(--surface-soft); }
+  .report-date-field .report-date-select option:checked { color: var(--blue); background: var(--ice); font-weight: 600; }
+  .report-date-select option::checkmark { content: '✓'; order: 1; }
+  .report-date-select option:not(:checked)::checkmark { visibility: hidden; }
+}
 .sf9-editor { gap: 12px; } .sf9-editor select.sf9-sel, .sf10-field select { height: 36px; padding: 0 10px; font: inherit; font-size: 12.5px; border: 1px solid var(--border); border-radius: 8px; background: var(--white); color: var(--navy); }
 .sf9-editor .sf9-grades { table-layout: fixed; min-width: 560px; }
 .sf9-editor .sf9-grades .sf9-grade-col { width: 130px; }
