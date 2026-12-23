@@ -10,10 +10,10 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { useUi } from '@/components/layout/Providers';
 import { removeSf10Undoable, removeSf9Undoable } from '@/lib/state/actions';
-import { formatDate, formatDateTime, prettyYear } from '@/lib/domain/format';
+import { formatDate, formatDateTime, inputDate, prettyYear } from '@/lib/domain/format';
 import { effectiveReportDate } from '@/lib/domain/reportDate';
 import { pathFor } from '@/lib/domain/routes';
-import { useAppState } from '@/lib/state/store';
+import { currentAccount, getState, setState, useAppState } from '@/lib/state/store';
 import type { ActivityKind } from '@/lib/domain/types';
 
 const ACTIVITY_ICONS: Record<ActivityKind, IconName> = {
@@ -64,6 +64,24 @@ export default function HistoryPage() {
       body: <p>{detail} This removes it from this browser. Your original file is not changed, and you can upload it again. Right after deleting, you can press Undo.</p>,
       confirmLabel: 'Delete', cancelLabel: 'Keep it', tone: 'danger',
       onConfirm: () => { const undo = onDelete(); toast(`${what[0].toUpperCase()}${what.slice(1)} deleted.`, 'info', { label: 'Undo', onClick: undo }); }
+    });
+  }
+
+  /** Empties the activity list only; uploaded learners and reports stay, and so does the current "Date created". */
+  function confirmClearHistory() {
+    openModal({
+      title: 'Clear history?',
+      body: <p>This removes every entry in the Activity list. Your SF9 and SF10 records are not deleted. Past work days will no longer be offered under Date created. Right after clearing, you can press Undo.</p>,
+      confirmLabel: 'Clear history', cancelLabel: 'Keep it', tone: 'danger',
+      onConfirm: () => {
+        const before = getState();
+        const account = currentAccount();
+        setState({ activity: [], reportDate: inputDate(effectiveReportDate(before)) });
+        toast('History cleared.', 'info', {
+          label: 'Undo',
+          onClick: () => { if (currentAccount() === account) setState((now) => ({ activity: [...now.activity, ...before.activity] })); }
+        });
+      }
     });
   }
 
@@ -123,9 +141,14 @@ export default function HistoryPage() {
         </div>
       </article>
       <article className="card workspace-card">
-        <div className="card-heading">
-          <h2>Activity</h2>
-          <p>Uploads, edits, downloads, prints, backups, restores and deletions saved in this browser. Newest first.</p>
+        <div className="card-heading activity-heading">
+          <div>
+            <h2>Activity</h2>
+            <p>Uploads, edits, downloads, prints, backups, restores and deletions saved in this browser. Newest first.</p>
+          </div>
+          {state.activity.length > 0 && (
+            <button type="button" className="btn btn-secondary btn-sm" onClick={confirmClearHistory}><Icon name="x" /> Clear history</button>
+          )}
         </div>
         <div className="activity-list">
           {state.activity.length === 0 ? (
