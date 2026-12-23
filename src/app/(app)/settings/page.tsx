@@ -81,10 +81,10 @@ export default function SettingsPage() {
           <ul className="workspace-points">
             <li>Every upload and change is saved to your account within seconds. No passphrase is needed.</li>
             <li>Only you can open it: it is protected by your sign-in.</li>
-            <li><strong>Email me the link</strong> to get a sign-in link in Gmail. Tapping it opens a page with all your SF9 and SF10, ready to download on any device.</li>
+            <li><strong>Send backup</strong> to get a sign-in link in Gmail. Tapping it opens a page with all your SF9 and SF10, ready to download on any device.</li>
           </ul>
           <div className="workspace-card-foot">
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => void handleEmailLink()} disabled={cloudBusy}><Icon name="mail" /> Email me the link</button>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => void handleEmailLink()} disabled={cloudBusy}><Icon name="mail" /> Send backup</button>
           </div>
         </article>
       </div>

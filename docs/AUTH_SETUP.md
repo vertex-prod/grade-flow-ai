@@ -41,3 +41,13 @@ After 3 unsuccessful sign-ins the sign-in pauses for a few minutes, and the pers
 Limits to know: a pause based on the sign-in page cannot stop someone who talks to the sign-in service directly instead of the page. For that, keep Supabase's rate limits and consider turning on CAPTCHA (Authentication → Attack Protection). Also, anyone can pause another person's sign-in for a few minutes by failing 3 times with their email; that is the usual price of this kind of pause.
 
 The sign-up page tells a person when an email is already taken ("use another email"). That also tells a stranger the email has an account; this was chosen for a clear experience.
+
+## Email look (backup files link)
+
+The "Send backup" button in Settings sends Supabase's **Magic link** email. To replace the plain default with the branded one:
+
+1. Supabase → **Authentication → Emails → Templates → Magic link**.
+2. Set the subject to `Your GradeFlow AI backup files link`.
+3. Paste the HTML from `docs/email-templates/magic-link.html` (everything below its first comment) into the message body and save.
+4. The sender still says "Supabase Auth" until you set up your own SMTP (**Authentication → Emails → SMTP Settings**, with a sender name such as `GradeFlow AI`). The same step lifts the default email rate limit.
+
